@@ -19,15 +19,11 @@ import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.internal.ListUtils;
-import org.openrewrite.internal.StringUtils;
 import org.openrewrite.java.*;
 import org.openrewrite.java.format.ShiftFormat;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.service.AnnotationService;
-import org.openrewrite.java.style.IntelliJ;
-import org.openrewrite.java.style.TabsAndIndentsStyle;
 import org.openrewrite.java.tree.*;
-import org.openrewrite.style.Style;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -125,16 +121,12 @@ public class GroupNoChangeTests extends Recipe {
                     return classDecl;
                 }
 
-                TabsAndIndentsStyle style = Style.from(TabsAndIndentsStyle.class,
-                        getCursor().firstEnclosingOrThrow(JavaSourceFile.class), IntelliJ::tabsAndIndents);
-                String indent = style.getUseTabCharacter() ? "\t" : StringUtils.repeat(" ", style.getIndentSize());
-                String memberIndent = classDecl.getPrefix().getIndent() + indent;
                 List<Statement> remaining = ListUtils.filter(classDecl.getBody().getStatements(), s -> !toMove.contains(s));
                 if (existingNoChange != null) {
                     J.ClassDeclaration noChange = existingNoChange;
                     J.Block body = noChange.getBody();
                     if (!body.getEnd().getWhitespace().contains("\n")) {
-                        body = body.withEnd(Space.format("\n" + memberIndent));
+                        body = body.withEnd(Space.format("\n" + noChange.getPrefix().getIndent()));
                     }
                     J.ClassDeclaration merged = noChange.withBody(body.withStatements(
                             ListUtils.concatAll(body.getStatements(), moveInto(noChange, toMove))));
@@ -143,10 +135,8 @@ public class GroupNoChangeTests extends Recipe {
                 }
 
                 maybeAddImport(NESTED_FQN);
-                J.ClassDeclaration noChange = createNoChangeClass(classDecl, memberIndent);
-                noChange = noChange.withBody(noChange.getBody().withStatements(ListUtils.mapFirst(
-                        moveInto(noChange, toMove),
-                        first -> first.withPrefix(first.getPrefix().withWhitespace("\n\n" + memberIndent + indent)))));
+                J.ClassDeclaration noChange = createNoChangeClass(classDecl, ctx);
+                noChange = noChange.withBody(noChange.getBody().withStatements(moveInto(noChange, toMove)));
                 int insertAt = 0;
                 for (int i = 0; i < remaining.size(); i++) {
                     if (isTest(remaining.get(i))) {
@@ -165,7 +155,7 @@ public class GroupNoChangeTests extends Recipe {
                 return moved;
             }
 
-            private J.ClassDeclaration createNoChangeClass(J.ClassDeclaration outer, String memberIndent) {
+            private J.ClassDeclaration createNoChangeClass(J.ClassDeclaration outer, ExecutionContext ctx) {
                 J.ClassDeclaration withNoChange = JavaTemplate.builder("@Nested\nclass " + NESTED_CLASS_NAME + " {\n}")
                         .contextSensitive()
                         .imports(NESTED_FQN)
@@ -175,11 +165,8 @@ public class GroupNoChangeTests extends Recipe {
                         .apply(new Cursor(getCursor().getParentOrThrow(), outer),
                                 outer.getBody().getCoordinates().lastStatement());
                 List<Statement> statements = withNoChange.getBody().getStatements();
-                J.ClassDeclaration noChange = (J.ClassDeclaration) statements.get(statements.size() - 1);
-                J.ClassDeclaration.Kind kind = noChange.getPadding().getKind();
-                return noChange.getPadding().withKind(kind.withPrefix(Space.format("\n" + memberIndent)))
-                        .withPrefix(Space.format("\n\n" + memberIndent))
-                        .withBody(noChange.getBody().withEnd(Space.format("\n" + memberIndent)));
+                return autoFormat((J.ClassDeclaration) statements.get(statements.size() - 1), ctx,
+                        new Cursor(getCursor(), outer.getBody()));
             }
 
             private Statement declareIn(J.MethodDeclaration test, JavaType.@Nullable FullyQualified noChange) {
