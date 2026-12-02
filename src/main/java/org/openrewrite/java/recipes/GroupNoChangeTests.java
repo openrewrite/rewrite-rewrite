@@ -21,9 +21,13 @@ import org.openrewrite.*;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.internal.StringUtils;
 import org.openrewrite.java.*;
+import org.openrewrite.java.format.ShiftFormat;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.service.AnnotationService;
+import org.openrewrite.java.style.IntelliJ;
+import org.openrewrite.java.style.TabsAndIndentsStyle;
 import org.openrewrite.java.tree.*;
+import org.openrewrite.style.Style;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -121,7 +125,9 @@ public class GroupNoChangeTests extends Recipe {
                     return classDecl;
                 }
 
-                String indent = detectIndent(classDecl);
+                TabsAndIndentsStyle style = Style.from(TabsAndIndentsStyle.class,
+                        getCursor().firstEnclosingOrThrow(JavaSourceFile.class), IntelliJ::tabsAndIndents);
+                String indent = style.getUseTabCharacter() ? "\t" : StringUtils.repeat(" ", style.getIndentSize());
                 String memberIndent = classDecl.getPrefix().getIndent() + indent;
                 List<Statement> remaining = ListUtils.filter(classDecl.getBody().getStatements(), s -> !toMove.contains(s));
                 if (existingNoChange != null) {
@@ -131,7 +137,7 @@ public class GroupNoChangeTests extends Recipe {
                         body = body.withEnd(Space.format("\n" + memberIndent));
                     }
                     J.ClassDeclaration merged = noChange.withBody(body.withStatements(
-                            ListUtils.concatAll(body.getStatements(), moveInto(noChange, toMove, indent, ctx))));
+                            ListUtils.concatAll(body.getStatements(), moveInto(noChange, toMove))));
                     return classDecl.withBody(classDecl.getBody().withStatements(
                             ListUtils.map(remaining, s -> s == noChange ? merged : s)));
                 }
@@ -139,7 +145,7 @@ public class GroupNoChangeTests extends Recipe {
                 maybeAddImport(NESTED_FQN);
                 J.ClassDeclaration noChange = createNoChangeClass(classDecl, memberIndent);
                 noChange = noChange.withBody(noChange.getBody().withStatements(ListUtils.mapFirst(
-                        moveInto(noChange, toMove, indent, ctx),
+                        moveInto(noChange, toMove),
                         first -> first.withPrefix(first.getPrefix().withWhitespace("\n\n" + memberIndent + indent)))));
                 int insertAt = 0;
                 for (int i = 0; i < remaining.size(); i++) {
@@ -151,10 +157,10 @@ public class GroupNoChangeTests extends Recipe {
                         ListUtils.insert(remaining, noChange, insertAt)));
             }
 
-            private List<Statement> moveInto(J.ClassDeclaration noChange, List<J.MethodDeclaration> tests, String indent, ExecutionContext ctx) {
+            private List<Statement> moveInto(J.ClassDeclaration noChange, List<J.MethodDeclaration> tests) {
                 List<Statement> moved = new ArrayList<>(tests.size());
                 for (J.MethodDeclaration test : tests) {
-                    moved.add(declareIn(shiftRight(test, indent, ctx), noChange.getType()));
+                    moved.add(declareIn(ShiftFormat.indent(test, getCursor(), 1), noChange.getType()));
                 }
                 return moved;
             }
@@ -327,74 +333,5 @@ public class GroupNoChangeTests extends Recipe {
                 return super.visitMethodInvocation(method, found);
             }
         }.reduce(test.getBody(), new AtomicBoolean()).get();
-    }
-
-    // The styles autodetected for some repositories report an indent size that does not match their test classes,
-    // so the indent is taken from the members of the class itself instead.
-    private static String detectIndent(J.ClassDeclaration classDecl) {
-        String outer = classDecl.getPrefix().getIndent();
-        for (Statement statement : classDecl.getBody().getStatements()) {
-            String member = statement.getPrefix().getIndent();
-            if (member.startsWith(outer) && member.length() > outer.length()) {
-                return member.substring(outer.length());
-            }
-        }
-        return "    ";
-    }
-
-    // Unlike `autoFormat`, shifting every line by the same amount keeps the file's own continuation indent,
-    // and unlike `ShiftFormat` it also shifts text blocks and multi-line comments.
-    private static J.MethodDeclaration shiftRight(J.MethodDeclaration method, String indent, ExecutionContext ctx) {
-        return (J.MethodDeclaration) new JavaIsoVisitor<ExecutionContext>() {
-            @Override
-            public Space visitSpace(@Nullable Space space, Space.Location loc, ExecutionContext ctx) {
-                Space s = super.visitSpace(space, loc, ctx);
-                if (s == null || s.isEmpty()) {
-                    return s;
-                }
-                return s.withWhitespace(indentLines(s.getWhitespace(), indent))
-                        .withComments(ListUtils.map(s.getComments(), comment -> {
-                            Comment c = comment.withSuffix(indentLines(comment.getSuffix(), indent));
-                            if (c instanceof TextComment && c.isMultiline()) {
-                                TextComment text = (TextComment) c;
-                                c = text.withText(indentLines(text.getText(), indent));
-                            }
-                            return c;
-                        }));
-            }
-
-            @Override
-            protected JavadocVisitor<ExecutionContext> getJavadocVisitor() {
-                return new JavadocVisitor<ExecutionContext>(this) {
-                    @Override
-                    public Javadoc visitLineBreak(Javadoc.LineBreak lineBreak, ExecutionContext ctx) {
-                        return lineBreak.withMargin(indentLines(lineBreak.getMargin(), indent));
-                    }
-                };
-            }
-
-            @Override
-            public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                J.Literal l = super.visitLiteral(literal, ctx);
-                if (l.getValueSource() != null && l.getValueSource().startsWith("\"\"\"")) {
-                    return l.withValueSource(indentLines(l.getValueSource(), indent));
-                }
-                return l;
-            }
-        }.visitNonNull(method, ctx);
-    }
-
-    // Blank lines stay as they are, so that text block values remain the same, but the indent before a token is shifted
-    private static String indentLines(String text, String indent) {
-        String[] lines = text.split("\n", -1);
-        StringBuilder sb = new StringBuilder(lines[0]);
-        for (int i = 1; i < lines.length; i++) {
-            sb.append('\n');
-            if (i == lines.length - 1 || !StringUtils.isBlank(lines[i])) {
-                sb.append(indent);
-            }
-            sb.append(lines[i]);
-        }
-        return sb.toString();
     }
 }
