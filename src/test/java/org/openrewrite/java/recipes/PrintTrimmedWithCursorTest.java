@@ -527,6 +527,31 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
         }
 
         @Test
+        void annotationBeforeStaticModifier() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaIsoVisitor;
+                  import org.openrewrite.java.tree.J;
+
+                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                      @Override
+                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                          String name = name(method);
+                          return super.visitMethodInvocation(method, ctx);
+                      }
+
+                      private @SuppressWarnings("unused") static String name(J.MethodInvocation method) {
+                          return method.getName().printTrimmed();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void nonPrivateStaticHelper() {
             rewriteRun(
               java(

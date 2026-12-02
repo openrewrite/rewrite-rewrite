@@ -103,7 +103,7 @@ public class PrintTrimmedWithCursor extends Recipe {
             if (statement instanceof J.MethodDeclaration) {
                 J.MethodDeclaration md = (J.MethodDeclaration) statement;
                 if (md.getMethodType() != null && md.hasModifier(J.Modifier.Type.Private) &&
-                    md.hasModifier(J.Modifier.Type.Static) && printsTrimmedInOwnBody(md)) {
+                    hasUnannotatedStaticModifier(md) && printsTrimmedInOwnBody(md)) {
                     helpers.add(md.getMethodType());
                 }
             }
@@ -137,6 +137,15 @@ public class PrintTrimmedWithCursor extends Recipe {
         }.reduce(sourceFile, new ArrayList<>());
         helpers.removeIf(helper -> isAnyOf(helper, calledFromElsewhere));
         return helpers;
+    }
+
+    private static boolean hasUnannotatedStaticModifier(J.MethodDeclaration md) {
+        for (J.Modifier modifier : md.getModifiers()) {
+            if (modifier.getType() == J.Modifier.Type.Static) {
+                return modifier.getAnnotations().isEmpty();
+            }
+        }
+        return false;
     }
 
     private static boolean printsTrimmedInOwnBody(J.MethodDeclaration md) {
