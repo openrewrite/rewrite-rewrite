@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -72,61 +73,6 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeRefasterTemplates() {
-        rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
-            """
-              package com.google.errorprone.refaster.annotation;
-              public @interface AfterTemplate {}
-              """,
-            """
-              package com.google.errorprone.refaster.annotation;
-              public @interface BeforeTemplate {}
-              """)),
-          java(
-            """
-              import com.google.errorprone.refaster.annotation.AfterTemplate;
-              import com.google.errorprone.refaster.annotation.BeforeTemplate;
-
-              import java.util.Comparator;
-
-              public class UseStringCaseInsensitiveOrder {
-                  @BeforeTemplate
-                  Comparator<String> before() {
-                      return (s1, s2) -> s1.compareToIgnoreCase(s2);
-                  }
-
-                  @AfterTemplate
-                  Comparator<String> after() {
-                      return String.CASE_INSENSITIVE_ORDER;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeGeneratedParsers() {
-        rewriteRun(
-          java(
-            """
-              import java.util.ArrayList;
-              import java.util.List;
-
-              public class CobolParser {
-                  List<String> tokens() {
-                      List<String> tokens = new ArrayList<String>();
-                      return tokens;
-                  }
-              }
-              """,
-            spec -> spec.path("src/main/java/org/openrewrite/cobol/internal/grammar/CobolParser.java")
-          )
-        );
-    }
-
-    @Test
     void addCheckReturnValueAnnotationToLombokConfig() {
         rewriteRun(
           text(
@@ -135,18 +81,6 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
               """,
             """
               config.stopBubbling = true
-              lombok.checkReturnValueAnnotation += lombok
-              """,
-            spec -> spec.path("lombok.config").noTrim()
-          )
-        );
-    }
-
-    @Test
-    void retainExistingCheckReturnValueAnnotation() {
-        rewriteRun(
-          text(
-            """
               lombok.checkReturnValueAnnotation += lombok
               """,
             spec -> spec.path("lombok.config").noTrim()
@@ -240,5 +174,76 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotChangeRefasterTemplates() {
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
+                """
+                  package com.google.errorprone.refaster.annotation;
+                  public @interface AfterTemplate {}
+                  """,
+                """
+                  package com.google.errorprone.refaster.annotation;
+                  public @interface BeforeTemplate {}
+                  """)),
+              java(
+                """
+                  import com.google.errorprone.refaster.annotation.AfterTemplate;
+                  import com.google.errorprone.refaster.annotation.BeforeTemplate;
+
+                  import java.util.Comparator;
+
+                  public class UseStringCaseInsensitiveOrder {
+                      @BeforeTemplate
+                      Comparator<String> before() {
+                          return (s1, s2) -> s1.compareToIgnoreCase(s2);
+                      }
+
+                      @AfterTemplate
+                      Comparator<String> after() {
+                          return String.CASE_INSENSITIVE_ORDER;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeGeneratedParsers() {
+            rewriteRun(
+              java(
+                """
+                  import java.util.ArrayList;
+                  import java.util.List;
+
+                  public class CobolParser {
+                      List<String> tokens() {
+                          List<String> tokens = new ArrayList<String>();
+                          return tokens;
+                      }
+                  }
+                  """,
+                spec -> spec.path("src/main/java/org/openrewrite/cobol/internal/grammar/CobolParser.java")
+              )
+            );
+        }
+
+        @Test
+        void retainExistingCheckReturnValueAnnotation() {
+            rewriteRun(
+              text(
+                """
+                  lombok.checkReturnValueAnnotation += lombok
+                  """,
+                spec -> spec.path("lombok.config").noTrim()
+              )
+            );
+        }
     }
 }

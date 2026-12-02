@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -413,166 +414,170 @@ class UseVisitWithParentCursorTest implements RewriteTest {
         );
     }
 
-    @Test
-    void doNotChangeSuperCall() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaVisitor;
-              import org.openrewrite.java.tree.J;
+    @Nested
+    class NoChange {
 
-              class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
-                  @Override
-                  public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      return super.visitMethodInvocation(method, ctx);
+        @Test
+        void doNotChangeSuperCall() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaVisitor;
+                  import org.openrewrite.java.tree.J;
+
+                  class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
+                      @Override
+                      public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                          return super.visitMethodInvocation(method, ctx);
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeQualifiedSuperCall() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaVisitor;
-              import org.openrewrite.java.tree.J;
+        @Test
+        void doNotChangeQualifiedSuperCall() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaVisitor;
+                  import org.openrewrite.java.tree.J;
 
-              class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
-                  @Override
-                  public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      Runnable r = new Runnable() {
-                          @Override
-                          public void run() {
-                              SomeJavaVisitor.super.visitMethodInvocation(method, ctx);
-                          }
-                      };
-                      r.run();
-                      return method;
+                  class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
+                      @Override
+                      public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                          Runnable r = new Runnable() {
+                              @Override
+                              public void run() {
+                                  SomeJavaVisitor.super.visitMethodInvocation(method, ctx);
+                              }
+                          };
+                          r.run();
+                          return method;
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeThisCall() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaVisitor;
-              import org.openrewrite.java.tree.J;
+        @Test
+        void doNotChangeThisCall() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaVisitor;
+                  import org.openrewrite.java.tree.J;
 
-              class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
-                  public J doSomething(J.MethodInvocation method, ExecutionContext ctx) {
-                      return this.visitMethodInvocation(method, ctx);
+                  class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
+                      public J doSomething(J.MethodInvocation method, ExecutionContext ctx) {
+                          return this.visitMethodInvocation(method, ctx);
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeUnqualifiedCall() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaVisitor;
-              import org.openrewrite.java.tree.J;
+        @Test
+        void doNotChangeUnqualifiedCall() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaVisitor;
+                  import org.openrewrite.java.tree.J;
 
-              class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
-                  public J doSomething(J.MethodInvocation method, ExecutionContext ctx) {
-                      return visitMethodInvocation(method, ctx);
+                  class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
+                      public J doSomething(J.MethodInvocation method, ExecutionContext ctx) {
+                          return visitMethodInvocation(method, ctx);
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangePlainVisitCall() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaVisitor;
-              import org.openrewrite.java.tree.J;
+        @Test
+        void doNotChangePlainVisitCall() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaVisitor;
+                  import org.openrewrite.java.tree.J;
 
-              class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
-                  @Override
-                  public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      JavaVisitor<ExecutionContext> other = new JavaVisitor<>() {};
-                      return (J) other.visit(method, ctx);
+                  class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
+                      @Override
+                      public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                          JavaVisitor<ExecutionContext> other = new JavaVisitor<>() {};
+                          return (J) other.visit(method, ctx);
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeCallOutsideVisitor() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaVisitor;
-              import org.openrewrite.java.tree.J;
+        @Test
+        void doNotChangeCallOutsideVisitor() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaVisitor;
+                  import org.openrewrite.java.tree.J;
 
-              class Utility {
-                  static J transform(JavaVisitor<ExecutionContext> visitor, J.MethodInvocation mi, ExecutionContext ctx) {
-                      return visitor.visitMethodInvocation(mi, ctx);
+                  class Utility {
+                      static J transform(JavaVisitor<ExecutionContext> visitor, J.MethodInvocation mi, ExecutionContext ctx) {
+                          return visitor.visitMethodInvocation(mi, ctx);
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeVisitSpaceCall() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaVisitor;
-              import org.openrewrite.java.tree.Space;
+        @Test
+        void doNotChangeVisitSpaceCall() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaVisitor;
+                  import org.openrewrite.java.tree.Space;
 
-              class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
-                  void doSomething(JavaVisitor<ExecutionContext> delegate, Space space, ExecutionContext ctx) {
-                      delegate.visitSpace(space, Space.Location.ANY, ctx);
+                  class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
+                      void doSomething(JavaVisitor<ExecutionContext> delegate, Space space, ExecutionContext ctx) {
+                          delegate.visitSpace(space, Space.Location.ANY, ctx);
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void doNotChangeVisitMarkerCall() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaVisitor;
-              import org.openrewrite.marker.Marker;
+        @Test
+        void doNotChangeVisitMarkerCall() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaVisitor;
+                  import org.openrewrite.marker.Marker;
 
-              class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
-                  <M extends Marker> M doSomething(JavaVisitor<ExecutionContext> delegate, Marker marker, ExecutionContext ctx) {
-                      return delegate.visitMarker(marker, ctx);
+                  class SomeJavaVisitor extends JavaVisitor<ExecutionContext> {
+                      <M extends Marker> M doSomething(JavaVisitor<ExecutionContext> delegate, Marker marker, ExecutionContext ctx) {
+                          return delegate.visitMarker(marker, ctx);
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
     }
 }

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -81,61 +82,65 @@ class RewriteTestClassesShouldNotBePublicTest implements RewriteTest {
         );
     }
 
-    @Test
-    void noChangePublicStaticMethod() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
+    @Nested
+    class NoChange {
 
-              public class ATest implements RewriteTest {
-                  public static void helper() {}
-              }
-              """
-          )
-        );
-    }
+        @Test
+        void noChangePublicStaticMethod() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.test.RewriteTest;
 
-    @Test
-    void noChangePublicStaticField() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-
-              public class ATest implements RewriteTest {
-                  public static String helper = "helper";
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void noChangeNotPublic() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-
-              class ATest implements RewriteTest {
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void noChangeNotRewriteTest() {
-        rewriteRun(
-          java(
-            """
-              public class ATest {
-                  void testMethod() {
+                  public class ATest implements RewriteTest {
+                      public static void helper() {}
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void noChangePublicStaticField() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.test.RewriteTest;
+
+                  public class ATest implements RewriteTest {
+                      public static String helper = "helper";
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void noChangeNotPublic() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.test.RewriteTest;
+
+                  class ATest implements RewriteTest {
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void noChangeNotRewriteTest() {
+            rewriteRun(
+              java(
+                """
+                  public class ATest {
+                      void testMethod() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

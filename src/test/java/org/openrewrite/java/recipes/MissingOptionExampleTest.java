@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -55,59 +56,6 @@ class MissingOptionExampleTest implements RewriteTest {
                   }
               }
               """,
-            """
-              import org.openrewrite.Option;
-              import org.openrewrite.Recipe;
-
-              class SomeRecipe extends Recipe {
-                  // TODO Provide a usage example for the docs
-                  @Option(displayName = "Test", description = "Test")
-                  private String test;
-
-                  @Override
-                  public String getDisplayName() {
-                      return "Find missing `@Option` `example` values";
-                  }
-                  @Override
-                  public String getDescription() {
-                      return "Find `@Option` annotations that are missing `example` values.";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void hasExampleAlready() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.Option;
-              import org.openrewrite.Recipe;
-
-              class SomeRecipe extends Recipe {
-                  @Option(displayName = "Test", description = "Test", example = "true")
-                  private boolean test = true;
-
-                  @Override
-                  public String getDisplayName() {
-                      return "Find missing `@Option` `example` values";
-                  }
-                  @Override
-                  public String getDescription() {
-                      return "Find `@Option` annotations that are missing `example` values.";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void hasTodoCommentAlready() {
-        rewriteRun(
-          java(
             """
               import org.openrewrite.Option;
               import org.openrewrite.Recipe;
@@ -296,29 +244,86 @@ class MissingOptionExampleTest implements RewriteTest {
         );
     }
 
-    @Test
-    void skipValidOptions() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.Option;
-              import org.openrewrite.Recipe;
+    @Nested
+    class NoChange {
 
-              class SomeRecipe extends Recipe {
-                  @Option(displayName = "Test", description = "Test", valid = {"foo", "bar"})
-                  private String test;
+        @Test
+        void hasExampleAlready() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.Option;
+                  import org.openrewrite.Recipe;
 
-                  @Override
-                  public String getDisplayName() {
-                      return "Find missing `@Option` `example` values";
+                  class SomeRecipe extends Recipe {
+                      @Option(displayName = "Test", description = "Test", example = "true")
+                      private boolean test = true;
+
+                      @Override
+                      public String getDisplayName() {
+                          return "Find missing `@Option` `example` values";
+                      }
+                      @Override
+                      public String getDescription() {
+                          return "Find `@Option` annotations that are missing `example` values.";
+                      }
                   }
-                  @Override
-                  public String getDescription() {
-                      return "Find `@Option` annotations that are missing `example` values.";
+                  """
+              )
+            );
+        }
+
+        @Test
+        void hasTodoCommentAlready() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.Option;
+                  import org.openrewrite.Recipe;
+
+                  class SomeRecipe extends Recipe {
+                      // TODO Provide a usage example for the docs
+                      @Option(displayName = "Test", description = "Test")
+                      private String test;
+
+                      @Override
+                      public String getDisplayName() {
+                          return "Find missing `@Option` `example` values";
+                      }
+                      @Override
+                      public String getDescription() {
+                          return "Find `@Option` annotations that are missing `example` values.";
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void skipValidOptions() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.Option;
+                  import org.openrewrite.Recipe;
+
+                  class SomeRecipe extends Recipe {
+                      @Option(displayName = "Test", description = "Test", valid = {"foo", "bar"})
+                      private String test;
+
+                      @Override
+                      public String getDisplayName() {
+                          return "Find missing `@Option` `example` values";
+                      }
+                      @Override
+                      public String getDescription() {
+                          return "Find `@Option` annotations that are missing `example` values.";
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
