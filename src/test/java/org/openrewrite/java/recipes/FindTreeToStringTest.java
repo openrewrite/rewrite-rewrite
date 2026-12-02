@@ -24,8 +24,8 @@ import org.openrewrite.test.SourceSpecs;
 
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.java.Assertions.srcTestJava;
-import static org.openrewrite.javascript.Assertions.typescript;
 import static org.openrewrite.javascript.Assertions.javascript;
+import static org.openrewrite.javascript.Assertions.typescript;
 
 class FindTreeToStringTest implements RewriteTest {
 
@@ -525,7 +525,7 @@ class FindTreeToStringTest implements RewriteTest {
     }
 
     @Test
-    void testSourcesAreIgnored() {
+    void sourcesAreIgnored() {
         rewriteRun(
           srcTestJava(
             java(

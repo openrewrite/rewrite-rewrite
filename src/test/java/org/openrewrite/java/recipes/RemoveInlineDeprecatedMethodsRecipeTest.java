@@ -45,7 +45,7 @@ class RemoveInlineDeprecatedMethodsRecipeTest implements RewriteTest {
                     methodPattern: 'com.example.Foo bar(String)'
                     replacement: 'baz(s)'
               """,
-            null,
+            doesNotExist(),
             spec -> spec.path("src/main/resources/META-INF/rewrite/inline-deprecated-methods.yml")
           ),
           text(

@@ -90,12 +90,12 @@ public class UseCollectionsSingletonForSingleTag extends Recipe {
                     }
 
                     private J toSingleton(Expression copy, Expression tag) {
-                        maybeAddImport("java.util.Collections", "singleton");
                         maybeRemoveImport("java.util.Collections");
                         maybeRemoveImport("java.util.HashSet");
                         maybeRemoveImport("java.util.LinkedHashSet");
                         maybeRemoveImport("java.util.Arrays");
                         maybeRemoveImport("java.util.Collections.singletonList");
+                        maybeAddImport("java.util.Collections", "singleton");
                         return JavaTemplate.builder("singleton(#{any(java.lang.String)})")
                                 .staticImports("java.util.Collections.singleton")
                                 .build()
