@@ -315,6 +315,58 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
         );
     }
 
+    @Test
+    void staticHelperCalledFromLambda() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.tree.Expression;
+              import org.openrewrite.java.tree.J;
+
+              import java.util.stream.Collectors;
+
+              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                  @Override
+                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                      String arguments = method.getArguments().stream()
+                              .map(arg -> text(arg))
+                              .collect(Collectors.joining(", "));
+                      return super.visitMethodInvocation(method, ctx);
+                  }
+
+                  private static String text(Expression expression) {
+                      return expression.printTrimmed();
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.tree.Expression;
+              import org.openrewrite.java.tree.J;
+
+              import java.util.stream.Collectors;
+
+              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                  @Override
+                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                      String arguments = method.getArguments().stream()
+                              .map(arg -> text(arg))
+                              .collect(Collectors.joining(", "));
+                      return super.visitMethodInvocation(method, ctx);
+                  }
+
+                  private String text(Expression expression) {
+                      return expression.printTrimmed(getCursor());
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -364,6 +416,38 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
 
                       private static String text(Expression expression) {
                           return expression.printTrimmed();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void staticHelperCalledFromAnonymousClass() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaIsoVisitor;
+                  import org.openrewrite.java.tree.J;
+
+                  import java.util.Comparator;
+
+                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                      @Override
+                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                          Comparator<J.MethodInvocation> byName = new Comparator<J.MethodInvocation>() {
+                              @Override
+                              public int compare(J.MethodInvocation a, J.MethodInvocation b) {
+                                  return name(a).compareTo(name(b));
+                              }
+                          };
+                          return super.visitMethodInvocation(method, ctx);
+                      }
+
+                      private static String name(J.MethodInvocation method) {
+                          return method.getName().printTrimmed();
                       }
                   }
                   """
