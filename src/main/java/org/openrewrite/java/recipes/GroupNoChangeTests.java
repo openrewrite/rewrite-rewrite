@@ -21,7 +21,6 @@ import org.openrewrite.*;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.internal.StringUtils;
 import org.openrewrite.java.*;
-import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.*;
 
@@ -72,16 +71,13 @@ public class GroupNoChangeTests extends Recipe {
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
-                Preconditions.and(
-                        new UsesType<>("org.junit.jupiter.api.Test", false),
-                        new UsesMethod<>(REWRITE_RUN)),
+                new UsesType<>(REWRITE_TEST_FQN, false),
                 new JavaIsoVisitor<ExecutionContext>() {
                     @Override
                     public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
                         if (!(getCursor().getParentTreeCursor().getValue() instanceof J.CompilationUnit) ||
                             classDecl.getKind() != J.ClassDeclaration.Kind.Type.Class ||
-                            classDecl.hasModifier(J.Modifier.Type.Abstract) ||
-                            !TypeUtils.isAssignableTo(REWRITE_TEST_FQN, classDecl.getType())) {
+                            classDecl.hasModifier(J.Modifier.Type.Abstract)) {
                             return classDecl;
                         }
 
