@@ -111,8 +111,7 @@ public class PrintTrimmedWithCursor extends Recipe {
         if (helpers.isEmpty()) {
             return helpers;
         }
-        List<JavaType.Method> calledFromElsewhere = new ArrayList<>();
-        new JavaIsoVisitor<List<JavaType.Method>>() {
+        List<JavaType.Method> calledFromElsewhere = new JavaIsoVisitor<List<JavaType.Method>>() {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, List<JavaType.Method> rejected) {
                 if (isAnyOf(method.getMethodType(), helpers)) {
@@ -135,7 +134,7 @@ public class PrintTrimmedWithCursor extends Recipe {
                 }
                 return super.visitMemberReference(memberRef, rejected);
             }
-        }.visit(sourceFile, calledFromElsewhere);
+        }.reduce(sourceFile, new ArrayList<>());
         helpers.removeIf(helper -> isAnyOf(helper, calledFromElsewhere));
         return helpers;
     }
