@@ -70,122 +70,120 @@ public class GroupNoChangeTests extends Recipe {
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
-        return Preconditions.check(
-                new UsesType<>(REWRITE_TEST_FQN, false),
-                new JavaIsoVisitor<ExecutionContext>() {
-                    @Override
-                    public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
-                        if (!(getCursor().getParentTreeCursor().getValue() instanceof J.CompilationUnit) ||
-                            classDecl.getKind() != J.ClassDeclaration.Kind.Type.Class ||
-                            classDecl.hasModifier(J.Modifier.Type.Abstract)) {
+        return Preconditions.check(new UsesType<>(REWRITE_TEST_FQN, false), new JavaIsoVisitor<ExecutionContext>() {
+            @Override
+            public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                if (!(getCursor().getParentTreeCursor().getValue() instanceof J.CompilationUnit) ||
+                    classDecl.getKind() != J.ClassDeclaration.Kind.Type.Class ||
+                    classDecl.hasModifier(J.Modifier.Type.Abstract)) {
+                    return classDecl;
+                }
+
+                J.@Nullable ClassDeclaration existingNoChange = null;
+                for (Statement statement : classDecl.getBody().getStatements()) {
+                    if (statement instanceof J.ClassDeclaration) {
+                        J.ClassDeclaration nested = (J.ClassDeclaration) statement;
+                        if (NESTED_CLASS_NAME.equals(nested.getSimpleName())) {
+                            if (!isNested(nested)) {
+                                return classDecl;
+                            }
+                            existingNoChange = nested;
+                        } else if (isNested(nested)) {
                             return classDecl;
                         }
-
-                        J.@Nullable ClassDeclaration existingNoChange = null;
-                        for (Statement statement : classDecl.getBody().getStatements()) {
-                            if (statement instanceof J.ClassDeclaration) {
-                                J.ClassDeclaration nested = (J.ClassDeclaration) statement;
-                                if (NESTED_CLASS_NAME.equals(nested.getSimpleName())) {
-                                    if (!isNested(nested)) {
-                                        return classDecl;
-                                    }
-                                    existingNoChange = nested;
-                                } else if (isNested(nested)) {
-                                    return classDecl;
-                                }
-                            }
-                        }
-
-                        List<J.MethodDeclaration> toMove = new ArrayList<>();
-                        int changeTests = 0;
-                        for (Statement statement : classDecl.getBody().getStatements()) {
-                            if (isTest(statement)) {
-                                J.MethodDeclaration test = (J.MethodDeclaration) statement;
-                                Expectation expectation = expectation(test);
-                                if (expectation == Expectation.CHANGE) {
-                                    changeTests++;
-                                } else if (expectation == Expectation.NO_CHANGE && isMovable(test)) {
-                                    toMove.add(test);
-                                }
-                            }
-                        }
-                        if (changeTests == 0 || !enoughToMove(toMove, existingNoChange)) {
-                            return classDecl;
-                        }
-                        Map<String, Integer> methodNameCounts = new HashMap<>();
-                        countMethodNames(classDecl, methodNameCounts);
-                        if (existingNoChange != null) {
-                            countMethodNames(existingNoChange, methodNameCounts);
-                        }
-                        toMove.removeIf(test -> methodNameCounts.get(test.getSimpleName()) > 1 || dependsOnItsPlace(test));
-                        if (!enoughToMove(toMove, existingNoChange)) {
-                            return classDecl;
-                        }
-
-                        String indent = detectIndent(classDecl);
-                        String memberIndent = classDecl.getPrefix().getIndent() + indent;
-                        List<Statement> remaining = ListUtils.filter(classDecl.getBody().getStatements(), s -> !toMove.contains(s));
-                        if (existingNoChange != null) {
-                            J.ClassDeclaration noChange = existingNoChange;
-                            J.Block body = noChange.getBody();
-                            if (!body.getEnd().getWhitespace().contains("\n")) {
-                                body = body.withEnd(Space.format("\n" + memberIndent));
-                            }
-                            J.ClassDeclaration merged = noChange.withBody(body.withStatements(
-                                    ListUtils.concatAll(body.getStatements(), moveInto(noChange, toMove, indent, ctx))));
-                            return classDecl.withBody(classDecl.getBody().withStatements(
-                                    ListUtils.map(remaining, s -> s == noChange ? merged : s)));
-                        }
-
-                        maybeAddImport(NESTED_FQN);
-                        J.ClassDeclaration noChange = createNoChangeClass(classDecl, memberIndent);
-                        noChange = noChange.withBody(noChange.getBody().withStatements(ListUtils.mapFirst(
-                                moveInto(noChange, toMove, indent, ctx),
-                                first -> first.withPrefix(first.getPrefix().withWhitespace("\n\n" + memberIndent + indent)))));
-                        int insertAt = 0;
-                        for (int i = 0; i < remaining.size(); i++) {
-                            if (isTest(remaining.get(i))) {
-                                insertAt = i + 1;
-                            }
-                        }
-                        return classDecl.withBody(classDecl.getBody().withStatements(
-                                ListUtils.insert(remaining, noChange, insertAt)));
                     }
+                }
 
-                    private List<Statement> moveInto(J.ClassDeclaration noChange, List<J.MethodDeclaration> tests, String indent, ExecutionContext ctx) {
-                        List<Statement> moved = new ArrayList<>(tests.size());
-                        for (J.MethodDeclaration test : tests) {
-                            moved.add(declareIn(shiftRight(test, indent, ctx), noChange.getType()));
+                List<J.MethodDeclaration> toMove = new ArrayList<>();
+                int changeTests = 0;
+                for (Statement statement : classDecl.getBody().getStatements()) {
+                    if (isTest(statement)) {
+                        J.MethodDeclaration test = (J.MethodDeclaration) statement;
+                        Expectation expectation = expectation(test);
+                        if (expectation == Expectation.CHANGE) {
+                            changeTests++;
+                        } else if (expectation == Expectation.NO_CHANGE && isMovable(test)) {
+                            toMove.add(test);
                         }
-                        return moved;
                     }
+                }
+                if (changeTests == 0 || !enoughToMove(toMove, existingNoChange)) {
+                    return classDecl;
+                }
+                Map<String, Integer> methodNameCounts = new HashMap<>();
+                countMethodNames(classDecl, methodNameCounts);
+                if (existingNoChange != null) {
+                    countMethodNames(existingNoChange, methodNameCounts);
+                }
+                toMove.removeIf(test -> methodNameCounts.get(test.getSimpleName()) > 1 || dependsOnItsPlace(test));
+                if (!enoughToMove(toMove, existingNoChange)) {
+                    return classDecl;
+                }
 
-                    private J.ClassDeclaration createNoChangeClass(J.ClassDeclaration outer, String memberIndent) {
-                        J.ClassDeclaration withNoChange = JavaTemplate.builder("@Nested\nclass " + NESTED_CLASS_NAME + " {\n}")
-                                .contextSensitive()
-                                .imports(NESTED_FQN)
-                                .javaParser(JavaParser.fromJavaVersion()
-                                        .dependsOn("package org.junit.jupiter.api; public @interface Nested {}"))
-                                .build()
-                                .apply(new Cursor(getCursor().getParentOrThrow(), outer),
-                                        outer.getBody().getCoordinates().lastStatement());
-                        List<Statement> statements = withNoChange.getBody().getStatements();
-                        J.ClassDeclaration noChange = (J.ClassDeclaration) statements.get(statements.size() - 1);
-                        J.ClassDeclaration.Kind kind = noChange.getPadding().getKind();
-                        return noChange.getPadding().withKind(kind.withPrefix(Space.format("\n" + memberIndent)))
-                                .withPrefix(Space.format("\n\n" + memberIndent))
-                                .withBody(noChange.getBody().withEnd(Space.format("\n" + memberIndent)));
+                String indent = detectIndent(classDecl);
+                String memberIndent = classDecl.getPrefix().getIndent() + indent;
+                List<Statement> remaining = ListUtils.filter(classDecl.getBody().getStatements(), s -> !toMove.contains(s));
+                if (existingNoChange != null) {
+                    J.ClassDeclaration noChange = existingNoChange;
+                    J.Block body = noChange.getBody();
+                    if (!body.getEnd().getWhitespace().contains("\n")) {
+                        body = body.withEnd(Space.format("\n" + memberIndent));
                     }
+                    J.ClassDeclaration merged = noChange.withBody(body.withStatements(
+                            ListUtils.concatAll(body.getStatements(), moveInto(noChange, toMove, indent, ctx))));
+                    return classDecl.withBody(classDecl.getBody().withStatements(
+                            ListUtils.map(remaining, s -> s == noChange ? merged : s)));
+                }
 
-                    private Statement declareIn(J.MethodDeclaration test, JavaType.@Nullable FullyQualified noChange) {
-                        JavaType.Method methodType = test.getMethodType();
-                        if (methodType == null || noChange == null) {
-                            return test;
-                        }
-                        JavaType.Method declared = methodType.withDeclaringType(noChange);
-                        return test.withMethodType(declared).withName(test.getName().withType(declared));
+                maybeAddImport(NESTED_FQN);
+                J.ClassDeclaration noChange = createNoChangeClass(classDecl, memberIndent);
+                noChange = noChange.withBody(noChange.getBody().withStatements(ListUtils.mapFirst(
+                        moveInto(noChange, toMove, indent, ctx),
+                        first -> first.withPrefix(first.getPrefix().withWhitespace("\n\n" + memberIndent + indent)))));
+                int insertAt = 0;
+                for (int i = 0; i < remaining.size(); i++) {
+                    if (isTest(remaining.get(i))) {
+                        insertAt = i + 1;
                     }
-                });
+                }
+                return classDecl.withBody(classDecl.getBody().withStatements(
+                        ListUtils.insert(remaining, noChange, insertAt)));
+            }
+
+            private List<Statement> moveInto(J.ClassDeclaration noChange, List<J.MethodDeclaration> tests, String indent, ExecutionContext ctx) {
+                List<Statement> moved = new ArrayList<>(tests.size());
+                for (J.MethodDeclaration test : tests) {
+                    moved.add(declareIn(shiftRight(test, indent, ctx), noChange.getType()));
+                }
+                return moved;
+            }
+
+            private J.ClassDeclaration createNoChangeClass(J.ClassDeclaration outer, String memberIndent) {
+                J.ClassDeclaration withNoChange = JavaTemplate.builder("@Nested\nclass " + NESTED_CLASS_NAME + " {\n}")
+                        .contextSensitive()
+                        .imports(NESTED_FQN)
+                        .javaParser(JavaParser.fromJavaVersion()
+                                .dependsOn("package org.junit.jupiter.api; public @interface Nested {}"))
+                        .build()
+                        .apply(new Cursor(getCursor().getParentOrThrow(), outer),
+                                outer.getBody().getCoordinates().lastStatement());
+                List<Statement> statements = withNoChange.getBody().getStatements();
+                J.ClassDeclaration noChange = (J.ClassDeclaration) statements.get(statements.size() - 1);
+                J.ClassDeclaration.Kind kind = noChange.getPadding().getKind();
+                return noChange.getPadding().withKind(kind.withPrefix(Space.format("\n" + memberIndent)))
+                        .withPrefix(Space.format("\n\n" + memberIndent))
+                        .withBody(noChange.getBody().withEnd(Space.format("\n" + memberIndent)));
+            }
+
+            private Statement declareIn(J.MethodDeclaration test, JavaType.@Nullable FullyQualified noChange) {
+                JavaType.Method methodType = test.getMethodType();
+                if (methodType == null || noChange == null) {
+                    return test;
+                }
+                JavaType.Method declared = methodType.withDeclaringType(noChange);
+                return test.withMethodType(declared).withName(test.getName().withType(declared));
+            }
+        });
     }
 
     private static boolean isNested(J.ClassDeclaration classDecl) {
