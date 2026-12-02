@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -279,37 +280,6 @@ class SourceSpecTextBlockNewLineTest implements RewriteTest {
     }
 
     @Test
-    void builderToString() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.test.SourceSpecs.text;
-
-              class MyRecipeTest implements RewriteTest {
-                  void test() {
-                    rewriteRun(
-                       text(
-                          \"""
-                           class Test {
-              \s
-                              \s
-                               void test() {
-                                   System.out.println("Hello, world!");
-                               }
-                           }
-                           \"""
-                       )
-                    );
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void doNotReflowContentsOnLargeContinuationIndent() {
         rewriteRun(
           spec -> spec.parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath())),
@@ -346,51 +316,6 @@ class SourceSpecTextBlockNewLineTest implements RewriteTest {
                           \"""
                         )
                       );
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void noChangeWhenNotTextBlock() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.test.SourceSpecs.text;
-
-              class MyRecipeTest implements RewriteTest {
-                  void test() {
-                    rewriteRun(
-                       text("(1 + 1)"),
-                       text("(1 + 1)", "1 + 1")
-                    );
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void noChangeWhenTextBlockHasNoWhitespace() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.test.SourceSpecs.text;
-
-              class MyRecipeTest implements RewriteTest {
-                  void test() {
-                    rewriteRun(text(
-                         \"""
-                         # Header
-                         \"""
-                    ));
                   }
               }
               """
@@ -440,32 +365,112 @@ class SourceSpecTextBlockNewLineTest implements RewriteTest {
         );
     }
 
-    @Test
-    void keepKotlinTrailingCommaAfterTextBlock() {
-        rewriteRun(
-          spec -> spec.parser(KotlinParser.builder().classpath(JavaParser.runtimeClasspath())),
-          //language=kotlin
-          kotlin(
-            """
-              import org.openrewrite.test.RewriteTest
-              import org.openrewrite.test.SourceSpecs.text
+    @Nested
+    class NoChange {
 
-              class MyRecipeTest : RewriteTest {
-                  fun test() {
-                      rewriteRun(
-                          text(
+        @Test
+        void builderToString() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.test.RewriteTest;
+                  import static org.openrewrite.test.SourceSpecs.text;
+
+                  class MyRecipeTest implements RewriteTest {
+                      void test() {
+                        rewriteRun(
+                           text(
                               \"""
-                              fun blank(c: Char): Boolean = c.isWhitespace()
-                              \""",
-                              \"""
-                              fun blank(c: Char): Boolean = Character.isWhitespace(c)
-                              \""",
-                          ),
-                      )
+                               class Test {
+                  \s
+                                  \s
+                                   void test() {
+                                       System.out.println("Hello, world!");
+                                   }
+                               }
+                               \"""
+                           )
+                        );
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void noChangeWhenNotTextBlock() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.test.RewriteTest;
+                  import static org.openrewrite.test.SourceSpecs.text;
+
+                  class MyRecipeTest implements RewriteTest {
+                      void test() {
+                        rewriteRun(
+                           text("(1 + 1)"),
+                           text("(1 + 1)", "1 + 1")
+                        );
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void noChangeWhenTextBlockHasNoWhitespace() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.test.RewriteTest;
+                  import static org.openrewrite.test.SourceSpecs.text;
+
+                  class MyRecipeTest implements RewriteTest {
+                      void test() {
+                        rewriteRun(text(
+                             \"""
+                             # Header
+                             \"""
+                        ));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepKotlinTrailingCommaAfterTextBlock() {
+            rewriteRun(
+              spec -> spec.parser(KotlinParser.builder().classpath(JavaParser.runtimeClasspath())),
+              //language=kotlin
+              kotlin(
+                """
+                  import org.openrewrite.test.RewriteTest
+                  import org.openrewrite.test.SourceSpecs.text
+
+                  class MyRecipeTest : RewriteTest {
+                      fun test() {
+                          rewriteRun(
+                              text(
+                                  \"""
+                                  fun blank(c: Char): Boolean = c.isWhitespace()
+                                  \""",
+                                  \"""
+                                  fun blank(c: Char): Boolean = Character.isWhitespace(c)
+                                  \""",
+                              ),
+                          )
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

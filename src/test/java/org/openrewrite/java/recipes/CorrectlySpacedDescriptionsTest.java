@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
@@ -59,27 +60,6 @@ class CorrectlySpacedDescriptionsTest implements RewriteTest {
                        "which might " +
                        "consist " +
                        "of several lines.";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void correctMultiLineDescription() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.Recipe;
-
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "A description " +
-                       "that is " +
-                       "correctly spaced.";
                   }
               }
               """
@@ -228,49 +208,6 @@ class CorrectlySpacedDescriptionsTest implements RewriteTest {
     }
 
     @Test
-    void onlyWhitespace() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.Recipe;
-
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "            " +
-                      " \\n \\n   " +
-                      " \\n \\t \\t   " +
-                      "      ";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void mdlink() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.Recipe;
-
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "It should leave " +
-                      "[md links which are long alone]" +
-                      "(www.example.com)";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void onlyHandleStringConcatenation() {
         rewriteRun(
           //language=java
@@ -307,5 +244,73 @@ class CorrectlySpacedDescriptionsTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void correctMultiLineDescription() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.Recipe;
+
+                  class Test extends Recipe {
+                      @Override
+                      public String getDescription() {
+                        return "A description " +
+                           "that is " +
+                           "correctly spaced.";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void onlyWhitespace() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.Recipe;
+
+                  class Test extends Recipe {
+                      @Override
+                      public String getDescription() {
+                        return "            " +
+                          " \\n \\n   " +
+                          " \\n \\t \\t   " +
+                          "      ";
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void mdlink() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.Recipe;
+
+                  class Test extends Recipe {
+                      @Override
+                      public String getDescription() {
+                        return "It should leave " +
+                          "[md links which are long alone]" +
+                          "(www.example.com)";
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

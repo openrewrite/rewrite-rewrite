@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -113,58 +114,6 @@ class ExecutionContextParameterNameTest implements RewriteTest {
     }
 
     @Test
-    void tolerateNumericalSuffixForNestedClasses() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.*;
-              class SampleRecipe extends TreeVisitor {
-                  void test(ExecutionContext ctx) {
-                      class TreeVisitor1 extends TreeVisitor {
-                          void test(ExecutionContext ctx1) {
-                          }
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotRenameWhenItWouldShadowOuterScope() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.*;
-              class SampleRecipe extends Recipe {
-                  public void test(ExecutionContext ctx) {
-                      new Visitor() {
-                          public void visit(ExecutionContext c) {
-                          }
-                      };
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotRenameDelegateParameter() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.*;
-              class SampleRecipe extends Recipe {
-                  public void test(ExecutionContext delegate) {}
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void overrideVariableNameForCheckstyle() {
         rewriteRun(
           spec -> spec.recipe(new ExecutionContextParameterName("executionContext")),
@@ -185,5 +134,61 @@ class ExecutionContextParameterNameTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void tolerateNumericalSuffixForNestedClasses() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.*;
+                  class SampleRecipe extends TreeVisitor {
+                      void test(ExecutionContext ctx) {
+                          class TreeVisitor1 extends TreeVisitor {
+                              void test(ExecutionContext ctx1) {
+                              }
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRenameWhenItWouldShadowOuterScope() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.*;
+                  class SampleRecipe extends Recipe {
+                      public void test(ExecutionContext ctx) {
+                          new Visitor() {
+                              public void visit(ExecutionContext c) {
+                              }
+                          };
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotRenameDelegateParameter() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.*;
+                  class SampleRecipe extends Recipe {
+                      public void test(ExecutionContext delegate) {}
+                  }
+                  """
+              )
+            );
+        }
     }
 }

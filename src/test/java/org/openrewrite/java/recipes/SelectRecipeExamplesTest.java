@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -231,38 +232,6 @@ class SelectRecipeExamplesTest implements RewriteTest {
     }
 
     @Test
-    void skipTestsThatOnlyAssertOnParsedSources() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              package org.openrewrite.java.cleanup;
-
-              import org.junit.jupiter.api.Test;
-              import org.openrewrite.test.RewriteTest;
-
-              import static org.junit.jupiter.api.Assertions.assertEquals;
-              import static org.openrewrite.java.Assertions.java;
-
-              class ParserTest implements RewriteTest {
-                  @Test
-                  void test1() {
-                      rewriteRun(
-                        java(
-                          \"""
-                            class A {}
-                            \""",
-                          spec -> spec.afterRecipe(cu -> assertEquals("A", "A"))
-                        )
-                      );
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void skipIssueAnnotatedTests() {
         rewriteRun(
           //language=java
@@ -361,117 +330,6 @@ class SelectRecipeExamplesTest implements RewriteTest {
                         )
                       );
                   }
-              }
-              """
-          )
-        );
-    }
-
-
-    @Test
-    void skipDisabledAnnotatedTests() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              package org.openrewrite.java.cleanup;
-
-              import org.junit.jupiter.api.Disabled;
-              import org.junit.jupiter.api.Test;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.test.RecipeSpec;
-              import org.openrewrite.test.RewriteTest;
-
-              import static org.openrewrite.java.Assertions.java;
-
-              class UnnecessaryParenthesesTest implements RewriteTest {
-                  @Override
-                  public void defaults(RecipeSpec spec) {
-                      spec.recipe(Recipe.noop());
-                  }
-
-                  @Disabled("some reason")
-                  @Test
-                  void test1() {
-                      rewriteRun(
-                        java(
-                          \"""
-                            BEFORE
-                            \""",
-                          \"""
-                            AFTER
-                            \"""
-                        )
-                      );
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void ignoreIfHasAnnotated() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              package org.openrewrite.java.cleanup;
-
-              import org.junit.jupiter.api.Test;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.DocumentExample;
-              import org.openrewrite.test.RecipeSpec;
-              import org.openrewrite.test.RewriteTest;
-
-              import static org.openrewrite.java.Assertions.java;
-
-              class UnnecessaryParenthesesTest implements RewriteTest {
-                  @Override
-                  public void defaults(RecipeSpec spec) {
-                      spec.recipe(Recipe.noop());
-                  }
-
-                  @DocumentExample
-                  @Test
-                  void test1() {
-                      rewriteRun(
-                        java(
-                          \"""
-                            BEFORE
-                            \""",
-                          \"""
-                            AFTER
-                            \"""
-                        )
-                      );
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void skipNestedClasses() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.junit.jupiter.api.Nested;
-              import org.junit.jupiter.api.Test;
-              import org.openrewrite.test.RewriteTest;
-
-              import static org.openrewrite.test.SourceSpecs.text;
-
-              class OuterClass implements RewriteTest {
-                @Nested
-                class InnerClass {
-                  @Test
-                  void test1() {
-                    rewriteRun(text("before", "after"));
-                  }
-                }
               }
               """
           )
@@ -679,5 +537,152 @@ class SelectRecipeExamplesTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void skipTestsThatOnlyAssertOnParsedSources() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  package org.openrewrite.java.cleanup;
+
+                  import org.junit.jupiter.api.Test;
+                  import org.openrewrite.test.RewriteTest;
+
+                  import static org.junit.jupiter.api.Assertions.assertEquals;
+                  import static org.openrewrite.java.Assertions.java;
+
+                  class ParserTest implements RewriteTest {
+                      @Test
+                      void test1() {
+                          rewriteRun(
+                            java(
+                              \"""
+                                class A {}
+                                \""",
+                              spec -> spec.afterRecipe(cu -> assertEquals("A", "A"))
+                            )
+                          );
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+
+        @Test
+        void skipDisabledAnnotatedTests() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  package org.openrewrite.java.cleanup;
+
+                  import org.junit.jupiter.api.Disabled;
+                  import org.junit.jupiter.api.Test;
+                  import org.openrewrite.Recipe;
+                  import org.openrewrite.test.RecipeSpec;
+                  import org.openrewrite.test.RewriteTest;
+
+                  import static org.openrewrite.java.Assertions.java;
+
+                  class UnnecessaryParenthesesTest implements RewriteTest {
+                      @Override
+                      public void defaults(RecipeSpec spec) {
+                          spec.recipe(Recipe.noop());
+                      }
+
+                      @Disabled("some reason")
+                      @Test
+                      void test1() {
+                          rewriteRun(
+                            java(
+                              \"""
+                                BEFORE
+                                \""",
+                              \"""
+                                AFTER
+                                \"""
+                            )
+                          );
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void ignoreIfHasAnnotated() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  package org.openrewrite.java.cleanup;
+
+                  import org.junit.jupiter.api.Test;
+                  import org.openrewrite.Recipe;
+                  import org.openrewrite.DocumentExample;
+                  import org.openrewrite.test.RecipeSpec;
+                  import org.openrewrite.test.RewriteTest;
+
+                  import static org.openrewrite.java.Assertions.java;
+
+                  class UnnecessaryParenthesesTest implements RewriteTest {
+                      @Override
+                      public void defaults(RecipeSpec spec) {
+                          spec.recipe(Recipe.noop());
+                      }
+
+                      @DocumentExample
+                      @Test
+                      void test1() {
+                          rewriteRun(
+                            java(
+                              \"""
+                                BEFORE
+                                \""",
+                              \"""
+                                AFTER
+                                \"""
+                            )
+                          );
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void skipNestedClasses() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.junit.jupiter.api.Nested;
+                  import org.junit.jupiter.api.Test;
+                  import org.openrewrite.test.RewriteTest;
+
+                  import static org.openrewrite.test.SourceSpecs.text;
+
+                  class OuterClass implements RewriteTest {
+                    @Nested
+                    class InnerClass {
+                      @Test
+                      void test1() {
+                        rewriteRun(text("before", "after"));
+                      }
+                    }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

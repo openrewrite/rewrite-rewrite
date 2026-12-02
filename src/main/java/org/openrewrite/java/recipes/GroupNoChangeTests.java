@@ -1,0 +1,318 @@
+/*
+ * Copyright 2026 the original author or authors.
+ * <p>
+ * Licensed under the Moderne Source Available License (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * <p>
+ * https://docs.moderne.io/licensing/moderne-source-available-license
+ * <p>
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.openrewrite.java.recipes;
+
+import lombok.Getter;
+import org.jspecify.annotations.Nullable;
+import org.openrewrite.*;
+import org.openrewrite.internal.ListUtils;
+import org.openrewrite.java.*;
+import org.openrewrite.java.format.ShiftFormat;
+import org.openrewrite.java.search.UsesType;
+import org.openrewrite.java.service.AnnotationService;
+import org.openrewrite.java.tree.*;
+
+import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
+
+import static java.util.Arrays.asList;
+
+public class GroupNoChangeTests extends Recipe {
+
+    private static final String NESTED_CLASS_NAME = "NoChange";
+    private static final String NESTED_FQN = "org.junit.jupiter.api.Nested";
+    private static final String REWRITE_TEST_FQN = "org.openrewrite.test.RewriteTest";
+    private static final String SOURCE_SPECS_FQN = "org.openrewrite.test.SourceSpecs";
+
+    private static final AnnotationMatcher TEST = new AnnotationMatcher("@org.junit.jupiter.api.Test");
+    private static final AnnotationMatcher PARAMETERIZED_TEST = new AnnotationMatcher("@org.junit.jupiter.params.ParameterizedTest");
+    private static final AnnotationMatcher NESTED = new AnnotationMatcher("@" + NESTED_FQN);
+    private static final AnnotationMatcher DOCUMENT_EXAMPLE = new AnnotationMatcher("@org.openrewrite.DocumentExample");
+    private static final AnnotationMatcher ENABLED_IF = new AnnotationMatcher("@org.junit.jupiter.api.condition.EnabledIf");
+    private static final AnnotationMatcher DISABLED_IF = new AnnotationMatcher("@org.junit.jupiter.api.condition.DisabledIf");
+    private static final MethodMatcher REWRITE_RUN = new MethodMatcher(REWRITE_TEST_FQN + " rewriteRun(..)");
+
+    private static final Set<String> CHANGE_ASSERTIONS = new HashSet<>(asList(
+            "after", "afterRecipe", "dataTable", "dataTableAsCsv", "expectedCyclesThatMakeChanges"));
+    private static final Set<String> OBJECT_METHODS = new HashSet<>(asList(
+            "getClass", "toString", "hashCode", "equals", "clone", "finalize", "notify", "notifyAll", "wait"));
+
+    private static final Pattern CHANGE_SUGGESTING_NAME = Pattern.compile(
+            "^(add|change|convert|delete|fix|insert|migrate|move|remove|rename|replace|simplif(?:y|ie)|update|upgrade|use)(e?s)?([A-Z_0-9].*)?$");
+    private static final Pattern NO_CHANGE_SUGGESTING_NAME = Pattern.compile(
+            "(^|[a-z0-9_])(Not|No|Nothing|Never|Dont|Doesnt|Keep|Keeps|Retain|Retains|Preserve|Preserves|Ignore|Ignores|Ignored|" +
+            "Skip|Skips|Skipped|Leave|Leaves|Unchanged|Already|Noop|Untouched)([A-Z_0-9]|$)|" +
+            "^(not|no|nothing|never|dont|doesNot|doNot|keep|keeps|retain|retains|preserve|preserves|ignore|ignores|ignored|" +
+            "skip|skips|skipped|leave|leaves|unchanged|already|noop|untouched)([A-Z_0-9]|$)");
+
+    @Getter
+    final String displayName = "Group no-change tests in a `@Nested class NoChange`";
+
+    @Getter
+    final String description = "Moves `RewriteTest` methods that only assert a recipe makes no changes into a " +
+            "`@Nested class NoChange`, placed after the tests that stay in the class. " +
+            "Only applies when at least three such tests sit next to at least one test that expects a change, " +
+            "or when a `NoChange` class already exists, " +
+            "and leaves test classes that already group tests by topic in other nested classes alone.";
+
+    @Override
+    public TreeVisitor<?, ExecutionContext> getVisitor() {
+        return Preconditions.check(new UsesType<>(REWRITE_TEST_FQN, false), new JavaIsoVisitor<ExecutionContext>() {
+            @Override
+            public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                if (!(getCursor().getParentTreeCursor().getValue() instanceof J.CompilationUnit) ||
+                    classDecl.getKind() != J.ClassDeclaration.Kind.Type.Class ||
+                    classDecl.hasModifier(J.Modifier.Type.Abstract)) {
+                    return classDecl;
+                }
+
+                J.@Nullable ClassDeclaration existingNoChange = null;
+                for (Statement statement : classDecl.getBody().getStatements()) {
+                    if (statement instanceof J.ClassDeclaration) {
+                        J.ClassDeclaration nested = (J.ClassDeclaration) statement;
+                        boolean isNested = service(AnnotationService.class).matches(new Cursor(getCursor(), nested), NESTED);
+                        if (NESTED_CLASS_NAME.equals(nested.getSimpleName()) && isNested) {
+                            existingNoChange = nested;
+                        } else if (NESTED_CLASS_NAME.equals(nested.getSimpleName()) || isNested) {
+                            return classDecl;
+                        }
+                    }
+                }
+
+                List<J.MethodDeclaration> toMove = new ArrayList<>();
+                int changeTests = 0;
+                for (Statement statement : classDecl.getBody().getStatements()) {
+                    if (isTest(statement)) {
+                        J.MethodDeclaration test = (J.MethodDeclaration) statement;
+                        Expectation expectation = expectation(test);
+                        if (expectation == Expectation.CHANGE) {
+                            changeTests++;
+                        } else if (expectation == Expectation.NO_CHANGE && isMovable(test)) {
+                            toMove.add(test);
+                        }
+                    }
+                }
+                if (changeTests == 0 || !enoughToMove(toMove, existingNoChange)) {
+                    return classDecl;
+                }
+                Map<String, Integer> methodNameCounts = new HashMap<>();
+                countMethodNames(classDecl, methodNameCounts);
+                if (existingNoChange != null) {
+                    countMethodNames(existingNoChange, methodNameCounts);
+                }
+                toMove.removeIf(test -> methodNameCounts.get(test.getSimpleName()) > 1 || dependsOnItsPlace(test));
+                if (!enoughToMove(toMove, existingNoChange)) {
+                    return classDecl;
+                }
+
+                List<Statement> remaining = ListUtils.filter(classDecl.getBody().getStatements(), s -> !toMove.contains(s));
+                if (existingNoChange != null) {
+                    J.ClassDeclaration noChange = existingNoChange;
+                    J.Block body = noChange.getBody();
+                    if (!body.getEnd().getWhitespace().contains("\n")) {
+                        body = body.withEnd(Space.format("\n" + noChange.getPrefix().getIndent()));
+                    }
+                    J.ClassDeclaration merged = noChange.withBody(body.withStatements(
+                            ListUtils.concatAll(body.getStatements(), moveInto(noChange, toMove))));
+                    return classDecl.withBody(classDecl.getBody().withStatements(
+                            ListUtils.map(remaining, s -> s == noChange ? merged : s)));
+                }
+
+                maybeAddImport(NESTED_FQN);
+                J.ClassDeclaration noChange = createNoChangeClass(classDecl, ctx);
+                noChange = noChange.withBody(noChange.getBody().withStatements(moveInto(noChange, toMove)));
+                int insertAt = 0;
+                for (int i = 0; i < remaining.size(); i++) {
+                    if (isTest(remaining.get(i))) {
+                        insertAt = i + 1;
+                    }
+                }
+                return classDecl.withBody(classDecl.getBody().withStatements(
+                        ListUtils.insert(remaining, noChange, insertAt)));
+            }
+
+            private List<Statement> moveInto(J.ClassDeclaration noChange, List<J.MethodDeclaration> tests) {
+                List<Statement> moved = new ArrayList<>(tests.size());
+                for (J.MethodDeclaration test : tests) {
+                    moved.add(declareIn(ShiftFormat.indent(test, getCursor(), 1), noChange.getType()));
+                }
+                return moved;
+            }
+
+            private J.ClassDeclaration createNoChangeClass(J.ClassDeclaration outer, ExecutionContext ctx) {
+                J.ClassDeclaration withNoChange = JavaTemplate.builder("@Nested\nclass " + NESTED_CLASS_NAME + " {\n}")
+                        .contextSensitive()
+                        .imports(NESTED_FQN)
+                        .javaParser(JavaParser.fromJavaVersion()
+                                .dependsOn("package org.junit.jupiter.api; public @interface Nested {}"))
+                        .build()
+                        .apply(new Cursor(getCursor().getParentOrThrow(), outer),
+                                outer.getBody().getCoordinates().lastStatement());
+                List<Statement> statements = withNoChange.getBody().getStatements();
+                return autoFormat((J.ClassDeclaration) statements.get(statements.size() - 1), ctx,
+                        new Cursor(getCursor(), outer.getBody()));
+            }
+
+            private Statement declareIn(J.MethodDeclaration test, JavaType.@Nullable FullyQualified noChange) {
+                JavaType.Method methodType = test.getMethodType();
+                if (methodType == null || noChange == null) {
+                    return test;
+                }
+                JavaType.Method declared = methodType.withDeclaringType(noChange);
+                return test.withMethodType(declared).withName(test.getName().withType(declared));
+            }
+
+            private boolean isTest(Statement statement) {
+                return statement instanceof J.MethodDeclaration && isAnnotatedWith(statement, TEST, PARAMETERIZED_TEST);
+            }
+
+            private boolean isMovable(J.MethodDeclaration test) {
+                return !isAnnotatedWith(test, DOCUMENT_EXAMPLE, PARAMETERIZED_TEST, ENABLED_IF, DISABLED_IF) && hasMovableName(test);
+            }
+
+            private boolean isAnnotatedWith(J member, AnnotationMatcher... matchers) {
+                Cursor cursor = new Cursor(getCursor(), member);
+                AnnotationService annotations = service(AnnotationService.class);
+                for (AnnotationMatcher matcher : matchers) {
+                    if (annotations.matches(cursor, matcher)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
+    }
+
+    // A moved test would shadow every same-named method of the outer class, and clash with one in `NoChange`
+    private static void countMethodNames(J.ClassDeclaration classDecl, Map<String, Integer> counts) {
+        for (Statement statement : classDecl.getBody().getStatements()) {
+            if (statement instanceof J.MethodDeclaration) {
+                counts.merge(((J.MethodDeclaration) statement).getSimpleName(), 1, Integer::sum);
+            }
+        }
+    }
+
+    private static boolean enoughToMove(List<J.MethodDeclaration> toMove, J.@Nullable ClassDeclaration existingNoChange) {
+        return toMove.size() >= (existingNoChange == null ? 3 : 1);
+    }
+
+    private static boolean hasMovableName(J.MethodDeclaration test) {
+        String name = test.getSimpleName();
+        return NO_CHANGE_SUGGESTING_NAME.matcher(name).find() || !CHANGE_SUGGESTING_NAME.matcher(name).matches();
+    }
+
+    private enum Expectation {
+        NO_CHANGE, UNKNOWN, CHANGE;
+
+        Expectation and(Expectation other) {
+            return compareTo(other) >= 0 ? this : other;
+        }
+    }
+
+    private static Expectation expectation(J.MethodDeclaration test) {
+        if (test.getBody() == null || test.getBody().getStatements().isEmpty()) {
+            return Expectation.UNKNOWN;
+        }
+        Expectation expectation = Expectation.NO_CHANGE;
+        for (Statement statement : test.getBody().getStatements()) {
+            if (!(statement instanceof J.MethodInvocation) || !REWRITE_RUN.matches((J.MethodInvocation) statement)) {
+                return Expectation.UNKNOWN;
+            }
+            for (Expression argument : ((J.MethodInvocation) statement).getArguments()) {
+                if (!(argument instanceof J.Lambda || argument instanceof J.MemberReference)) {
+                    expectation = expectation.and(sourceSpecsExpectation(argument));
+                }
+            }
+        }
+        return expectation;
+    }
+
+    private static Expectation sourceSpecsExpectation(Expression sourceSpecs) {
+        if (!(sourceSpecs instanceof J.MethodInvocation)) {
+            return Expectation.UNKNOWN;
+        }
+        J.MethodInvocation invocation = (J.MethodInvocation) sourceSpecs;
+        JavaType.Method methodType = invocation.getMethodType();
+        if (methodType == null ||
+            !TypeUtils.isAssignableTo(SOURCE_SPECS_FQN, methodType.getReturnType()) ||
+            !isSourceSpecFactory(methodType.getDeclaringType()) ||
+            methodType.getParameterTypes().isEmpty()) {
+            return Expectation.UNKNOWN;
+        }
+
+        List<JavaType> parameterTypes = methodType.getParameterTypes();
+        Expectation nested = null;
+        int strings = 0;
+        for (int i = 0; i < invocation.getArguments().size(); i++) {
+            Expression argument = invocation.getArguments().get(i);
+            if (argument instanceof J.Empty) {
+                continue;
+            }
+            JavaType parameterType = parameterTypes.get(Math.min(i, parameterTypes.size() - 1));
+            if (parameterType instanceof JavaType.Array) {
+                parameterType = ((JavaType.Array) parameterType).getElemType();
+            }
+            if (TypeUtils.isAssignableTo(SOURCE_SPECS_FQN, parameterType)) {
+                Expectation argumentExpectation = sourceSpecsExpectation(argument);
+                nested = nested == null ? argumentExpectation : nested.and(argumentExpectation);
+            } else if (TypeUtils.isString(parameterType)) {
+                strings++;
+            } else if (TypeUtils.isOfClassType(parameterType, "java.util.function.UnaryOperator") ||
+                       TypeUtils.isOfClassType(parameterType, "java.util.function.Function")) {
+                return Expectation.CHANGE;
+            }
+        }
+        if (nested != null) {
+            return nested;
+        }
+        return strings == 1 ? Expectation.NO_CHANGE : strings > 1 ? Expectation.CHANGE : Expectation.UNKNOWN;
+    }
+
+    private static boolean isSourceSpecFactory(JavaType.FullyQualified declaringType) {
+        String fqn = declaringType.getFullyQualifiedName();
+        return fqn.endsWith(".Assertions") || fqn.startsWith("org.openrewrite.test.");
+    }
+
+    // A change assertion means the test may expect a change after all, while inside the nested class `this`, `super`
+    // and unqualified `Object` methods would refer to the nested class instead
+    private static boolean dependsOnItsPlace(J.MethodDeclaration test) {
+        return new JavaIsoVisitor<AtomicBoolean>() {
+            @Override
+            public @Nullable J visit(@Nullable Tree tree, AtomicBoolean found) {
+                return found.get() ? (J) tree : super.visit(tree, found);
+            }
+
+            @Override
+            public J.Identifier visitIdentifier(J.Identifier identifier, AtomicBoolean found) {
+                if ("this".equals(identifier.getSimpleName()) || "super".equals(identifier.getSimpleName())) {
+                    found.set(true);
+                }
+                return identifier;
+            }
+
+            @Override
+            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean found) {
+                if (CHANGE_ASSERTIONS.contains(method.getSimpleName()) ||
+                    method.getSelect() == null && OBJECT_METHODS.contains(method.getSimpleName())) {
+                    found.set(true);
+                    return method;
+                }
+                return super.visitMethodInvocation(method, found);
+            }
+        }.reduce(test.getBody(), new AtomicBoolean()).get();
+    }
+}

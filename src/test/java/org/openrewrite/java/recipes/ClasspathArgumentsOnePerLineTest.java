@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -168,55 +169,6 @@ class ClasspathArgumentsOnePerLineTest implements RewriteTest {
     }
 
     @Test
-    void noChangeWithThreeArguments() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.InMemoryExecutionContext;
-              import org.openrewrite.java.JavaParser;
-              import org.openrewrite.test.RecipeSpec;
-              import org.openrewrite.test.RewriteTest;
-
-              class MyRecipeTest implements RewriteTest {
-                  @Override
-                  public void defaults(RecipeSpec spec) {
-                      spec.parser(JavaParser.fromJavaVersion()
-                        .classpathFromResources(new InMemoryExecutionContext(), "junit-jupiter-api-5", "assertj-core-3"));
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void noChangeWhenAlreadyOnSeparateLines() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.InMemoryExecutionContext;
-              import org.openrewrite.java.JavaParser;
-              import org.openrewrite.test.RecipeSpec;
-              import org.openrewrite.test.RewriteTest;
-
-              class MyRecipeTest implements RewriteTest {
-                  @Override
-                  public void defaults(RecipeSpec spec) {
-                      spec.parser(JavaParser.fromJavaVersion()
-                        .classpathFromResources(new InMemoryExecutionContext(),
-                          "junit-jupiter-api-5",
-                          "assertj-core-3",
-                          "mockito-core-5"));
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void movesOnlyArgumentsThatShareALine() {
         rewriteRun(
           //language=java
@@ -296,47 +248,100 @@ class ClasspathArgumentsOnePerLineTest implements RewriteTest {
         );
     }
 
-    @Test
-    void noChangeWithThreeClasspathArguments() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.java.JavaParser;
-              import org.openrewrite.test.RecipeSpec;
-              import org.openrewrite.test.RewriteTest;
+    @Nested
+    class NoChange {
 
-              class MyRecipeTest implements RewriteTest {
-                  @Override
-                  public void defaults(RecipeSpec spec) {
-                      spec.parser(JavaParser.fromJavaVersion()
-                        .classpath("junit-jupiter-api-5", "assertj-core-3", "mockito-core-5"));
+        @Test
+        void noChangeWithThreeArguments() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.InMemoryExecutionContext;
+                  import org.openrewrite.java.JavaParser;
+                  import org.openrewrite.test.RecipeSpec;
+                  import org.openrewrite.test.RewriteTest;
+
+                  class MyRecipeTest implements RewriteTest {
+                      @Override
+                      public void defaults(RecipeSpec spec) {
+                          spec.parser(JavaParser.fromJavaVersion()
+                            .classpathFromResources(new InMemoryExecutionContext(), "junit-jupiter-api-5", "assertj-core-3"));
+                      }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void noChangeForOtherMethods() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.test.RecipeSpec;
-              import org.openrewrite.test.RewriteTest;
+        @Test
+        void noChangeWhenAlreadyOnSeparateLines() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.InMemoryExecutionContext;
+                  import org.openrewrite.java.JavaParser;
+                  import org.openrewrite.test.RecipeSpec;
+                  import org.openrewrite.test.RewriteTest;
 
-              import java.util.List;
-
-              class MyRecipeTest implements RewriteTest {
-                  @Override
-                  public void defaults(RecipeSpec spec) {
-                      List<String> classpath = List.of("junit-jupiter-api-5", "assertj-core-3", "mockito-core-5", "spring-core-6");
+                  class MyRecipeTest implements RewriteTest {
+                      @Override
+                      public void defaults(RecipeSpec spec) {
+                          spec.parser(JavaParser.fromJavaVersion()
+                            .classpathFromResources(new InMemoryExecutionContext(),
+                              "junit-jupiter-api-5",
+                              "assertj-core-3",
+                              "mockito-core-5"));
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void noChangeWithThreeClasspathArguments() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.java.JavaParser;
+                  import org.openrewrite.test.RecipeSpec;
+                  import org.openrewrite.test.RewriteTest;
+
+                  class MyRecipeTest implements RewriteTest {
+                      @Override
+                      public void defaults(RecipeSpec spec) {
+                          spec.parser(JavaParser.fromJavaVersion()
+                            .classpath("junit-jupiter-api-5", "assertj-core-3", "mockito-core-5"));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void noChangeForOtherMethods() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.test.RecipeSpec;
+                  import org.openrewrite.test.RewriteTest;
+
+                  import java.util.List;
+
+                  class MyRecipeTest implements RewriteTest {
+                      @Override
+                      public void defaults(RecipeSpec spec) {
+                          List<String> classpath = List.of("junit-jupiter-api-5", "assertj-core-3", "mockito-core-5", "spring-core-6");
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

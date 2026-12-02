@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -157,79 +158,83 @@ class RecipeClassesShouldBePublicTest implements RewriteTest {
         );
     }
 
-    @Test
-    void noChangeAlreadyPublic() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+    @Nested
+    class NoChange {
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+        @Test
+        void noChangeAlreadyPublic() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.Recipe;
+                  import org.openrewrite.TreeVisitor;
 
-                  @Override
-                  public String getDescription() {
-                      return "My description";
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void noChangeNestedRecipeClass() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
-
-                  @Override
-                  public String getDescription() {
-                      return "My description";
-                  }
-
-                  static class InnerRecipe extends Recipe {
+                  public class MyRecipe extends Recipe {
                       @Override
                       public String getDisplayName() {
-                          return "Inner Recipe";
+                          return "My Recipe";
                       }
 
                       @Override
                       public String getDescription() {
-                          return "Inner description";
+                          return "My description";
                       }
                   }
-              }
-              """
-          )
-        );
-    }
+                  """
+              )
+            );
+        }
 
-    @Test
-    void noChangeNotRecipe() {
-        rewriteRun(
-          java(
-            """
-              class MyClass {
-                  void myMethod() {
+        @Test
+        void noChangeNestedRecipeClass() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.Recipe;
+                  import org.openrewrite.TreeVisitor;
+
+                  public class MyRecipe extends Recipe {
+                      @Override
+                      public String getDisplayName() {
+                          return "My Recipe";
+                      }
+
+                      @Override
+                      public String getDescription() {
+                          return "My description";
+                      }
+
+                      static class InnerRecipe extends Recipe {
+                          @Override
+                          public String getDisplayName() {
+                              return "Inner Recipe";
+                          }
+
+                          @Override
+                          public String getDescription() {
+                              return "Inner description";
+                          }
+                      }
                   }
-              }
-              """
-          )
-        );
+                  """
+              )
+            );
+        }
+
+        @Test
+        void noChangeNotRecipe() {
+            rewriteRun(
+              java(
+                """
+                  class MyClass {
+                      void myMethod() {
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
