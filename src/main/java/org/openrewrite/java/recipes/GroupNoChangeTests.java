@@ -22,6 +22,7 @@ import org.openrewrite.internal.ListUtils;
 import org.openrewrite.internal.StringUtils;
 import org.openrewrite.java.*;
 import org.openrewrite.java.search.UsesType;
+import org.openrewrite.java.service.AnnotationService;
 import org.openrewrite.java.tree.*;
 
 import java.util.*;
@@ -183,11 +184,30 @@ public class GroupNoChangeTests extends Recipe {
                 JavaType.Method declared = methodType.withDeclaringType(noChange);
                 return test.withMethodType(declared).withName(test.getName().withType(declared));
             }
-        });
-    }
 
-    private static boolean isNested(J.ClassDeclaration classDecl) {
-        return classDecl.getLeadingAnnotations().stream().anyMatch(NESTED::matches);
+            private boolean isNested(J.ClassDeclaration classDecl) {
+                return isAnnotatedWith(classDecl, NESTED);
+            }
+
+            private boolean isTest(Statement statement) {
+                return statement instanceof J.MethodDeclaration && isAnnotatedWith(statement, TEST, PARAMETERIZED_TEST);
+            }
+
+            private boolean isMovable(J.MethodDeclaration test) {
+                return !isAnnotatedWith(test, DOCUMENT_EXAMPLE, PARAMETERIZED_TEST, ENABLED_IF, DISABLED_IF) && hasMovableName(test);
+            }
+
+            private boolean isAnnotatedWith(J member, AnnotationMatcher... matchers) {
+                Cursor cursor = new Cursor(getCursor(), member);
+                AnnotationService annotations = service(AnnotationService.class);
+                for (AnnotationMatcher matcher : matchers) {
+                    if (annotations.matches(cursor, matcher)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
     }
 
     // A moved test would shadow every same-named method of the outer class, and clash with one in `NoChange`
@@ -203,18 +223,7 @@ public class GroupNoChangeTests extends Recipe {
         return toMove.size() >= (existingNoChange == null ? 3 : 1);
     }
 
-    private static boolean isTest(Statement statement) {
-        return statement instanceof J.MethodDeclaration && ((J.MethodDeclaration) statement).getLeadingAnnotations().stream()
-                .anyMatch(a -> TEST.matches(a) || PARAMETERIZED_TEST.matches(a));
-    }
-
-    private static boolean isMovable(J.MethodDeclaration test) {
-        for (J.Annotation annotation : test.getLeadingAnnotations()) {
-            if (DOCUMENT_EXAMPLE.matches(annotation) || PARAMETERIZED_TEST.matches(annotation) ||
-                ENABLED_IF.matches(annotation) || DISABLED_IF.matches(annotation)) {
-                return false;
-            }
-        }
+    private static boolean hasMovableName(J.MethodDeclaration test) {
         String name = test.getSimpleName();
         return NO_CHANGE_SUGGESTING_NAME.matcher(name).find() || !CHANGE_SUGGESTING_NAME.matcher(name).matches();
     }

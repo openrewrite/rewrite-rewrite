@@ -1019,6 +1019,80 @@ class GroupNoChangeTestsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void annotationsAfterModifiers() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.junit.jupiter.api.Test;
+              import org.openrewrite.DocumentExample;
+              import org.openrewrite.test.RewriteTest;
+
+              import static org.openrewrite.java.Assertions.java;
+
+              class MyRecipeTest implements RewriteTest {
+
+                  public @Test void changes() {
+                      rewriteRun(java("class A {}", "class B {}"));
+                  }
+
+                  public @DocumentExample @Test void documented() {
+                      rewriteRun(java("record A() {}"));
+                  }
+
+                  public @Test void doesNotChangeInterface() {
+                      rewriteRun(java("interface A {}"));
+                  }
+
+                  public @Test void doesNotChangeEnum() {
+                      rewriteRun(java("enum A {}"));
+                  }
+
+                  public @Test void doesNotChangeAnnotation() {
+                      rewriteRun(java("@interface A {}"));
+                  }
+              }
+              """,
+            """
+              import org.junit.jupiter.api.Nested;
+              import org.junit.jupiter.api.Test;
+              import org.openrewrite.DocumentExample;
+              import org.openrewrite.test.RewriteTest;
+
+              import static org.openrewrite.java.Assertions.java;
+
+              class MyRecipeTest implements RewriteTest {
+
+                  public @Test void changes() {
+                      rewriteRun(java("class A {}", "class B {}"));
+                  }
+
+                  public @DocumentExample @Test void documented() {
+                      rewriteRun(java("record A() {}"));
+                  }
+
+                  @Nested
+                  class NoChange {
+
+                      public @Test void doesNotChangeInterface() {
+                          rewriteRun(java("interface A {}"));
+                      }
+
+                      public @Test void doesNotChangeEnum() {
+                          rewriteRun(java("enum A {}"));
+                      }
+
+                      public @Test void doesNotChangeAnnotation() {
+                          rewriteRun(java("@interface A {}"));
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
