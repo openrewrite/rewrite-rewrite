@@ -37,9 +37,7 @@ import org.openrewrite.java.tree.Space;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
 
 import static java.util.Collections.emptyList;
 
@@ -165,9 +163,7 @@ public class PrintTrimmedWithCursor extends Recipe {
     }
 
     private static JavaType.Method withoutStatic(JavaType.Method type) {
-        Set<Flag> flags = EnumSet.copyOf(type.getFlags());
-        flags.remove(Flag.Static);
-        return type.withFlags(flags);
+        return type.withFlags(Flag.bitMapToFlags(type.getFlagsBitMap() & ~Flag.Static.getBitMask()));
     }
 
     private static boolean isAnyOf(JavaType.@Nullable Method type, List<JavaType.Method> methods) {
