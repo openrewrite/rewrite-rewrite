@@ -734,7 +734,7 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
         }
 
         @Test
-        void testSources() {
+        void sources() {
             rewriteRun(
               srcTestJava(
                 java(
