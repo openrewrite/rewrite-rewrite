@@ -502,6 +502,31 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
         }
 
         @Test
+        void constructorOfVisitor() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaIsoVisitor;
+                  import org.openrewrite.java.tree.J;
+
+                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                      private final String name;
+
+                      SampleVisitor(J.MethodInvocation method) {
+                          this.name = name(method);
+                      }
+
+                      private static String name(J.MethodInvocation method) {
+                          return method.getName().printTrimmed();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void nonPrivateStaticHelper() {
             rewriteRun(
               java(

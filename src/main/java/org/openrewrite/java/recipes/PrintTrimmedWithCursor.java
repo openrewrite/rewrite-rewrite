@@ -193,7 +193,7 @@ public class PrintTrimmedWithCursor extends Recipe {
     }
 
     private static boolean isJavaVisitorInstanceMethod(J.@Nullable MethodDeclaration md) {
-        return md != null && md.getMethodType() != null && !md.getMethodType().hasFlags(Flag.Static) &&
+        return md != null && !md.isConstructor() && md.getMethodType() != null && !md.getMethodType().hasFlags(Flag.Static) &&
                 TypeUtils.isAssignableTo(JAVA_VISITOR, md.getMethodType().getDeclaringType());
     }
 }
