@@ -24,25 +24,18 @@ import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.internal.ListUtils;
-import org.openrewrite.internal.StringUtils;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.format.BlankLinesVisitor;
 import org.openrewrite.java.format.ShiftFormat;
 import org.openrewrite.java.search.UsesType;
-import org.openrewrite.java.style.IntelliJ;
-import org.openrewrite.java.style.TabsAndIndentsStyle;
-import org.openrewrite.java.tree.Comment;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaSourceFile;
 import org.openrewrite.java.tree.JavaType;
-import org.openrewrite.java.tree.Javadoc;
 import org.openrewrite.java.tree.Space;
 import org.openrewrite.java.tree.Statement;
-import org.openrewrite.java.tree.TextComment;
 import org.openrewrite.java.tree.TypeTree;
 import org.openrewrite.java.tree.TypeUtils;
-import org.openrewrite.style.Style;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -119,12 +112,12 @@ public class InlineNestedVisitorClass extends Recipe {
                         }
                         body = body.withStatements(kept);
                         for (Statement constant : constants) {
-                            hoisted.add(shiftIndent(constant, cursor, -1));
+                            hoisted.add(ShiftFormat.indent(constant, cursor, -1));
                         }
                     }
 
                     inlined.add(nested);
-                    J.Block anonymousBody = shiftIndent(body, cursor, 1);
+                    J.Block anonymousBody = ShiftFormat.indent(body, cursor, 1);
                     return (Statement) new JavaIsoVisitor<Integer>() {
                         @Override
                         public J.NewClass visitNewClass(J.NewClass nc, Integer p) {
@@ -290,50 +283,6 @@ public class InlineNestedVisitorClass extends Recipe {
                         return identifier;
                     }
                 }.reduce(getCursor().firstEnclosingOrThrow(JavaSourceFile.class), new AtomicInteger()).get() == 1;
-            }
-
-            private <J2 extends J> J2 shiftIndent(J2 tree, Cursor cursor, int levels) {
-                J2 shifted = ShiftFormat.indent(tree, cursor, levels);
-                JavaSourceFile cu = cursor.firstEnclosingOrThrow(JavaSourceFile.class);
-                TabsAndIndentsStyle style = Style.from(TabsAndIndentsStyle.class, cu, IntelliJ::tabsAndIndents);
-                String indent = style.getUseTabCharacter() ? "\t" : StringUtils.repeat(" ", style.getIndentSize());
-                //noinspection unchecked
-                return (J2) new JavaIsoVisitor<Integer>() {
-                    @Override
-                    public Space visitSpace(Space space, Space.Location loc, Integer p) {
-                        return space.withComments(ListUtils.map(space.getComments(), comment -> shiftComment(comment, indent, levels)));
-                    }
-                }.visitNonNull(shifted, 0);
-            }
-
-            private Comment shiftComment(Comment comment, String indent, int levels) {
-                if (comment instanceof TextComment) {
-                    TextComment textComment = (TextComment) comment;
-                    return textComment.withText(levels > 0 ?
-                            textComment.getText().replace("\n", "\n" + indent) :
-                            textComment.getText().replace("\n" + indent, "\n"));
-                }
-                if (comment instanceof Javadoc.DocComment) {
-                    Javadoc.DocComment docComment = (Javadoc.DocComment) comment;
-                    return docComment.withBody(ListUtils.map(docComment.getBody(), doc -> shiftJavadoc(doc, indent, levels)));
-                }
-                return comment;
-            }
-
-            private Javadoc shiftJavadoc(Javadoc doc, String indent, int levels) {
-                if (!(doc instanceof Javadoc.LineBreak)) {
-                    return doc;
-                }
-                String margin = ((Javadoc.LineBreak) doc).getMargin();
-                // The margin closing a doc comment is all whitespace, with no `*` after it
-                int i = StringUtils.indexOfNonWhitespace(margin);
-                String whitespace = i < 0 ? margin : margin.substring(0, i);
-                if (levels > 0) {
-                    whitespace += indent;
-                } else if (whitespace.endsWith(indent)) {
-                    whitespace = whitespace.substring(0, whitespace.length() - indent.length());
-                }
-                return ((Javadoc.LineBreak) doc).withMargin(whitespace + (i < 0 ? "" : margin.substring(i)));
             }
 
             private Space withoutBlankLines(Space prefix) {
