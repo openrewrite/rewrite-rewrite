@@ -84,12 +84,10 @@ public class GroupNoChangeTests extends Recipe {
                 for (Statement statement : classDecl.getBody().getStatements()) {
                     if (statement instanceof J.ClassDeclaration) {
                         J.ClassDeclaration nested = (J.ClassDeclaration) statement;
-                        if (NESTED_CLASS_NAME.equals(nested.getSimpleName())) {
-                            if (!isAnnotatedWith(nested, NESTED)) {
-                                return classDecl;
-                            }
+                        boolean isNested = service(AnnotationService.class).matches(new Cursor(getCursor(), nested), NESTED);
+                        if (NESTED_CLASS_NAME.equals(nested.getSimpleName()) && isNested) {
                             existingNoChange = nested;
-                        } else if (isAnnotatedWith(nested, NESTED)) {
+                        } else if (NESTED_CLASS_NAME.equals(nested.getSimpleName()) || isNested) {
                             return classDecl;
                         }
                     }
