@@ -85,11 +85,11 @@ public class GroupNoChangeTests extends Recipe {
                     if (statement instanceof J.ClassDeclaration) {
                         J.ClassDeclaration nested = (J.ClassDeclaration) statement;
                         if (NESTED_CLASS_NAME.equals(nested.getSimpleName())) {
-                            if (!isNested(nested)) {
+                            if (!isAnnotatedWith(nested, NESTED)) {
                                 return classDecl;
                             }
                             existingNoChange = nested;
-                        } else if (isNested(nested)) {
+                        } else if (isAnnotatedWith(nested, NESTED)) {
                             return classDecl;
                         }
                     }
@@ -176,10 +176,6 @@ public class GroupNoChangeTests extends Recipe {
                 }
                 JavaType.Method declared = methodType.withDeclaringType(noChange);
                 return test.withMethodType(declared).withName(test.getName().withType(declared));
-            }
-
-            private boolean isNested(J.ClassDeclaration classDecl) {
-                return isAnnotatedWith(classDecl, NESTED);
             }
 
             private boolean isTest(Statement statement) {
