@@ -70,35 +70,21 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
     }
 
     @Test
-    void anonymousVisitorInRecipe() {
+    void anonymousVisitor() {
         rewriteRun(
           java(
             """
               import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
               import org.openrewrite.TreeVisitor;
               import org.openrewrite.java.JavaIsoVisitor;
               import org.openrewrite.java.tree.J;
 
-              class SampleRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "Sample";
-                  }
-
-                  @Override
-                  public String getDescription() {
-                      return "Sample.";
-                  }
-
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
+              class Sample {
+                  TreeVisitor<?, ExecutionContext> visitor() {
                       return new JavaIsoVisitor<ExecutionContext>() {
                           @Override
                           public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                              if (literal.printTrimmed().isEmpty()) {
-                                  return literal;
-                              }
+                              String text = literal.printTrimmed();
                               return super.visitLiteral(literal, ctx);
                           }
                       };
@@ -107,30 +93,16 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
               """,
             """
               import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
               import org.openrewrite.TreeVisitor;
               import org.openrewrite.java.JavaIsoVisitor;
               import org.openrewrite.java.tree.J;
 
-              class SampleRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "Sample";
-                  }
-
-                  @Override
-                  public String getDescription() {
-                      return "Sample.";
-                  }
-
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
+              class Sample {
+                  TreeVisitor<?, ExecutionContext> visitor() {
                       return new JavaIsoVisitor<ExecutionContext>() {
                           @Override
                           public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                              if (literal.printTrimmed(getCursor()).isEmpty()) {
-                                  return literal;
-                              }
+                              String text = literal.printTrimmed(getCursor());
                               return super.visitLiteral(literal, ctx);
                           }
                       };
@@ -142,7 +114,7 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
     }
 
     @Test
-    void lambdaAndConstructorArgumentInVisitorMethod() {
+    void lambdaInVisitorMethod() {
         rewriteRun(
           java(
             """
@@ -150,13 +122,10 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
               import org.openrewrite.java.JavaIsoVisitor;
               import org.openrewrite.java.tree.J;
 
-              import java.util.StringJoiner;
-
               class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
                   @Override
                   public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      StringJoiner joiner = new StringJoiner(method.getName().printTrimmed());
-                      method.getArguments().forEach(arg -> joiner.add(arg.printTrimmed()));
+                      method.getArguments().forEach(arg -> System.out.println(arg.printTrimmed()));
                       return super.visitMethodInvocation(method, ctx);
                   }
               }
@@ -166,13 +135,44 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
               import org.openrewrite.java.JavaIsoVisitor;
               import org.openrewrite.java.tree.J;
 
-              import java.util.StringJoiner;
+              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                  @Override
+                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                      method.getArguments().forEach(arg -> System.out.println(arg.printTrimmed(getCursor())));
+                      return super.visitMethodInvocation(method, ctx);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void constructorArgumentInVisitorMethod() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.tree.J;
 
               class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
                   @Override
                   public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      StringJoiner joiner = new StringJoiner(method.getName().printTrimmed(getCursor()));
-                      method.getArguments().forEach(arg -> joiner.add(arg.printTrimmed(getCursor())));
+                      StringBuilder name = new StringBuilder(method.getName().printTrimmed());
+                      return super.visitMethodInvocation(method, ctx);
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.tree.J;
+
+              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                  @Override
+                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                      StringBuilder name = new StringBuilder(method.getName().printTrimmed(getCursor()));
                       return super.visitMethodInvocation(method, ctx);
                   }
               }
@@ -266,7 +266,49 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
     }
 
     @Test
-    void staticFirstModifierOfRecursiveHelper() {
+    void staticAsFirstModifier() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.tree.J;
+
+              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                  @Override
+                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                      String name = name(method);
+                      return super.visitMethodInvocation(method, ctx);
+                  }
+
+                  static private String name(J.MethodInvocation method) {
+                      return method.getName().printTrimmed();
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.tree.J;
+
+              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                  @Override
+                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                      String name = name(method);
+                      return super.visitMethodInvocation(method, ctx);
+                  }
+
+                  private String name(J.MethodInvocation method) {
+                      return method.getName().printTrimmed(getCursor());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void recursiveStaticHelper() {
         rewriteRun(
           java(
             """
@@ -278,11 +320,11 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
               class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
                   @Override
                   public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String select = method.getSelect() == null ? "" : text(method.getSelect());
+                      String text = text(method.getName());
                       return super.visitMethodInvocation(method, ctx);
                   }
 
-                  static private String text(Expression expression) {
+                  private static String text(Expression expression) {
                       if (expression instanceof J.Parentheses) {
                           return text(((J.Parentheses<Expression>) expression).getTree());
                       }
@@ -299,7 +341,7 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
               class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
                   @Override
                   public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String select = method.getSelect() == null ? "" : text(method.getSelect());
+                      String text = text(method.getName());
                       return super.visitMethodInvocation(method, ctx);
                   }
 
@@ -325,14 +367,10 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
               import org.openrewrite.java.tree.Expression;
               import org.openrewrite.java.tree.J;
 
-              import java.util.stream.Collectors;
-
               class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
                   @Override
                   public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String arguments = method.getArguments().stream()
-                              .map(arg -> text(arg))
-                              .collect(Collectors.joining(", "));
+                      method.getArguments().forEach(arg -> System.out.println(text(arg)));
                       return super.visitMethodInvocation(method, ctx);
                   }
 
@@ -347,14 +385,10 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
               import org.openrewrite.java.tree.Expression;
               import org.openrewrite.java.tree.J;
 
-              import java.util.stream.Collectors;
-
               class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
                   @Override
                   public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String arguments = method.getArguments().stream()
-                              .map(arg -> text(arg))
-                              .collect(Collectors.joining(", "));
+                      method.getArguments().forEach(arg -> System.out.println(text(arg)));
                       return super.visitMethodInvocation(method, ctx);
                   }
 
@@ -380,8 +414,8 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
                   import org.openrewrite.java.tree.J;
 
                   class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      static boolean named(J.MethodInvocation method) {
-                          return !name(method).isEmpty();
+                      static String named(J.MethodInvocation method) {
+                          return name(method);
                       }
 
                       private static String name(J.MethodInvocation method) {
@@ -502,7 +536,26 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
         }
 
         @Test
-        void constructorOfVisitor() {
+        void printTrimmedInConstructor() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaIsoVisitor;
+                  import org.openrewrite.java.tree.J;
+
+                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                      SampleVisitor(J.MethodInvocation method) {
+                          System.out.println(method.getName().printTrimmed());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void staticHelperCalledFromConstructor() {
             rewriteRun(
               java(
                 """
