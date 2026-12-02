@@ -33,6 +33,7 @@ import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaSourceFile;
 import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.Space;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.util.ArrayList;
@@ -103,7 +104,8 @@ public class PrintTrimmedWithCursor extends Recipe {
             if (statement instanceof J.MethodDeclaration) {
                 J.MethodDeclaration md = (J.MethodDeclaration) statement;
                 if (md.getMethodType() != null && md.hasModifier(J.Modifier.Type.Private) &&
-                    hasUnannotatedStaticModifier(md) && printsTrimmedInOwnBody(md)) {
+                    md.getModifiers().stream().anyMatch(m -> m.getType() == J.Modifier.Type.Static && m.getAnnotations().isEmpty()) &&
+                    printsTrimmedInOwnBody(md)) {
                     helpers.add(md.getMethodType());
                 }
             }
@@ -139,20 +141,11 @@ public class PrintTrimmedWithCursor extends Recipe {
         return helpers;
     }
 
-    private static boolean hasUnannotatedStaticModifier(J.MethodDeclaration md) {
-        for (J.Modifier modifier : md.getModifiers()) {
-            if (modifier.getType() == J.Modifier.Type.Static) {
-                return modifier.getAnnotations().isEmpty();
-            }
-        }
-        return false;
-    }
-
     private static boolean printsTrimmedInOwnBody(J.MethodDeclaration md) {
         return new JavaIsoVisitor<boolean[]>() {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, boolean[] found) {
-                if (PRINT_TRIMMED.matches(method) && method.getSelect() != null && enclosingMethod(getCursor()) == md) {
+                if (PRINT_TRIMMED.matches(method) && enclosingMethod(getCursor()) == md) {
                     found[0] = true;
                 }
                 return super.visitMethodInvocation(method, found);
@@ -161,34 +154,24 @@ public class PrintTrimmedWithCursor extends Recipe {
     }
 
     private static J.MethodDeclaration toInstanceMethod(J.MethodDeclaration md) {
-        List<J.Modifier> modifiers = md.getModifiers();
-        int staticIndex = 0;
-        while (modifiers.get(staticIndex).getType() != J.Modifier.Type.Static) {
-            staticIndex++;
-        }
-        int removed = staticIndex;
+        Space prefix = md.getModifiers().get(0).getPrefix();
         JavaType.Method type = withoutStatic(md.getMethodType());
         return md
-                .withModifiers(ListUtils.map(modifiers, (i, m) -> i == removed ? null :
-                        removed == 0 && i == 1 ? m.withPrefix(modifiers.get(0).getPrefix()) : m))
+                .withModifiers(ListUtils.mapFirst(
+                        ListUtils.map(md.getModifiers(), m -> m.getType() == J.Modifier.Type.Static ? null : m),
+                        m -> m.withPrefix(prefix)))
                 .withMethodType(type)
                 .withName(md.getName().withType(type));
     }
 
     private static JavaType.Method withoutStatic(JavaType.Method type) {
-        Set<Flag> flags = EnumSet.noneOf(Flag.class);
-        flags.addAll(type.getFlags());
+        Set<Flag> flags = EnumSet.copyOf(type.getFlags());
         flags.remove(Flag.Static);
         return type.withFlags(flags);
     }
 
     private static boolean isAnyOf(JavaType.@Nullable Method type, List<JavaType.Method> methods) {
-        for (JavaType.Method method : methods) {
-            if (TypeUtils.isOfType(type, method)) {
-                return true;
-            }
-        }
-        return false;
+        return methods.stream().anyMatch(method -> TypeUtils.isOfType(type, method));
     }
 
     // `getCursor()` only resolves to the visitor's own cursor where `this` is the visitor, so not in a
