@@ -23,7 +23,6 @@ import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
-import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.Statement;
@@ -33,8 +32,6 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
-
-import static java.util.Collections.singletonList;
 
 public class UseRecipeQualityValidation extends Recipe {
 
@@ -68,21 +65,16 @@ public class UseRecipeQualityValidation extends Recipe {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
-                JavaType.Method recipeQualityValidation = AFTER_TYPE_VALIDATION_OPTIONS.matches(m) ?
-                        recipeQualityValidation(m.getMethodType()) : null;
-                if (recipeQualityValidation == null || m.getSelect() == null || !replacesNoOtherQualityValidation()) {
+                if (!AFTER_TYPE_VALIDATION_OPTIONS.matches(m) || m.getSelect() == null ||
+                    !declaresRecipeQualityValidation(m.getMethodType()) || !replacesNoOtherQualityValidation()) {
                     return m;
                 }
                 maybeAddImport("org.openrewrite.test.RecipeQualityValidation");
-                Expression typeValidation = m.getArguments().get(0);
-                Expression quality = JavaTemplate.builder("RecipeQualityValidation.builder().types(#{any(org.openrewrite.test.TypeValidation)}).build()")
+                return JavaTemplate.builder("recipeQualityValidation(RecipeQualityValidation.builder().types(#{any(org.openrewrite.test.TypeValidation)}).build())")
                         .imports("org.openrewrite.test.RecipeQualityValidation")
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-test"))
                         .build()
-                        .apply(new Cursor(getCursor(), typeValidation), typeValidation.getCoordinates().replace(), typeValidation);
-                return m.withName(m.getName().withSimpleName("recipeQualityValidation").withType(recipeQualityValidation))
-                        .withMethodType(recipeQualityValidation)
-                        .withArguments(singletonList(quality));
+                        .apply(getCursor(), m.getCoordinates().replaceMethod(), m.getArguments().get(0));
             }
 
             private boolean replacesNoOtherQualityValidation() {
@@ -113,15 +105,10 @@ public class UseRecipeQualityValidation extends Recipe {
         });
     }
 
-    private static JavaType.@Nullable Method recipeQualityValidation(JavaType.@Nullable Method methodType) {
-        if (methodType == null) {
-            return null;
-        }
-        return methodType.getDeclaringType().getMethods().stream()
-                .filter(m -> "recipeQualityValidation".equals(m.getName()) && m.getParameterTypes().size() == 1 &&
-                             TypeUtils.isOfClassType(m.getParameterTypes().get(0), "org.openrewrite.test.RecipeQualityValidation"))
-                .findFirst()
-                .orElse(null);
+    private static boolean declaresRecipeQualityValidation(JavaType.@Nullable Method methodType) {
+        return methodType != null && methodType.getDeclaringType().getMethods().stream()
+                .anyMatch(m -> "recipeQualityValidation".equals(m.getName()) && m.getParameterTypes().size() == 1 &&
+                               TypeUtils.isOfClassType(m.getParameterTypes().get(0), "org.openrewrite.test.RecipeQualityValidation"));
     }
 
     private static boolean isDefaults(J.MethodDeclaration method) {
