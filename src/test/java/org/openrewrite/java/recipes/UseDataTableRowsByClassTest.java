@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -26,6 +27,20 @@ import org.openrewrite.test.RewriteTest;
 import static org.openrewrite.java.Assertions.java;
 
 class UseDataTableRowsByClassTest implements RewriteTest {
+
+    private static final String WIDGETS = """
+      import org.openrewrite.DataTable;
+      import org.openrewrite.Recipe;
+
+      public class Widgets extends DataTable<Widgets.Row> {
+          public Widgets(Recipe recipe) {
+              super(recipe, "Widgets", "Widgets");
+          }
+
+          public static class Row {
+          }
+      }
+      """;
 
     @Override
     public void defaults(RecipeSpec spec) {
@@ -243,66 +258,9 @@ class UseDataTableRowsByClassTest implements RewriteTest {
     }
 
     @Test
-    void keepNameNotKnownToBeAClass() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.RecipeRun;
-
-              import java.util.List;
-
-              class Test {
-                  List<Object> rows(RecipeRun run, String name, Class<?> type, Object table) {
-                      run.getDataTableRows(type.getName());
-                      run.getDataTableRows(table.getClass().getName());
-                      run.getDataTableRows("org.openrewrite.Outer$Table");
-                      run.getDataTableRows("table");
-                      return run.getDataTableRows(name);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void keepRowsOfAnotherType() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.RecipeRun;
-              import org.openrewrite.table.SourcesFileResults;
-
-              import java.util.List;
-
-              class Test {
-                  List<String> rows(RecipeRun run) {
-                      return run.getDataTableRows(SourcesFileResults.class.getName());
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void storeRowsInTryWithResources() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.DataTable;
-              import org.openrewrite.Recipe;
-
-              public class Widgets extends DataTable<Widgets.Row> {
-                  public Widgets(Recipe recipe) {
-                      super(recipe, "Widgets", "Widgets");
-                  }
-
-                  public static class Row {
-                  }
-              }
-              """
-          ),
+          java(WIDGETS),
           java(
             """
               import org.openrewrite.DataTableStore;
@@ -335,21 +293,7 @@ class UseDataTableRowsByClassTest implements RewriteTest {
     @Test
     void storeRowsOfGroupInChain() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.DataTable;
-              import org.openrewrite.Recipe;
-
-              public class Widgets extends DataTable<Widgets.Row> {
-                  public Widgets(Recipe recipe) {
-                      super(recipe, "Widgets", "Widgets");
-                  }
-
-                  public static class Row {
-                  }
-              }
-              """
-          ),
+          java(WIDGETS),
           java(
             """
               import org.openrewrite.DataTableStore;
@@ -374,16 +318,26 @@ class UseDataTableRowsByClassTest implements RewriteTest {
     }
 
     @Test
-    void keepStoreRowsByNameOfDataTableInstance() {
+    void storeRowsByClassNameLiteral() {
         rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Erasure).build()),
           java(
             """
-              import org.openrewrite.DataTable;
               import org.openrewrite.DataTableStore;
 
               class Reader {
-                  long count(DataTableStore store, DataTable<?> table) {
-                      return store.getRows(table.getName(), table.getGroup()).count();
+                  long count(DataTableStore store) {
+                      return store.getRows("org.openrewrite.table.SourcesFileResults", null).count();
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.DataTableStore;
+              import org.openrewrite.table.SourcesFileResults;
+
+              class Reader {
+                  long count(DataTableStore store) {
+                      return store.getRows(SourcesFileResults.class).count();
                   }
               }
               """
@@ -392,36 +346,134 @@ class UseDataTableRowsByClassTest implements RewriteTest {
     }
 
     @Test
-    void keepStoreRowsCastToStreamOfObjects() {
+    void storeImplementationRows() {
         rewriteRun(
           java(
             """
-              import org.openrewrite.DataTable;
-              import org.openrewrite.Recipe;
-
-              public class Widgets extends DataTable<Widgets.Row> {
-                  public Widgets(Recipe recipe) {
-                      super(recipe, "Widgets", "Widgets");
-                  }
-
-                  public static class Row {
-                  }
-              }
-              """
-          ),
-          java(
-            """
-              import org.openrewrite.DataTableStore;
-              import java.util.stream.Stream;
+              import org.openrewrite.CsvDataTableStore;
+              import org.openrewrite.table.SourcesFileResults;
 
               class Reader {
-                  Stream<Object> rows(DataTableStore store) {
-                      Stream<Object> rows = (Stream<Object>) store.getRows(Widgets.class.getName(), null);
-                      return rows;
+                  long count(CsvDataTableStore store) {
+                      return store.getRows(SourcesFileResults.class.getName(), null).count();
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.CsvDataTableStore;
+              import org.openrewrite.table.SourcesFileResults;
+
+              class Reader {
+                  long count(CsvDataTableStore store) {
+                      return store.getRows(SourcesFileResults.class).count();
                   }
               }
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void nameNotKnownToBeAClass() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.RecipeRun;
+
+                  import java.util.List;
+
+                  class Test {
+                      List<Object> rows(RecipeRun run, String name, Class<?> type, Object table) {
+                          run.getDataTableRows(type.getName());
+                          run.getDataTableRows(table.getClass().getName());
+                          run.getDataTableRows("org.openrewrite.Outer$Table");
+                          run.getDataTableRows("table");
+                          return run.getDataTableRows(name);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void rowsOfAnotherType() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.RecipeRun;
+                  import org.openrewrite.table.SourcesFileResults;
+
+                  import java.util.List;
+
+                  class Test {
+                      List<String> rows(RecipeRun run) {
+                          return run.getDataTableRows(SourcesFileResults.class.getName());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void storeRowsByNameOfDataTableInstance() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.DataTable;
+                  import org.openrewrite.DataTableStore;
+
+                  class Reader {
+                      long count(DataTableStore store, DataTable<?> table) {
+                          return store.getRows(table.getName(), table.getGroup()).count();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void storeRowsCastToStreamOfObjects() {
+            rewriteRun(
+              java(WIDGETS),
+              java(
+                """
+                  import org.openrewrite.DataTableStore;
+                  import java.util.stream.Stream;
+
+                  class Reader {
+                      Stream<Object> rows(DataTableStore store) {
+                          Stream<Object> rows = (Stream<Object>) store.getRows(Widgets.class.getName(), null);
+                          return rows;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void storeRowsInVar() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.DataTableStore;
+                  import org.openrewrite.table.SourcesFileResults;
+
+                  class Reader {
+                      long count(DataTableStore store) {
+                          var rows = store.getRows(SourcesFileResults.class.getName(), null);
+                          return rows.count();
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }
