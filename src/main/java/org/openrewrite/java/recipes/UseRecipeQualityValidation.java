@@ -61,7 +61,6 @@ public class UseRecipeQualityValidation extends Recipe {
                 new JavaIsoVisitor<ExecutionContext>() {
             @Override
             public J.CompilationUnit visitCompilationUnit(J.CompilationUnit cu, ExecutionContext ctx) {
-                // rewrite-test's own tests exercise the deprecated option on purpose
                 if (cu.getPackageDeclaration() != null && "org.openrewrite.test".equals(cu.getPackageDeclaration().getPackageName())) {
                     return cu;
                 }
@@ -133,17 +132,15 @@ public class UseRecipeQualityValidation extends Recipe {
     }
 
     private static boolean callsRecipeQualityValidation(J tree) {
-        AtomicBoolean found = new AtomicBoolean();
-        new JavaIsoVisitor<AtomicBoolean>() {
+        return new JavaIsoVisitor<AtomicBoolean>() {
             @Override
-            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean f) {
+            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean found) {
                 if (RECIPE_QUALITY_VALIDATION.matches(method)) {
-                    f.set(true);
+                    found.set(true);
                 }
-                return super.visitMethodInvocation(method, f);
+                return super.visitMethodInvocation(method, found);
             }
-        }.visit(tree, found);
-        return found.get();
+        }.reduce(tree, new AtomicBoolean()).get();
     }
 
     // A supertype's `defaults` body is not in this source file, so it may set a `recipeQualityValidation`.
