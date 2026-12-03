@@ -200,6 +200,7 @@ recipeList:
   - org.openrewrite.java.recipes.SourceSpecTextBlockNewLine
   - org.openrewrite.java.recipes.SourceSpecTextBlockIndentation
   - org.openrewrite.java.recipes.UseRewriteTestDefaults
+  - org.openrewrite.java.recipes.UseRecipeQualityValidation
   - org.openrewrite.java.recipes.SimplifyRecipeSpecCycles
   # Ways recipe tests get past `rewriteRun` quality checks without fixing what the checks guard
   - org.openrewrite.java.recipes.FindMethodsWithAdvice:

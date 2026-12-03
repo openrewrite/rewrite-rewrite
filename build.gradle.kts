@@ -9,6 +9,7 @@ description = "A rewrite module automating best practices and major version migr
 recipeDependencies {
     parserClasspath("org.openrewrite:rewrite-core:latest.release")
     parserClasspath("org.openrewrite:rewrite-java:latest.release")
+    parserClasspath("org.openrewrite:rewrite-test:latest.release")
 }
 
 val inlineRewriteMethods = layout.projectDirectory.file("src/main/resources/META-INF/rewrite/inline-rewrite-methods.yml")
