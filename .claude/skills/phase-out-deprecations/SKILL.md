@@ -28,17 +28,25 @@ Each recipe gets its own branch off `origin/main` later. This branch is only for
 
 ## 2. Follow up on earlier runs
 
-Find the recipe PRs earlier runs opened, `gh pr list --state all --search "replace the deprecated in:title"`, and the downstream PRs that reference each one:
+Find the recipe PRs earlier runs opened, `gh pr list --state all --search "replace the deprecated in:title"`, and the downstream PRs that reference each one. Cross-references also include PRs in this repository and deletion drafts, so keep the PRs in other repositories:
 
 ```bash
 gh api repos/openrewrite/rewrite-rewrite/issues/<n>/timeline --paginate \
-  --jq '.[] | select(.event == "cross-referenced") | .source.issue | [.html_url, .state] | @tsv'
+  --jq '.[] | select(.event == "cross-referenced") | .source.issue
+        | select(.pull_request and .repository.full_name != "openrewrite/rewrite-rewrite")
+        | [.repository.full_name, .number, .state, .pull_request.merged_at] | @tsv'
 ```
 
 Then, for each recipe:
 - **Approved, but not rolled out yet:** roll it out, from step 8.
 - **Downstream PRs still open:** list them in the report.
-- **Rolled out:** search for the member again, with its query from step 3. What remains is what the recipe leaves alone, and repositories whose LST predates the merge. List the rest per repository, with the reason the recipe left it, as manual follow-ups.
+- **Rolled out:** search for the member again, with its query from step 3, and tell stale results from real ones. Each code search row carries the `commit` its repository's LST was built from. Compare it with the merge commit of that repository's downstream PR:
+
+  ```bash
+  gh api "repos/<owner>/<repo>/compare/$(gh api repos/<owner>/<repo>/pulls/<pr> --jq .merge_commit_sha)...<lst commit>" --jq .status
+  ```
+
+  `behind` means the LST predates the merge, so its results say nothing yet; check again in a later run. With `ahead` or `identical`, what remains is real: what the recipe leaves alone, or callers added since. List those per repository, with the reason, as manual follow-ups. So are uses in repositories that had no downstream PR.
 - **No uses left anywhere in the organization:** draft its deletion, from step 9.
 
 ## 3. Rank the deprecated API by use
@@ -54,16 +62,18 @@ mod search "moderne://ALL/Moderne/Moderne + OpenRewrite" --syntax=sql -m 50 "WIT
   WHERE path LIKE 'openrewrite/%' AND path <> 'openrewrite/jgit' AND file NOT LIKE '%/grammar/%'
     AND enclosing_method_id IS NOT NULL
 )
-SELECT d.repo, d.member, count(DISTINCT c.match_id) AS calls, count(DISTINCT c.path) AS repos
+SELECT d.repo, d.member, count(DISTINCT c.match_id) AS calls, count(DISTINCT c.path) AS repos,
+  string_agg(DISTINCT json_extract_string(c.notes, '\$[0].parameters'), ' ') AS called_overloads
 FROM deprecated d JOIN search_matches('call:org.openrewrite..*') c ON c.symbol_id = d.member
 WHERE c.path <> d.repo
 GROUP BY ALL ORDER BY repos DESC, calls DESC"
 ```
 
 The query leaves out generated ANTLR parsers (`/grammar/`) and the vendored jgit fork, whose deprecations aren't ours to migrate. It ranks by uses outside the declaring repository, but the rollout covers that repository too. Read its counts only as a ranking:
-- **Overloads share one symbol.** `RecipeRun.getDataTableRows` counts the calls of every overload, of which only a few were deprecated.
+- **Overloads share one symbol.** `RecipeRun.getDataTableRows` counts the calls of every overload, of which only a few were deprecated. `called_overloads` lists the parameter types of the overloads actually called. When none of them is the deprecated one, as for `JavaSourceSet.build` and `VersionComparator.compare`, the API isn't in use, and a deprecated overload with no calls at all is a deletion candidate for step 9.
 - **The broad `call:org.openrewrite..*` search caps matches per file,** so it undercounts busy files.
 - **Fields and types aren't in this query.**
+- **API that a recipe here already covers ranks high** until the LSTs are rebuilt after its rollout.
 
 Before writing a recipe, confirm each candidate with a search for that member alone:
 
@@ -79,9 +89,9 @@ Run each with `--output=repositories` to see where the uses are. Code search ref
 ## 4. Pick at most two, and skip what is already covered
 
 Work down the ranking, and skip an API when:
-- **A recipe here already covers it.** Search `src/main` and `src/main/resources/META-INF/rewrite/` for the method name. When a recipe already makes the same kind of replacement on a sibling API, extend it rather than adding a second recipe. For example, `UseDataTableRowsByClass` handles rows by name on both `RecipeRun` and `DataTableStore`.
+- **A recipe here already covers it.** Search `src/main` and `src/main/resources/META-INF/rewrite/` for the method name. When a recipe already makes the same kind of replacement on a sibling API, extend it rather than adding a second recipe. For example, `UseDataTableRowsByClass` handles rows by name on both `RecipeRun` and `DataTableStore`. Read that recipe's PR description first, for the siblings it left out on purpose. #150 left out `J.VariableDeclarations.getAllAnnotations()`, because `AnnotationService` returns a different list for it.
 - **An open PR here already handles it:** `gh pr list --search "<method name>"`.
-- **Its replacement has no call-for-call mapping,** so a person has to decide at each call site. Report it, with the repositories that use it, instead of writing a recipe.
+- **Its replacement has no call-for-call mapping,** so a person has to decide at each call site. That includes a replacement that returns something different, and callers that share one instance across calls, such as the build plugins passing one `JavaTypeCache` to several parser builders. Read the replacement's code, not only the `@deprecated` note. Report it, with the repositories that use it, instead of writing a recipe.
 
 Take at most two per run. Later runs take the rest.
 
@@ -114,7 +124,7 @@ mod config recipes bundle push .   # prints the bundle id
 mod run "moderne://ALL/Moderne/Moderne + OpenRewrite" --recipe <recipe id> --bundle <bundle id> --patches
 ```
 
-`mod run` prints the changeset id and each repository's diff, and `--patches` writes each repository's patch under `.moderne/run/<changeset id>` for the rollout. Read every diff. A change that drops comments or formatting, touches tests of the deprecated API itself, or changes what code means is a bug: add a test that reproduces it, fix the recipe, push a new bundle and run again. Keep the id of the last changeset.
+`mod run` prints the changeset id and each repository's diff, and `--patches` writes each repository's patch under `.moderne/run/<changeset id>` for the rollout. Read every diff. A change that drops comments or formatting, touches tests of the deprecated API itself, or changes what code means is a bug: add a test that reproduces it, fix the recipe, push a new bundle and run again. Keep the id of the last changeset. When you extended a recipe, the changeset also redoes its earlier change in repositories whose LST predates that rollout; step 8 drops those hunks.
 
 When the replacement goes through `service(..)` or `getCursor()`, check how each changed visitor is run. Those calls throw when no source file encloses the cursor. Look for `.visit(cu, ..)`, `visitNonNull(sourceFile, ..)`, a parent cursor passed in, or the recipe's own visitor or scanner.
 
@@ -143,16 +153,16 @@ Wait until a person approves the recipe PR, so that what review finds doesn't sp
 Roll out to every repository in the changeset, including the one that declares the API: the API can't be deleted while its own repository still calls it. Leave out repositories where an open PR already makes the change. List the repositories, with the files each patch changes, and ask the user before opening any PR. Then, for each repository:
 
 ```bash
-gh repo clone <owner>/<repo> "$tmp/<repo>" -- --depth 1
+gh repo clone <owner>/<repo> "$tmp/<repo>"
 cd "$tmp/<repo>"
 git switch -c "<recipe-name-in-kebab-case>"
-git apply --index <patch under .moderne/run/<changeset id>>
+git apply --3way <patch under .moderne/run/<changeset id>>
 git commit -m "Use \`<replacement>\` instead of the deprecated \`<api>\`"
 git push -u origin HEAD
 gh pr create --title "Use \`<replacement>\` instead of the deprecated \`<api>\`" --body-file <file>
 ```
 
-A patch that no longer applies means the repository changed since its LST was built. Skip it, and list it in the report. Write each body like openrewrite/rewrite-spring#1346:
+The patch is against the commit the LST was built from, so clone the whole history: `--3way` needs that commit's blobs. It then drops hunks that are already on `main`, such as those an earlier rollout merged. When nothing is left to commit, the repository is done. A conflict where `main` already moved off the deprecated API resolves to `main`'s side. Skip a repository with any other conflict, and list it in the report. Write each body like openrewrite/rewrite-spring#1346:
 - why the API is deprecated, and what replaces it;
 - that the change comes from `<Recipe>` in openrewrite/rewrite-rewrite#<n>, with the changeset link;
 - anything you checked by hand, such as how a visitor that now calls `getCursor()` is run.
