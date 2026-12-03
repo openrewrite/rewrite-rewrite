@@ -122,6 +122,131 @@ class UseAnnotationServiceForAllAnnotationsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void visitedMethodDeclarationInAnonymousVisitor() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.TreeVisitor;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.tree.J;
+
+              class Visitors {
+                  TreeVisitor<?, ExecutionContext> getVisitor() {
+                      return new JavaIsoVisitor<ExecutionContext>() {
+                          @Override
+                          public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
+                              return method.getAllAnnotations().isEmpty() ? method : super.visitMethodDeclaration(method, ctx);
+                          }
+                      };
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.TreeVisitor;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.service.AnnotationService;
+              import org.openrewrite.java.tree.J;
+
+              class Visitors {
+                  TreeVisitor<?, ExecutionContext> getVisitor() {
+                      return new JavaIsoVisitor<ExecutionContext>() {
+                          @Override
+                          public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
+                              return service(AnnotationService.class).getAllAnnotations(getCursor()).isEmpty() ? method : super.visitMethodDeclaration(method, ctx);
+                          }
+                      };
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void reassignedParameter() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.tree.J;
+
+              class CountAnnotations extends JavaIsoVisitor<ExecutionContext> {
+                  int count;
+
+                  @Override
+                  public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
+                      method = super.visitMethodDeclaration(method, ctx);
+                      count += method.getAllAnnotations().size();
+                      return method;
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.Cursor;
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.service.AnnotationService;
+              import org.openrewrite.java.tree.J;
+
+              class CountAnnotations extends JavaIsoVisitor<ExecutionContext> {
+                  int count;
+
+                  @Override
+                  public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
+                      method = super.visitMethodDeclaration(method, ctx);
+                      count += service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), method)).size();
+                      return method;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void visitedDeclarationInLambda() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.tree.J;
+
+              import java.util.function.BooleanSupplier;
+
+              class CountAnnotations extends JavaIsoVisitor<ExecutionContext> {
+                  @Override
+                  public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                      BooleanSupplier annotated = () -> !classDecl.getAllAnnotations().isEmpty();
+                      return annotated.getAsBoolean() ? classDecl : super.visitClassDeclaration(classDecl, ctx);
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.Cursor;
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.service.AnnotationService;
+              import org.openrewrite.java.tree.J;
+
+              import java.util.function.BooleanSupplier;
+
+              class CountAnnotations extends JavaIsoVisitor<ExecutionContext> {
+                  @Override
+                  public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                      BooleanSupplier annotated = () -> !service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), classDecl)).isEmpty();
+                      return annotated.getAsBoolean() ? classDecl : super.visitClassDeclaration(classDecl, ctx);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -136,6 +261,49 @@ class UseAnnotationServiceForAllAnnotationsTest implements RewriteTest {
                       static boolean any(J.MethodDeclaration method) {
                           return !method.getAllAnnotations().isEmpty();
                       }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void staticHelperOfVisitor() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaIsoVisitor;
+                  import org.openrewrite.java.tree.J;
+
+                  class CountAnnotations extends JavaIsoVisitor<ExecutionContext> {
+                      private static boolean annotated(J.ClassDeclaration classDecl) {
+                          return !classDecl.getAllAnnotations().isEmpty();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void anonymousClassInVisitor() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaIsoVisitor;
+                  import org.openrewrite.java.tree.J;
+
+                  import java.util.Comparator;
+
+                  class SortMethods extends JavaIsoVisitor<ExecutionContext> {
+                      Comparator<J.MethodDeclaration> byAnnotationCount = new Comparator<J.MethodDeclaration>() {
+                          @Override
+                          public int compare(J.MethodDeclaration a, J.MethodDeclaration b) {
+                              return a.getAllAnnotations().size() - b.getAllAnnotations().size();
+                          }
+                      };
                   }
                   """
               )

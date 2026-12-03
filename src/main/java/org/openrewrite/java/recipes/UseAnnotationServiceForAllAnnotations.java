@@ -24,8 +24,8 @@ import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.Expression;
+import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -36,7 +36,12 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
             "org.openrewrite.java.tree.J$ClassDeclaration getAllAnnotations()");
     private static final MethodMatcher METHOD_GET_ALL_ANNOTATIONS = new MethodMatcher(
             "org.openrewrite.java.tree.J$MethodDeclaration getAllAnnotations()");
+    private static final MethodMatcher VISIT_CLASS_DECLARATION = new MethodMatcher(
+            "org.openrewrite.java.JavaVisitor visitClassDeclaration(org.openrewrite.java.tree.J$ClassDeclaration, *)", true);
+    private static final MethodMatcher VISIT_METHOD_DECLARATION = new MethodMatcher(
+            "org.openrewrite.java.JavaVisitor visitMethodDeclaration(org.openrewrite.java.tree.J$MethodDeclaration, *)", true);
     private static final String ANNOTATION_SERVICE = "org.openrewrite.java.service.AnnotationService";
+    private static final String JAVA_VISITOR = "org.openrewrite.java.JavaVisitor";
 
     @Getter
     final String displayName = "Replace `J.ClassDeclaration` and `J.MethodDeclaration` `getAllAnnotations()`";
@@ -56,6 +61,7 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
                 new JavaIsoVisitor<ExecutionContext>() {
                     @Override
                     public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                        // `AnnotationService` itself delegates to the deprecated methods
                         if (TypeUtils.isOfClassType(classDecl.getType(), ANNOTATION_SERVICE)) {
                             return classDecl;
                         }
@@ -65,73 +71,59 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
-                        @Nullable String visitMethod = CLASS_GET_ALL_ANNOTATIONS.matches(m) ? "visitClassDeclaration" :
-                                METHOD_GET_ALL_ANNOTATIONS.matches(m) ? "visitMethodDeclaration" : null;
-                        if (visitMethod == null || m.getSelect() == null || !inJavaVisitorInstanceMethod()) {
+                        @Nullable MethodMatcher visitMethod = CLASS_GET_ALL_ANNOTATIONS.matches(m) ? VISIT_CLASS_DECLARATION :
+                                METHOD_GET_ALL_ANNOTATIONS.matches(m) ? VISIT_METHOD_DECLARATION : null;
+                        J.MethodDeclaration enclosing = enclosingMethod(getCursor());
+                        if (visitMethod == null || m.getSelect() == null || !isJavaVisitorInstanceMethod(enclosing)) {
                             return m;
                         }
                         maybeAddImport(ANNOTATION_SERVICE);
-                        if (isVisitedDeclaration(m.getSelect(), visitMethod)) {
-                            return template("service(AnnotationService.class).getAllAnnotations(getCursor())")
+                        if (isVisitedDeclaration(m.getSelect(), enclosing, visitMethod)) {
+                            return template("service(AnnotationService.class).getAllAnnotations(getCursor())", ctx)
                                     .apply(getCursor(), m.getCoordinates().replace());
                         }
                         maybeAddImport("org.openrewrite.Cursor");
-                        return template("service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), #{any()}))")
+                        return template("service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), #{any()}))", ctx)
                                 .apply(getCursor(), m.getCoordinates().replace(), Expression.unwrap(m.getSelect()));
                     }
 
-                    private boolean inJavaVisitorInstanceMethod() {
-                        Cursor enclosing = getCursor().dropParentUntil(t -> t instanceof J.MethodDeclaration ||
-                                                                            t instanceof J.ClassDeclaration ||
-                                                                            t instanceof J.NewClass && ((J.NewClass) t).getBody() != null ||
-                                                                            t == Cursor.ROOT_VALUE);
-                        if (!(enclosing.getValue() instanceof J.MethodDeclaration) ||
-                            ((J.MethodDeclaration) enclosing.getValue()).hasModifier(J.Modifier.Type.Static)) {
+                    private boolean isVisitedDeclaration(Expression select, J.MethodDeclaration enclosing, MethodMatcher visitMethod) {
+                        if (!(select instanceof J.Identifier) || !visitMethod.matches(enclosing.getMethodType()) ||
+                            getCursor().dropParentUntil(t -> t instanceof J.Lambda || t == enclosing).getValue() != enclosing) {
                             return false;
                         }
-                        Object owner = enclosing.dropParentUntil(t -> t instanceof J.ClassDeclaration ||
-                                                                       t instanceof J.NewClass && ((J.NewClass) t).getBody() != null ||
-                                                                       t == Cursor.ROOT_VALUE).getValue();
-                        JavaType ownerType = owner instanceof J.ClassDeclaration ? ((J.ClassDeclaration) owner).getType() :
-                                owner instanceof J.NewClass ? ((J.NewClass) owner).getType() : null;
-                        return TypeUtils.isAssignableTo("org.openrewrite.java.JavaVisitor", ownerType);
-                    }
-
-                    private boolean isVisitedDeclaration(Expression select, String visitMethod) {
-                        if (!(select instanceof J.Identifier)) {
-                            return false;
-                        }
-                        Cursor enclosing = getCursor().dropParentUntil(t -> t instanceof J.MethodDeclaration ||
-                                                                            t instanceof J.Lambda ||
-                                                                            t instanceof J.ClassDeclaration ||
-                                                                            t instanceof J.NewClass && ((J.NewClass) t).getBody() != null ||
-                                                                            t == Cursor.ROOT_VALUE);
-                        if (!(enclosing.getValue() instanceof J.MethodDeclaration)) {
-                            return false;
-                        }
-                        J.MethodDeclaration visit = enclosing.getValue();
-                        if (!visitMethod.equals(visit.getSimpleName()) || visit.getParameters().isEmpty() ||
-                            !(visit.getParameters().get(0) instanceof J.VariableDeclarations)) {
-                            return false;
-                        }
-                        String parameter = ((J.VariableDeclarations) visit.getParameters().get(0)).getVariables().get(0).getSimpleName();
+                        String parameter = ((J.VariableDeclarations) enclosing.getParameters().get(0)).getVariables().get(0).getSimpleName();
                         String name = ((J.Identifier) select).getSimpleName();
-                        return parameter.equals(name) && !isAssigned(visit, name);
+                        return parameter.equals(name) && !isAssigned(enclosing, name);
                     }
                 });
     }
 
-    private static JavaTemplate template(String code) {
+    private static JavaTemplate template(String code, ExecutionContext ctx) {
         return JavaTemplate.builder(code)
                 .contextSensitive()
                 .imports(ANNOTATION_SERVICE, "org.openrewrite.Cursor")
-                .javaParser(JavaParser.fromJavaVersion().classpath("rewrite-core", "rewrite-java"))
+                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core", "rewrite-java"))
                 .build();
     }
 
+    // `getCursor()` only resolves to the visitor's own cursor where `this` is the visitor, so not in a
+    // static method, nor in a nested or anonymous class that is not itself the visitor
+    private static J.@Nullable MethodDeclaration enclosingMethod(Cursor cursor) {
+        Cursor scope = cursor.dropParentUntil(p -> p instanceof J.MethodDeclaration ||
+                                                   p instanceof J.ClassDeclaration ||
+                                                   p instanceof J.NewClass && ((J.NewClass) p).getBody() != null ||
+                                                   p == Cursor.ROOT_VALUE);
+        return scope.getValue() instanceof J.MethodDeclaration ? scope.getValue() : null;
+    }
+
+    private static boolean isJavaVisitorInstanceMethod(J.@Nullable MethodDeclaration md) {
+        return md != null && !md.isConstructor() && md.getMethodType() != null && !md.getMethodType().hasFlags(Flag.Static) &&
+               TypeUtils.isAssignableTo(JAVA_VISITOR, md.getMethodType().getDeclaringType());
+    }
+
     private static boolean isAssigned(J.MethodDeclaration method, String name) {
-        AtomicBoolean assigned = new AtomicBoolean();
-        new JavaIsoVisitor<AtomicBoolean>() {
+        return new JavaIsoVisitor<AtomicBoolean>() {
             @Override
             public J.Assignment visitAssignment(J.Assignment assignment, AtomicBoolean a) {
                 if (assignment.getVariable() instanceof J.Identifier &&
@@ -140,7 +132,6 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
                 }
                 return super.visitAssignment(assignment, a);
             }
-        }.visit(method.getBody(), assigned);
-        return assigned.get();
+        }.reduce(method.getBody(), new AtomicBoolean()).get();
     }
 }
