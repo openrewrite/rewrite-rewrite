@@ -27,6 +27,7 @@ import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.Statement;
 import org.openrewrite.java.tree.TypeUtils;
+import org.openrewrite.staticanalysis.java.JavaFileChecker;
 
 import java.util.HashSet;
 import java.util.Iterator;
@@ -52,7 +53,7 @@ public class UseRecipeQualityValidation extends Recipe {
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
-                Preconditions.and(new FindSourceFiles("**/*.java").getVisitor(), new UsesMethod<>(AFTER_TYPE_VALIDATION_OPTIONS)),
+                Preconditions.and(new JavaFileChecker<>(), new UsesMethod<>(AFTER_TYPE_VALIDATION_OPTIONS)),
                 new JavaIsoVisitor<ExecutionContext>() {
             @Override
             public J.CompilationUnit visitCompilationUnit(J.CompilationUnit cu, ExecutionContext ctx) {
