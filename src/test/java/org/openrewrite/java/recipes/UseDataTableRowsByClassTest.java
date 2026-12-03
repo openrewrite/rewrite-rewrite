@@ -458,6 +458,24 @@ class UseDataTableRowsByClassTest implements RewriteTest {
         }
 
         @Test
+        void storeRowsByClassNameLiteralCastToStreamOfObjects() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.DataTableStore;
+                  import java.util.stream.Stream;
+
+                  class Reader {
+                      Stream<Object> rows(DataTableStore store) {
+                          return (Stream<Object>) store.getRows("org.openrewrite.table.SourcesFileResults", null);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void storeRowsInVar() {
             rewriteRun(
               java(

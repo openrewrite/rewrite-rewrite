@@ -170,8 +170,8 @@ public class UseDataTableRowsByClass extends Recipe {
         return overloadTakingClass(type.getSupertype(), overload);
     }
 
-    // Null when the class isn't known to be of a data table, or the rows go to a list of another type than the data
-    // table's, either of which the call by class wouldn't compile with
+    // Null when the class isn't known to be of a data table, or the rows go to a list or stream of another type than
+    // the data table's, either of which the call by class wouldn't compile with
     private static @Nullable JavaType rowType(@Nullable JavaType classOfDataTable, @Nullable JavaType rowsByName, boolean takesAnyRows) {
         JavaType.Parameterized classOf = TypeUtils.asParameterized(classOfDataTable);
         if (classOf == null) {
@@ -184,17 +184,20 @@ public class UseDataTableRowsByClass extends Recipe {
         }
         JavaType.Parameterized rows = TypeUtils.asParameterized(rowsByName);
         JavaType inferred = rows == null ? null : rows.getTypeParameters().get(0);
+        boolean anyRows = isUnboundedWildcard(inferred);
+        if (anyRows && !takesAnyRows) {
+            return null;
+        }
         JavaType.Parameterized dataTableOfRow = Substitutions.asSupertype(dataTable, "org.openrewrite.DataTable");
         if (dataTableOfRow == null) {
             // A class named only in a string isn't among the types of the source file to give its supertypes
             return dataTable instanceof JavaType.ShallowClass ? inferred : null;
         }
         JavaType declared = dataTableOfRow.getTypeParameters().get(0);
-        return inferred == null || TypeUtils.isObject(inferred) || TypeUtils.isOfType(inferred, declared) ||
-                takesAnyRows && isUnboundedWildcard(inferred) ? declared : null;
+        return inferred == null || anyRows || TypeUtils.isObject(inferred) || TypeUtils.isOfType(inferred, declared) ? declared : null;
     }
 
-    private static boolean isUnboundedWildcard(JavaType type) {
+    private static boolean isUnboundedWildcard(@Nullable JavaType type) {
         return type instanceof JavaType.GenericTypeVariable && "?".equals(((JavaType.GenericTypeVariable) type).getName()) &&
                 ((JavaType.GenericTypeVariable) type).getBounds().isEmpty();
     }
