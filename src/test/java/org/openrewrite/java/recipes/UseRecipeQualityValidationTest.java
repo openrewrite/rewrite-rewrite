@@ -136,6 +136,37 @@ class UseRecipeQualityValidationTest implements RewriteTest {
         );
     }
 
+    @Test
+    void staticallyImportedTypeValidation() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.test.RewriteTest;
+
+              import static org.openrewrite.test.TypeValidation.none;
+
+              class SomeTest implements RewriteTest {
+                  void test() {
+                      rewriteRun(spec -> spec.afterTypeValidationOptions(none()));
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.test.RecipeQualityValidation;
+              import org.openrewrite.test.RewriteTest;
+
+              import static org.openrewrite.test.TypeValidation.none;
+
+              class SomeTest implements RewriteTest {
+                  void test() {
+                      rewriteRun(spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().types(none()).build()));
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -244,6 +275,63 @@ class UseRecipeQualityValidationTest implements RewriteTest {
                   class SomeTest extends BaseTest {
                       void test() {
                           rewriteRun(spec -> spec.afterTypeValidationOptions(TypeValidation.none()));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+        @Test
+        void interfaceDeclaresDefaults() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.test.RecipeSpec;
+                  import org.openrewrite.test.RewriteTest;
+
+                  interface BaseTest extends RewriteTest {
+                      @Override
+                      default void defaults(RecipeSpec spec) {
+                      }
+                  }
+                  """
+              ),
+              java(
+                """
+                  import org.openrewrite.test.TypeValidation;
+
+                  class SomeTest implements BaseTest {
+                      void test() {
+                          rewriteRun(spec -> spec.afterTypeValidationOptions(TypeValidation.none()));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void outerClassDefaultsSetRecipeQualityValidation() {
+            rewriteRun(
+              java(
+                """
+                  import org.junit.jupiter.api.Nested;
+                  import org.openrewrite.test.RecipeQualityValidation;
+                  import org.openrewrite.test.RecipeSpec;
+                  import org.openrewrite.test.RewriteTest;
+                  import org.openrewrite.test.TypeValidation;
+
+                  class SomeTest implements RewriteTest {
+                      @Override
+                      public void defaults(RecipeSpec spec) {
+                          spec.recipeQualityValidation(RecipeQualityValidation.builder().compilableOutput(false).build());
+                      }
+
+                      @Nested
+                      class Inner {
+                          void test() {
+                              rewriteRun(spec -> spec.afterTypeValidationOptions(TypeValidation.none()));
+                          }
                       }
                   }
                   """
