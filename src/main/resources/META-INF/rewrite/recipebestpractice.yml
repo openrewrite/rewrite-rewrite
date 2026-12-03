@@ -36,6 +36,7 @@ recipeList:
   - org.openrewrite.recipes.rewrite.InlineMethods
   - org.openrewrite.java.recipes.UseDataTableRowsByClass
   - org.openrewrite.java.recipes.UseBuildscriptMavenRepositories
+  - org.openrewrite.java.recipes.UseCaseLabels
   # Visitors walking the tree must not be shared, as source files can be visited concurrently
   - org.openrewrite.java.recipes.FindSharedVisitorInstances
   # Printing LST elements with `toString()` loses the cursor and the source language's printer
