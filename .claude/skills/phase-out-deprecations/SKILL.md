@@ -185,4 +185,4 @@ Find the first release that deprecated it: `git blame -L <line>,<line> <file>` o
 - The deprecated APIs you skipped, and why, so the next run doesn't redo the work.
 - The manual follow-ups from step 2, per repository.
 - Each drafted deletion: its compare link, the release that deprecated it, and the drafted body.
-- Improvements to this skill, when the run showed a step to be wrong, stale or missing: what happened, and the edit you propose to this file. Propose them rather than editing the skill during the run, so a person reviews each change.
+- The PR that improves this skill, when the run showed a step to be wrong, stale or missing. Edit this file directly, on its own branch off `origin/main`, and open a separate PR that says what happened in the run, so reviewers see the skill change apart from the recipes.
