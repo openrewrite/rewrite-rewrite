@@ -17,7 +17,6 @@ package org.openrewrite.java.recipes;
 
 import lombok.Getter;
 import org.openrewrite.ExecutionContext;
-import org.openrewrite.FindSourceFiles;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
@@ -26,6 +25,7 @@ import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.staticanalysis.java.JavaFileChecker;
 
 import static org.openrewrite.java.recipes.HelperToInstanceMethodVisitor.enclosingMethod;
 import static org.openrewrite.java.recipes.HelperToInstanceMethodVisitor.isJavaVisitorInstanceMethod;
@@ -46,7 +46,7 @@ public class PrintTrimmedWithCursor extends Recipe {
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         // The Java template that adds `getCursor()` can not be applied to Kotlin or Groovy sources
         return Preconditions.check(
-                Preconditions.and(new FindSourceFiles("**/*.java").getVisitor(), new UsesMethod<>(PRINT_TRIMMED)),
+                Preconditions.and(new JavaFileChecker<>(), new UsesMethod<>(PRINT_TRIMMED)),
                 new HelperToInstanceMethodVisitor() {
                     @Override
                     protected boolean needsCursor(J.MethodInvocation method) {

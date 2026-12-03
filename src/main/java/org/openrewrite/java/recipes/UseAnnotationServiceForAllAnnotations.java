@@ -25,6 +25,7 @@ import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.TypeUtils;
+import org.openrewrite.staticanalysis.java.JavaFileChecker;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -53,7 +54,7 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
                 // The context-sensitive template that adds `getCursor()` can not be applied to Kotlin or Groovy sources
-                Preconditions.and(new FindSourceFiles("**/*.java").getVisitor(),
+                Preconditions.and(new JavaFileChecker<>(),
                         Preconditions.or(new UsesMethod<>(CLASS_GET_ALL_ANNOTATIONS), new UsesMethod<>(METHOD_GET_ALL_ANNOTATIONS))),
                 new HelperToInstanceMethodVisitor() {
                     @Override
