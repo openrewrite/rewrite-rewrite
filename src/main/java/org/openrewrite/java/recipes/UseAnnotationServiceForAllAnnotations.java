@@ -44,7 +44,7 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
     private static final String JAVA_VISITOR = "org.openrewrite.java.JavaVisitor";
 
     @Getter
-    final String displayName = "Replace `J.ClassDeclaration` and `J.MethodDeclaration` `getAllAnnotations()`";
+    final String displayName = "Use `AnnotationService` to get all annotations";
 
     @Getter
     final String description = "Replace the deprecated `getAllAnnotations()` of `J.ClassDeclaration` and `J.MethodDeclaration` " +
