@@ -26,7 +26,6 @@ import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.Space;
 
 public class UseBuildscriptMavenRepositories extends Recipe {
 
@@ -48,15 +47,10 @@ public class UseBuildscriptMavenRepositories extends Recipe {
                 if (!GET_MAVEN_PLUGIN_REPOSITORIES.matches(mi) || mi.getSelect() == null) {
                     return mi;
                 }
-                J.MethodInvocation replaced = JavaTemplate.builder("#{any(org.openrewrite.gradle.marker.GradleProject)}.getBuildscript().getMavenRepositories()")
+                return JavaTemplate.builder("#{any(org.openrewrite.gradle.marker.GradleProject)}.getBuildscript().getMavenRepositories()")
                         .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core", "rewrite-java", "rewrite-gradle", "rewrite-maven"))
                         .build()
                         .apply(getCursor(), mi.getCoordinates().replace(), mi.getSelect());
-                return replaced.withSelect(withSelectAfter((J.MethodInvocation) replaced.getSelect(), mi.getPadding().getSelect().getAfter()));
-            }
-
-            private J.MethodInvocation withSelectAfter(J.MethodInvocation getBuildscript, Space after) {
-                return getBuildscript.getPadding().withSelect(getBuildscript.getPadding().getSelect().withAfter(after));
             }
         });
     }

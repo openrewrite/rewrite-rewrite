@@ -97,8 +97,7 @@ class UseBuildscriptMavenRepositoriesTest implements RewriteTest {
               class Repositories {
                   List<MavenRepository> allRepositories(Optional<GradleProject> gradleProject) {
                       List<MavenRepository> repositories = new ArrayList<>(gradleProject.get().getMavenRepositories());
-                      repositories.addAll(gradleProject.get()
-                              .getBuildscript().getMavenRepositories());
+                      repositories.addAll(gradleProject.get().getBuildscript().getMavenRepositories());
                       return repositories;
                   }
               }
