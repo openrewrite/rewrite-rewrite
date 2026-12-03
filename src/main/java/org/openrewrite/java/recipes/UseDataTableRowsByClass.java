@@ -29,6 +29,7 @@ import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.internal.template.Substitutions;
 import org.openrewrite.java.marker.JavaSourceSet;
 import org.openrewrite.java.search.UsesMethod;
+import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.service.ImportService;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.Markers;
@@ -74,7 +75,7 @@ public class UseDataTableRowsByClass extends ScanningRecipe<Set<String>> {
     // Data tables declared in the repository, which a class name literal may name without the class being in use
     @Override
     public TreeVisitor<?, ExecutionContext> getScanner(Set<String> dataTables) {
-        return new TreeVisitor<Tree, ExecutionContext>() {
+        return Preconditions.check(new UsesType<>(DATA_TABLE, false), new TreeVisitor<Tree, ExecutionContext>() {
             @Override
             public Tree preVisit(Tree tree, ExecutionContext ctx) {
                 stopAfterPreVisit();
@@ -88,7 +89,7 @@ public class UseDataTableRowsByClass extends ScanningRecipe<Set<String>> {
                 }
                 return tree;
             }
-        };
+        });
     }
 
     @Override

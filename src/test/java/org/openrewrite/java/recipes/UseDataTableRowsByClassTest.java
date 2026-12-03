@@ -429,6 +429,64 @@ class UseDataTableRowsByClassTest implements RewriteTest {
         );
     }
 
+    @Test
+    void classNameLiteralOfDataTableExtendingAnother() {
+        rewriteRun(
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(ParserTypes.Erasure).build()),
+          java(
+            """
+              package com.example.table;
+
+              import org.openrewrite.DataTable;
+              import org.openrewrite.Recipe;
+
+              public abstract class Base<R> extends DataTable<R> {
+                  protected Base(Recipe recipe, String name) {
+                      super(recipe, name, name);
+                  }
+              }
+              """
+          ),
+          java(
+            """
+              package com.example.table;
+
+              import org.openrewrite.Recipe;
+
+              public class Findings extends Base<Findings.Row> {
+                  public Findings(Recipe recipe) {
+                      super(recipe, "Findings");
+                  }
+
+                  public static class Row {
+                  }
+              }
+              """
+          ),
+          java(
+            """
+              import org.openrewrite.DataTableStore;
+
+              class Reader {
+                  long count(DataTableStore store) {
+                      return store.getRows("com.example.table.Findings", null).count();
+                  }
+              }
+              """,
+            """
+              import com.example.table.Findings;
+              import org.openrewrite.DataTableStore;
+
+              class Reader {
+                  long count(DataTableStore store) {
+                      return store.getRows(Findings.class).count();
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
