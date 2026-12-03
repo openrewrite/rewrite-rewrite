@@ -247,6 +247,48 @@ class UseAnnotationServiceForAllAnnotationsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void privateStaticHelperBecomesInstanceMethod() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.tree.J;
+
+              class CountAnnotations extends JavaIsoVisitor<ExecutionContext> {
+                  @Override
+                  public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                      return annotated(classDecl) ? classDecl : super.visitClassDeclaration(classDecl, ctx);
+                  }
+
+                  private static boolean annotated(J.ClassDeclaration classDecl) {
+                      return !classDecl.getAllAnnotations().isEmpty();
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.Cursor;
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.service.AnnotationService;
+              import org.openrewrite.java.tree.J;
+
+              class CountAnnotations extends JavaIsoVisitor<ExecutionContext> {
+                  @Override
+                  public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                      return annotated(classDecl) ? classDecl : super.visitClassDeclaration(classDecl, ctx);
+                  }
+
+                  private boolean annotated(J.ClassDeclaration classDecl) {
+                      return !service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), classDecl)).isEmpty();
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -268,7 +310,7 @@ class UseAnnotationServiceForAllAnnotationsTest implements RewriteTest {
         }
 
         @Test
-        void staticHelperOfVisitor() {
+        void staticHelperCalledFromStaticMethod() {
             rewriteRun(
               java(
                 """
@@ -277,6 +319,10 @@ class UseAnnotationServiceForAllAnnotationsTest implements RewriteTest {
                   import org.openrewrite.java.tree.J;
 
                   class CountAnnotations extends JavaIsoVisitor<ExecutionContext> {
+                      static boolean anyAnnotated(J.ClassDeclaration classDecl) {
+                          return annotated(classDecl);
+                      }
+
                       private static boolean annotated(J.ClassDeclaration classDecl) {
                           return !classDecl.getAllAnnotations().isEmpty();
                       }

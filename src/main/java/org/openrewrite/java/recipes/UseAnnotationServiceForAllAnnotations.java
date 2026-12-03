@@ -16,7 +16,6 @@
 package org.openrewrite.java.recipes;
 
 import lombok.Getter;
-import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaParser;
@@ -24,11 +23,13 @@ import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.Expression;
-import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.openrewrite.java.recipes.HelperToInstanceMethodVisitor.enclosingMethod;
+import static org.openrewrite.java.recipes.HelperToInstanceMethodVisitor.isJavaVisitorInstanceMethod;
 
 public class UseAnnotationServiceForAllAnnotations extends Recipe {
 
@@ -37,7 +38,6 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
     private static final MethodMatcher VISIT_CLASS_DECLARATION = new MethodMatcher("org.openrewrite.java.JavaVisitor visitClassDeclaration(org.openrewrite.java.tree.J$ClassDeclaration, *)", true);
     private static final MethodMatcher VISIT_METHOD_DECLARATION = new MethodMatcher("org.openrewrite.java.JavaVisitor visitMethodDeclaration(org.openrewrite.java.tree.J$MethodDeclaration, *)", true);
     private static final String ANNOTATION_SERVICE = "org.openrewrite.java.service.AnnotationService";
-    private static final String JAVA_VISITOR = "org.openrewrite.java.JavaVisitor";
 
     @Getter
     final String displayName = "Use `AnnotationService` to get all annotations";
@@ -46,7 +46,8 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
     final String description = "Replace the deprecated `getAllAnnotations()` of `J.ClassDeclaration` and `J.MethodDeclaration` " +
                          "with `service(AnnotationService.class).getAllAnnotations(Cursor)` in a `JavaVisitor`. " +
                          "The visitor's own cursor is used when the declaration is the one it is visiting, and a " +
-                         "cursor to the declaration otherwise. Calls outside a `JavaVisitor` have no cursor and are left alone.";
+                         "cursor to the declaration otherwise. A `private static` helper method of the visitor becomes an instance method, " +
+                         "when only the visitor's own instance methods call it. Other calls outside a `JavaVisitor` have no cursor and are left alone.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -54,7 +55,13 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
                 // The context-sensitive template that adds `getCursor()` can not be applied to Kotlin or Groovy sources
                 Preconditions.and(new FindSourceFiles("**/*.java").getVisitor(),
                         Preconditions.or(new UsesMethod<>(CLASS_GET_ALL_ANNOTATIONS), new UsesMethod<>(METHOD_GET_ALL_ANNOTATIONS))),
-                new JavaIsoVisitor<ExecutionContext>() {
+                new HelperToInstanceMethodVisitor() {
+                    @Override
+                    protected boolean needsCursor(J.MethodInvocation method) {
+                        return method.getSelect() != null &&
+                               (CLASS_GET_ALL_ANNOTATIONS.matches(method) || METHOD_GET_ALL_ANNOTATIONS.matches(method));
+                    }
+
                     @Override
                     public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
                         // `AnnotationService` itself delegates to the deprecated methods
@@ -67,13 +74,12 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
-                        @Nullable MethodMatcher visitMethod = CLASS_GET_ALL_ANNOTATIONS.matches(m) ? VISIT_CLASS_DECLARATION :
-                                METHOD_GET_ALL_ANNOTATIONS.matches(m) ? VISIT_METHOD_DECLARATION : null;
                         J.MethodDeclaration enclosing = enclosingMethod(getCursor());
-                        if (visitMethod == null || m.getSelect() == null || !isJavaVisitorInstanceMethod(enclosing)) {
+                        if (!needsCursor(m) || !isJavaVisitorInstanceMethod(enclosing)) {
                             return m;
                         }
                         maybeAddImport(ANNOTATION_SERVICE);
+                        MethodMatcher visitMethod = CLASS_GET_ALL_ANNOTATIONS.matches(m) ? VISIT_CLASS_DECLARATION : VISIT_METHOD_DECLARATION;
                         if (isVisitedDeclaration(m.getSelect(), enclosing, visitMethod)) {
                             return template("service(AnnotationService.class).getAllAnnotations(getCursor())", ctx)
                                     .apply(getCursor(), m.getCoordinates().replace());
@@ -111,21 +117,6 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
                 .imports(ANNOTATION_SERVICE, "org.openrewrite.Cursor")
                 .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core", "rewrite-java"))
                 .build();
-    }
-
-    // `getCursor()` only resolves to the visitor's own cursor where `this` is the visitor, so not in a
-    // static method, nor in a nested or anonymous class that is not itself the visitor
-    private static J.@Nullable MethodDeclaration enclosingMethod(Cursor cursor) {
-        Cursor scope = cursor.dropParentUntil(p -> p instanceof J.MethodDeclaration ||
-                                                   p instanceof J.ClassDeclaration ||
-                                                   p instanceof J.NewClass && ((J.NewClass) p).getBody() != null ||
-                                                   p == Cursor.ROOT_VALUE);
-        return scope.getValue() instanceof J.MethodDeclaration ? scope.getValue() : null;
-    }
-
-    private static boolean isJavaVisitorInstanceMethod(J.@Nullable MethodDeclaration md) {
-        return md != null && !md.isConstructor() && md.getMethodType() != null && !md.getMethodType().hasFlags(Flag.Static) &&
-               TypeUtils.isAssignableTo(JAVA_VISITOR, md.getMethodType().getDeclaringType());
     }
 
     private static boolean isAssigned(J.MethodDeclaration method, String name) {
