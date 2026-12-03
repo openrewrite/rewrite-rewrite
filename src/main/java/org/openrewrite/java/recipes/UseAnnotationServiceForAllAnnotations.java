@@ -84,7 +84,17 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
                         }
                         maybeAddImport("org.openrewrite.Cursor");
                         return template("service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), #{any()}))", ctx)
-                                .apply(getCursor(), m.getCoordinates().replace(), Expression.unwrap(m.getSelect()));
+                                .apply(getCursor(), m.getCoordinates().replace(), withoutCast(m.getSelect()));
+                    }
+
+                    // `new Cursor(..)` takes any `Object`, so a cast to the declaration type is redundant there
+                    private Expression withoutCast(Expression select) {
+                        Expression declaration = Expression.unwrap(select);
+                        if (!(declaration instanceof J.TypeCast)) {
+                            return declaration;
+                        }
+                        maybeRemoveImport(TypeUtils.asFullyQualified(declaration.getType()));
+                        return Expression.unwrap(((J.TypeCast) declaration).getExpression());
                     }
 
                     private boolean isVisitedDeclaration(Expression select, J.MethodDeclaration enclosing, MethodMatcher visitMethod) {

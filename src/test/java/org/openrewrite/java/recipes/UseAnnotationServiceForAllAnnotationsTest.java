@@ -111,7 +111,7 @@ class UseAnnotationServiceForAllAnnotationsTest implements RewriteTest {
                   public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
                       for (Statement statement : classDecl.getBody().getStatements()) {
                           if (statement instanceof J.MethodDeclaration) {
-                              count += service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), (J.MethodDeclaration) statement)).size();
+                              count += service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), statement)).size();
                           }
                       }
                       return classDecl;
