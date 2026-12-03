@@ -16,24 +16,21 @@
 package org.openrewrite.java.recipes;
 
 import lombok.Getter;
-import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaIsoVisitor;
+import org.openrewrite.java.JavaParser;
+import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
-import org.openrewrite.java.tree.*;
-import org.openrewrite.marker.Markers;
-
-import static org.openrewrite.Tree.randomId;
+import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.Space;
 
 public class UseBuildscriptMavenRepositories extends Recipe {
 
     private static final MethodMatcher GET_MAVEN_PLUGIN_REPOSITORIES = new MethodMatcher("org.openrewrite.gradle.marker.GradleProject getMavenPluginRepositories()");
-    private static final MethodMatcher GET_BUILDSCRIPT = new MethodMatcher("org.openrewrite.gradle.marker.GradleProject getBuildscript()");
-    private static final MethodMatcher GET_MAVEN_REPOSITORIES = new MethodMatcher("org.openrewrite.gradle.marker.GradleBuildscript getMavenRepositories()");
 
     @Getter
     final String displayName = "Get Gradle plugin repositories from the buildscript";
@@ -48,36 +45,19 @@ public class UseBuildscriptMavenRepositories extends Recipe {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation mi = super.visitMethodInvocation(method, ctx);
-                if (!GET_MAVEN_PLUGIN_REPOSITORIES.matches(mi)) {
+                if (!GET_MAVEN_PLUGIN_REPOSITORIES.matches(mi) || mi.getSelect() == null) {
                     return mi;
                 }
-                JavaType.Method getBuildscript = method(mi.getMethodType().getDeclaringType(), GET_BUILDSCRIPT);
-                JavaType.Method getMavenRepositories = getBuildscript == null ? null :
-                        method(TypeUtils.asFullyQualified(getBuildscript.getReturnType()), GET_MAVEN_REPOSITORIES);
-                if (getMavenRepositories == null) {
-                    return mi;
-                }
-                J.MethodInvocation buildscript = mi
-                        .withId(randomId())
-                        .withPrefix(Space.EMPTY)
-                        .withMarkers(Markers.EMPTY)
-                        .withName(mi.getName().withId(randomId()).withSimpleName("getBuildscript").withType(getBuildscript))
-                        .withMethodType(getBuildscript);
-                return mi.getPadding().withSelect(JRightPadded.build(buildscript))
-                        .withName(mi.getName().withSimpleName("getMavenRepositories").withType(getMavenRepositories))
-                        .withMethodType(getMavenRepositories);
+                J.MethodInvocation replaced = JavaTemplate.builder("#{any(org.openrewrite.gradle.marker.GradleProject)}.getBuildscript().getMavenRepositories()")
+                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core", "rewrite-java", "rewrite-gradle", "rewrite-maven"))
+                        .build()
+                        .apply(getCursor(), mi.getCoordinates().replace(), mi.getSelect());
+                return replaced.withSelect(withSelectAfter((J.MethodInvocation) replaced.getSelect(), mi.getPadding().getSelect().getAfter()));
+            }
+
+            private J.MethodInvocation withSelectAfter(J.MethodInvocation getBuildscript, Space after) {
+                return getBuildscript.getPadding().withSelect(getBuildscript.getPadding().getSelect().withAfter(after));
             }
         });
-    }
-
-    private static JavaType.@Nullable Method method(JavaType.@Nullable FullyQualified type, MethodMatcher matcher) {
-        if (type != null) {
-            for (JavaType.Method method : type.getMethods()) {
-                if (matcher.matches(method)) {
-                    return method;
-                }
-            }
-        }
-        return null;
     }
 }
