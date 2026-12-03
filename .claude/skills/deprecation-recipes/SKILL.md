@@ -5,7 +5,7 @@ description: Find the deprecated API of openrewrite/* repositories that recipe c
 
 # Write recipes for the deprecated OpenRewrite API that is still in use
 
-OpenRewrite deprecates API all the time, and the recipe repositories keep calling it until someone moves them. Recipes in this repository move them. Each one joins a best-practices composite, which then rolls it out to every recipe repository. Run this periodically. Each run picks the most-used deprecated API that no recipe here covers yet, and opens one PR per new recipe.
+OpenRewrite deprecates API regularly, and the recipe repositories keep calling it until someone moves them. Recipes in this repository move them. Each one joins a best-practices composite, which then rolls it out to every recipe repository. Run this periodically. Each run picks the most-used deprecated API that no recipe here covers yet, and opens one PR per new recipe.
 
 "Deprecated API" here means `@Deprecated` methods, constructors, fields and types declared in main code of an `openrewrite/*` repository. "Use" means any caller in the Moderne + OpenRewrite organization, outside the repository that declares the API. Moderne's code search answers both. Use `mod search` with the organization `moderne://ALL/Moderne/Moderne + OpenRewrite`.
 
@@ -41,7 +41,7 @@ GROUP BY ALL ORDER BY repos DESC, calls DESC"
 
 The query leaves out generated ANTLR parsers (`/grammar/`) and the vendored jgit fork, whose deprecations aren't ours to migrate. Read its counts only as a ranking:
 - **Overloads share one symbol.** `RecipeRun.getDataTableRows` counts the calls of every overload, of which only a few were deprecated.
-- **The broad `call:org.openrewrite..*` search stops at 100 matches per file,** so it undercounts busy files.
+- **The broad `call:org.openrewrite..*` search caps matches per file,** so it undercounts busy files.
 - **Fields and types aren't in this query.**
 
 Before writing a recipe, confirm each candidate with a search for that member alone:
@@ -55,24 +55,20 @@ Before writing a recipe, confirm each candidate with a search for that member al
 
 Run each with `--output=repositories` to see where the uses are. Code search reflects each repository's last LST build, so callers migrated in the last few days may still show up. Check for PRs that already moved them: `gh search prs --owner openrewrite --owner moderneinc "<method name>" --merged-at ">=<two weeks ago, as YYYY-MM-DD>"`.
 
-## 3. Pick at most five, and skip what is already covered
+## 3. Pick at most two, and skip what is already covered
 
 Work down the ranking, and skip an API when:
-- **It's a single-call delegation,** a deprecated method whose body only calls its replacement. `InlineMethods` covers those, and `./gradlew updateInlineRewriteMethods` adds new ones to `inline-rewrite-methods.yml`.
 - **A recipe here already covers it.** Search `src/main` and `src/main/resources/META-INF/rewrite/` for the method name. When a recipe already makes the same kind of replacement on a sibling API, extend it rather than adding a second recipe. For example, `UseDataTableRowsByClass` handles rows by name on both `RecipeRun` and `DataTableStore`.
 - **An open PR here already handles it:** `gh pr list --search "<method name>"`.
 - **Its replacement has no call-for-call mapping,** so a person has to decide at each call site. Report it, with the repositories that use it, instead of writing a recipe.
 
-Take at most five per run. Later runs take the rest.
+Take at most two per run. Later runs take the rest.
 
 ## 4. Write the recipe
 
-Write YAML when the replacement is fixed, such as a `ChangeMethodName` or `ChangeType` entry in a composite. Write Java when it depends on context: a cursor in scope, a type argument the caller must be able to take, or a default set elsewhere in the class. Follow the recipes already in `src/main/java/org/openrewrite/java/recipes/`:
-- **Name and fields:** a verb-first name such as `UseRecipeQualityValidation`, with `@Getter final String displayName` and `description` fields.
-- **Matchers and preconditions:** `MethodMatcher` constants, and a `UsesMethod` precondition rather than overriding `isAcceptable`. When the replacement needs `getCursor()` or a context-sensitive template, add `new FindSourceFiles("**/*.java")`, because the template fails on Kotlin and Groovy.
-- **Templates:**
-  - `classpath("rewrite-core", "rewrite-java")` works at runtime, as those are this module's dependencies.
-  - For other types, add the artifact to `parserClasspath` in `build.gradle.kts` and run `./gradlew createTypeTable`. Then splice only that artifact's rows into `classpath.tsv.gz` on top of `main`'s copy, so the existing rows keep their pinned versions:
+Write YAML when the replacement is fixed, such as a `ChangeMethodName` or `ChangeType` entry in a composite. Write Java when it depends on context: a cursor in scope, a type argument the caller must be able to take, or a default set elsewhere in the class. Follow the recipes already in `src/main/java/org/openrewrite/java/recipes/`, and self-review with the `review-recipe-pr` skill before opening the PR. Beyond what that review checks:
+- **Kotlin and Groovy:** when the replacement needs `getCursor()` or a context-sensitive template, add `new FindSourceFiles("**/*.java")` as a precondition, because the template fails on Kotlin and Groovy.
+- **Template types outside `rewrite-core` and `rewrite-java`:** add the artifact to `parserClasspath` in `build.gradle.kts` and run `./gradlew createTypeTable`. Then splice only that artifact's rows into `classpath.tsv.gz` on top of `main`'s copy, so the existing rows keep their pinned versions:
 
     ```bash
     (gzcat main-copy.tsv.gz; gzcat new.tsv.gz | awk -F'\t' '$2 == "<artifact>"') | gzip -9 > src/main/resources/META-INF/rewrite/classpath.tsv.gz
@@ -82,14 +78,12 @@ Write YAML when the replacement is fixed, such as a `ChangeMethodName` or `Chang
   - a test's own coverage of the deprecated option;
   - code where the replacement's type would narrow a declaration (`var`);
   - a `defaults` a subclass may override.
-- **Tests:** `RewriteTest` with `JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath())`, with no-change cases grouped in a `@Nested class NoChange`. This build fails a test whose output has other types than a fresh parse would give. Fix the recipe rather than opting the test out: build method types the way `UseDataTableRowsByClass` does.
+- **Types in the output:** this build fails a test whose output has other types than a fresh parse would give. Fix the recipe rather than opting the test out: build method types the way `UseDataTableRowsByClass` does.
 
 Place the recipe in the composite its callers live in:
 - `JavaRecipeBestPractices` for visitor and LST API;
 - `RecipeTestingBestPractices` for `rewrite-test` API;
 - next to the related recipe in `OpenRewriteRecipeBestPractices` otherwise.
-
-Run `./gradlew licenseFormat` once the files exist.
 
 ## 5. Run it across the organization
 
@@ -99,13 +93,13 @@ mod config recipes bundle push .   # prints the bundle id
 mod run "moderne://ALL/Moderne/Moderne + OpenRewrite" --recipe <recipe id> --bundle <bundle id>
 ```
 
-Only a Moderne administrator can push a bundle, and only whoever pushed it can run it. Moderne keeps it for a day. `mod run` prints the changeset id and each repository's diff. Read every diff. A change that drops comments or formatting, touches tests of the deprecated API itself, or changes what code means is a bug: add a test that reproduces it, fix the recipe, push a new bundle and run again. Keep the id of the last changeset for the PR.
+`mod run` prints the changeset id and each repository's diff. Read every diff. A change that drops comments or formatting, touches tests of the deprecated API itself, or changes what code means is a bug: add a test that reproduces it, fix the recipe, push a new bundle and run again. Keep the id of the last changeset for the PR.
 
 When the replacement goes through `service(..)` or `getCursor()`, check how each changed visitor is run. Those calls throw when no source file encloses the cursor. Look for `.visit(cu, ..)`, `visitNonNull(sourceFile, ..)`, a parent cursor passed in, or the recipe's own visitor or scanner.
 
 ## 6. Open one PR per recipe
 
-Give each recipe its own branch off `origin/main`, holding only its files, its composite entry, any type table rows, and its `recipes.csv` changes. Run `./gradlew recipeCsvGenerate` separately from `licenseFormat`. Then keep only this recipe's row and add one to the counts of each composite that now includes it, because SNAPSHOT dependencies change unrelated rows. PRs from the same run each bump `OpenRewriteRecipeBestPractices`, so say in each body that its count needs another look after the second one merges.
+Give each recipe its own branch off `origin/main`, holding only its files, its composite entry, any type table rows, and its `recipes.csv` changes, handled as `review-recipe-pr` describes. PRs from the same run each bump `OpenRewriteRecipeBestPractices`, so say in each body that its count needs another look after the other one merges.
 
 ```bash
 ./gradlew test
@@ -119,7 +113,7 @@ Write each body to a file:
 - Then say what the recipe leaves alone and why, and which composite it joins.
 - End with the tests you ran and a link to the changeset, `https://dev.moderne.io/results/ALL%2FModerne%2FModerne%20%2B%20OpenRewrite/<changeset id>`, with its file and repository counts.
 
-The 7 JavaScript tests in `FindTreeToStringTest` fail locally when the npm package for the current snapshot doesn't resolve. Name them if they're your only failures. Don't enable auto-merge: a person reviews each recipe before the best-practices composites roll it out.
+Don't enable auto-merge: a person reviews each recipe before the best-practices composites roll it out.
 
 ## 7. Report
 
