@@ -38,10 +38,8 @@ import static java.util.Collections.singletonList;
 
 public class UseRecipeQualityValidation extends Recipe {
 
-    private static final MethodMatcher AFTER_TYPE_VALIDATION_OPTIONS = new MethodMatcher(
-            "org.openrewrite.test.RecipeSpec afterTypeValidationOptions(org.openrewrite.test.TypeValidation)");
-    private static final MethodMatcher RECIPE_QUALITY_VALIDATION = new MethodMatcher(
-            "org.openrewrite.test.RecipeSpec recipeQualityValidation(..)");
+    private static final MethodMatcher AFTER_TYPE_VALIDATION_OPTIONS = new MethodMatcher("org.openrewrite.test.RecipeSpec afterTypeValidationOptions(org.openrewrite.test.TypeValidation)");
+    private static final MethodMatcher RECIPE_QUALITY_VALIDATION = new MethodMatcher("org.openrewrite.test.RecipeSpec recipeQualityValidation(..)");
     private static final String REWRITE_TEST = "org.openrewrite.test.RewriteTest";
 
     @Getter
