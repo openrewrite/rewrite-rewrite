@@ -284,4 +284,144 @@ class UseDataTableRowsByClassTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void storeRowsInTryWithResources() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.DataTable;
+              import org.openrewrite.Recipe;
+
+              public class Widgets extends DataTable<Widgets.Row> {
+                  public Widgets(Recipe recipe) {
+                      super(recipe, "Widgets", "Widgets");
+                  }
+
+                  public static class Row {
+                  }
+              }
+              """
+          ),
+          java(
+            """
+              import org.openrewrite.DataTableStore;
+              import java.util.stream.Stream;
+
+              class Reader {
+                  long count(DataTableStore store) {
+                      try (Stream<?> rows = store.getRows(Widgets.class.getName(), null)) {
+                          return rows.count();
+                      }
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.DataTableStore;
+              import java.util.stream.Stream;
+
+              class Reader {
+                  long count(DataTableStore store) {
+                      try (Stream<?> rows = store.getRows(Widgets.class)) {
+                          return rows.count();
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void storeRowsOfGroupInChain() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.DataTable;
+              import org.openrewrite.Recipe;
+
+              public class Widgets extends DataTable<Widgets.Row> {
+                  public Widgets(Recipe recipe) {
+                      super(recipe, "Widgets", "Widgets");
+                  }
+
+                  public static class Row {
+                  }
+              }
+              """
+          ),
+          java(
+            """
+              import org.openrewrite.DataTableStore;
+
+              class Reader {
+                  long count(DataTableStore store) {
+                      return store.getRows(Widgets.class.getName(), "architecture").count();
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.DataTableStore;
+
+              class Reader {
+                  long count(DataTableStore store) {
+                      return store.getRows(Widgets.class, "architecture").count();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepStoreRowsByNameOfDataTableInstance() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.DataTable;
+              import org.openrewrite.DataTableStore;
+
+              class Reader {
+                  long count(DataTableStore store, DataTable<?> table) {
+                      return store.getRows(table.getName(), table.getGroup()).count();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepStoreRowsCastToStreamOfObjects() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.DataTable;
+              import org.openrewrite.Recipe;
+
+              public class Widgets extends DataTable<Widgets.Row> {
+                  public Widgets(Recipe recipe) {
+                      super(recipe, "Widgets", "Widgets");
+                  }
+
+                  public static class Row {
+                  }
+              }
+              """
+          ),
+          java(
+            """
+              import org.openrewrite.DataTableStore;
+              import java.util.stream.Stream;
+
+              class Reader {
+                  Stream<Object> rows(DataTableStore store) {
+                      Stream<Object> rows = (Stream<Object>) store.getRows(Widgets.class.getName(), null);
+                      return rows;
+                  }
+              }
+              """
+          )
+        );
+    }
 }
