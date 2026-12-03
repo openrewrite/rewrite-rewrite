@@ -289,6 +289,89 @@ class UseAnnotationServiceForAllAnnotationsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void visitedVariableDeclarations() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.tree.J;
+
+              class CountAnnotations extends JavaIsoVisitor<ExecutionContext> {
+                  @Override
+                  public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
+                      if (multiVariable.getAllAnnotations().isEmpty()) {
+                          return multiVariable;
+                      }
+                      return super.visitVariableDeclarations(multiVariable, ctx);
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.service.AnnotationService;
+              import org.openrewrite.java.tree.J;
+
+              class CountAnnotations extends JavaIsoVisitor<ExecutionContext> {
+                  @Override
+                  public J.VariableDeclarations visitVariableDeclarations(J.VariableDeclarations multiVariable, ExecutionContext ctx) {
+                      if (service(AnnotationService.class).getAllAnnotations(getCursor()).isEmpty()) {
+                          return multiVariable;
+                      }
+                      return super.visitVariableDeclarations(multiVariable, ctx);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void methodParameter() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.tree.J;
+
+              class FindNullableParameter extends JavaIsoVisitor<ExecutionContext> {
+                  boolean nullable;
+
+                  @Override
+                  public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
+                      for (J.Annotation annotation : ((J.VariableDeclarations) method.getParameters().get(0)).getAllAnnotations()) {
+                          nullable |= "Nullable".equals(annotation.getSimpleName());
+                      }
+                      return method;
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.Cursor;
+              import org.openrewrite.ExecutionContext;
+              import org.openrewrite.java.JavaIsoVisitor;
+              import org.openrewrite.java.service.AnnotationService;
+              import org.openrewrite.java.tree.J;
+
+              class FindNullableParameter extends JavaIsoVisitor<ExecutionContext> {
+                  boolean nullable;
+
+                  @Override
+                  public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
+                      for (J.Annotation annotation : service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), method.getParameters().get(0)))) {
+                          nullable |= "Nullable".equals(annotation.getSimpleName());
+                      }
+                      return method;
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 

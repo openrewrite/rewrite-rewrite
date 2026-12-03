@@ -36,16 +36,18 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
 
     private static final MethodMatcher CLASS_GET_ALL_ANNOTATIONS = new MethodMatcher("org.openrewrite.java.tree.J$ClassDeclaration getAllAnnotations()");
     private static final MethodMatcher METHOD_GET_ALL_ANNOTATIONS = new MethodMatcher("org.openrewrite.java.tree.J$MethodDeclaration getAllAnnotations()");
+    private static final MethodMatcher VARIABLES_GET_ALL_ANNOTATIONS = new MethodMatcher("org.openrewrite.java.tree.J$VariableDeclarations getAllAnnotations()");
     private static final MethodMatcher VISIT_CLASS_DECLARATION = new MethodMatcher("org.openrewrite.java.JavaVisitor visitClassDeclaration(org.openrewrite.java.tree.J$ClassDeclaration, *)", true);
     private static final MethodMatcher VISIT_ANY = new MethodMatcher("org.openrewrite.java.JavaVisitor visit*(..)", true);
     private static final MethodMatcher VISIT_METHOD_DECLARATION = new MethodMatcher("org.openrewrite.java.JavaVisitor visitMethodDeclaration(org.openrewrite.java.tree.J$MethodDeclaration, *)", true);
+    private static final MethodMatcher VISIT_VARIABLE_DECLARATIONS = new MethodMatcher("org.openrewrite.java.JavaVisitor visitVariableDeclarations(org.openrewrite.java.tree.J$VariableDeclarations, *)", true);
     private static final String ANNOTATION_SERVICE = "org.openrewrite.java.service.AnnotationService";
 
     @Getter
     final String displayName = "Use `AnnotationService` to get all annotations";
 
     @Getter
-    final String description = "Replace the deprecated `getAllAnnotations()` of `J.ClassDeclaration` and `J.MethodDeclaration` " +
+    final String description = "Replace the deprecated `getAllAnnotations()` of `J.ClassDeclaration`, `J.MethodDeclaration` and `J.VariableDeclarations` " +
                          "with `service(AnnotationService.class).getAllAnnotations(Cursor)` in a `JavaVisitor`. " +
                          "The visitor's own cursor is used when the declaration is the one it is visiting, and a " +
                          "cursor to the declaration otherwise. A `private static` helper method of the visitor becomes an instance method, " +
@@ -56,17 +58,21 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
         return Preconditions.check(
                 // The context-sensitive template that adds `getCursor()` can not be applied to Kotlin or Groovy sources
                 Preconditions.and(new JavaFileChecker<>(),
-                        Preconditions.or(new UsesMethod<>(CLASS_GET_ALL_ANNOTATIONS), new UsesMethod<>(METHOD_GET_ALL_ANNOTATIONS))),
+                        Preconditions.or(
+                                new UsesMethod<>(CLASS_GET_ALL_ANNOTATIONS),
+                                new UsesMethod<>(METHOD_GET_ALL_ANNOTATIONS),
+                                new UsesMethod<>(VARIABLES_GET_ALL_ANNOTATIONS))),
                 new HelperToInstanceMethodVisitor() {
                     @Override
                     protected boolean needsCursor(J.MethodInvocation method) {
                         return method.getSelect() != null &&
-                               (CLASS_GET_ALL_ANNOTATIONS.matches(method) || METHOD_GET_ALL_ANNOTATIONS.matches(method));
+                               (CLASS_GET_ALL_ANNOTATIONS.matches(method) || METHOD_GET_ALL_ANNOTATIONS.matches(method) ||
+                                VARIABLES_GET_ALL_ANNOTATIONS.matches(method));
                     }
 
                     @Override
                     public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
-                        // `AnnotationService` itself delegates to the deprecated methods
+                        // `AnnotationService` itself delegates to the deprecated methods of classes and methods
                         if (TypeUtils.isOfClassType(classDecl.getType(), ANNOTATION_SERVICE)) {
                             return classDecl;
                         }
@@ -81,7 +87,7 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
                             return m;
                         }
                         maybeAddImport(ANNOTATION_SERVICE);
-                        MethodMatcher visitMethod = CLASS_GET_ALL_ANNOTATIONS.matches(m) ? VISIT_CLASS_DECLARATION : VISIT_METHOD_DECLARATION;
+                        MethodMatcher visitMethod = visitMethodOf(m);
                         if (isVisitedDeclaration(m.getSelect(), enclosing, visitMethod)) {
                             return template("service(AnnotationService.class).getAllAnnotations(getCursor())", ctx)
                                     .apply(getCursor(), m.getCoordinates().replace());
@@ -93,6 +99,13 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
                                 "getCursor()" : "getCursor().getParentOrThrow()";
                         return template("service(AnnotationService.class).getAllAnnotations(new Cursor(" + parent + ", #{any()}))", ctx)
                                 .apply(getCursor(), m.getCoordinates().replace(), withoutCast(m.getSelect()));
+                    }
+
+                    private MethodMatcher visitMethodOf(J.MethodInvocation getAllAnnotations) {
+                        if (CLASS_GET_ALL_ANNOTATIONS.matches(getAllAnnotations)) {
+                            return VISIT_CLASS_DECLARATION;
+                        }
+                        return METHOD_GET_ALL_ANNOTATIONS.matches(getAllAnnotations) ? VISIT_METHOD_DECLARATION : VISIT_VARIABLE_DECLARATIONS;
                     }
 
                     // `new Cursor(..)` takes any `Object`, so a cast to the declaration type is redundant there
