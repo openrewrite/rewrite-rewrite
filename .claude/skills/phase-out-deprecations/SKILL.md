@@ -1,13 +1,19 @@
 ---
-name: deprecation-recipes
-description: Find the deprecated API of openrewrite/* repositories that recipe code across the Moderne + OpenRewrite organization still uses, write a recipe here that moves those callers to the replacement, and open one PR per recipe. Use when asked to migrate callers off deprecated OpenRewrite API, find the most-used deprecated API, or for the periodic deprecation run.
+name: phase-out-deprecations
+description: Phase out the deprecated API of openrewrite/* repositories across the Moderne + OpenRewrite organization. Rank it by use, write a recipe here that moves callers to the replacement, roll that recipe out as a PR to each repository that calls it, follow up on what remains, and draft the deletion once nothing uses it. Use when asked to migrate callers off deprecated OpenRewrite API, find the most-used deprecated API, remove deprecated API, or for the periodic deprecation run.
 ---
 
-# Write recipes for the deprecated OpenRewrite API that is still in use
+# Phase out the deprecated OpenRewrite API that is still in use
 
-OpenRewrite deprecates API regularly, and the recipe repositories keep calling it until someone moves them. Recipes in this repository move them. Each one joins a best-practices composite, which then rolls it out to every recipe repository. Run this periodically. Each run picks the most-used deprecated API that no recipe here covers yet, and opens one PR per new recipe.
+OpenRewrite deprecates API regularly, and the repositories in the Moderne + OpenRewrite organization keep calling it until someone moves them. This skill phases it out:
+1. write a recipe here that moves callers to the replacement;
+2. roll that recipe out as a PR to every repository that calls the API;
+3. follow up on what the recipe couldn't move;
+4. draft the deletion once nothing uses the API.
 
-"Deprecated API" here means `@Deprecated` methods, constructors, fields and types declared in main code of an `openrewrite/*` repository. "Use" means any caller in the Moderne + OpenRewrite organization, outside the repository that declares the API. Moderne's code search answers both. Use `mod search` with the organization `moderne://ALL/Moderne/Moderne + OpenRewrite`.
+Each recipe also joins a best-practices composite, which catches new uses later. Run this periodically. Each run first follows up on earlier runs, then takes on the most-used deprecated API that no recipe here covers yet.
+
+"Deprecated API" here means `@Deprecated` methods, constructors, fields and types declared in main code of an `openrewrite/*` repository. "Use" means any caller in the Moderne + OpenRewrite organization. Moderne's code search answers both. Use `mod search` with the organization `moderne://ALL/Moderne/Moderne + OpenRewrite`.
 
 ## 1. Branch from a fresh `main`
 
@@ -20,7 +26,22 @@ git switch -c "deprecations/$(date -u +%Y-%m-%d)" origin/main
 
 Each recipe gets its own branch off `origin/main` later. This branch is only for exploring.
 
-## 2. Rank the deprecated API by use
+## 2. Follow up on earlier runs
+
+Find the recipe PRs earlier runs opened, `gh pr list --state all --search "replace the deprecated in:title"`, and the downstream PRs that reference each one:
+
+```bash
+gh api repos/openrewrite/rewrite-rewrite/issues/<n>/timeline --paginate \
+  --jq '.[] | select(.event == "cross-referenced") | .source.issue | [.html_url, .state] | @tsv'
+```
+
+Then, for each recipe:
+- **Approved, but not rolled out yet:** roll it out, from step 8.
+- **Downstream PRs still open:** list them in the report.
+- **Rolled out:** search for the member again, with its query from step 3. What remains is what the recipe leaves alone, and repositories whose LST predates the merge. List the rest per repository, with the reason the recipe left it, as manual follow-ups.
+- **No uses left anywhere in the organization:** draft its deletion, from step 9.
+
+## 3. Rank the deprecated API by use
 
 This query lists deprecated methods and constructors by how many other repositories call them:
 
@@ -39,7 +60,7 @@ WHERE c.path <> d.repo
 GROUP BY ALL ORDER BY repos DESC, calls DESC"
 ```
 
-The query leaves out generated ANTLR parsers (`/grammar/`) and the vendored jgit fork, whose deprecations aren't ours to migrate. Read its counts only as a ranking:
+The query leaves out generated ANTLR parsers (`/grammar/`) and the vendored jgit fork, whose deprecations aren't ours to migrate. It ranks by uses outside the declaring repository, but the rollout covers that repository too. Read its counts only as a ranking:
 - **Overloads share one symbol.** `RecipeRun.getDataTableRows` counts the calls of every overload, of which only a few were deprecated.
 - **The broad `call:org.openrewrite..*` search caps matches per file,** so it undercounts busy files.
 - **Fields and types aren't in this query.**
@@ -55,7 +76,7 @@ Before writing a recipe, confirm each candidate with a search for that member al
 
 Run each with `--output=repositories` to see where the uses are. Code search reflects each repository's last LST build, so callers migrated in the last few days may still show up. Check for PRs that already moved them: `gh search prs --owner openrewrite --owner moderneinc "<method name>" --merged-at ">=<two weeks ago, as YYYY-MM-DD>"`.
 
-## 3. Pick at most two, and skip what is already covered
+## 4. Pick at most two, and skip what is already covered
 
 Work down the ranking, and skip an API when:
 - **A recipe here already covers it.** Search `src/main` and `src/main/resources/META-INF/rewrite/` for the method name. When a recipe already makes the same kind of replacement on a sibling API, extend it rather than adding a second recipe. For example, `UseDataTableRowsByClass` handles rows by name on both `RecipeRun` and `DataTableStore`.
@@ -64,7 +85,7 @@ Work down the ranking, and skip an API when:
 
 Take at most two per run. Later runs take the rest.
 
-## 4. Write the recipe
+## 5. Write the recipe
 
 Write YAML when the replacement is fixed, such as a `ChangeMethodName` or `ChangeType` entry in a composite. Write Java when it depends on context: a cursor in scope, a type argument the caller must be able to take, or a default set elsewhere in the class. Follow the recipes already in `src/main/java/org/openrewrite/java/recipes/`, and self-review with the `review-recipe-pr` skill before opening the PR. Beyond what that review checks:
 - **Kotlin and Groovy:** when the replacement needs `getCursor()` or a context-sensitive template, add `new FindSourceFiles("**/*.java")` as a precondition, because the template fails on Kotlin and Groovy.
@@ -85,19 +106,19 @@ Place the recipe in the composite its callers live in:
 - `RecipeTestingBestPractices` for `rewrite-test` API;
 - next to the related recipe in `OpenRewriteRecipeBestPractices` otherwise.
 
-## 5. Run it across the organization
+## 6. Run it across the organization
 
 ```bash
 ./gradlew test --tests '<RecipeTest>'
 mod config recipes bundle push .   # prints the bundle id
-mod run "moderne://ALL/Moderne/Moderne + OpenRewrite" --recipe <recipe id> --bundle <bundle id>
+mod run "moderne://ALL/Moderne/Moderne + OpenRewrite" --recipe <recipe id> --bundle <bundle id> --patches
 ```
 
-`mod run` prints the changeset id and each repository's diff. Read every diff. A change that drops comments or formatting, touches tests of the deprecated API itself, or changes what code means is a bug: add a test that reproduces it, fix the recipe, push a new bundle and run again. Keep the id of the last changeset for the PR.
+`mod run` prints the changeset id and each repository's diff, and `--patches` writes each repository's patch under `.moderne/run/<changeset id>` for the rollout. Read every diff. A change that drops comments or formatting, touches tests of the deprecated API itself, or changes what code means is a bug: add a test that reproduces it, fix the recipe, push a new bundle and run again. Keep the id of the last changeset.
 
 When the replacement goes through `service(..)` or `getCursor()`, check how each changed visitor is run. Those calls throw when no source file encloses the cursor. Look for `.visit(cu, ..)`, `visitNonNull(sourceFile, ..)`, a parent cursor passed in, or the recipe's own visitor or scanner.
 
-## 6. Open one PR per recipe
+## 7. Open one PR per recipe
 
 Give each recipe its own branch off `origin/main`, holding only its files, its composite entry, any type table rows, and its `recipes.csv` changes, handled as `review-recipe-pr` describes. PRs from the same run each bump `OpenRewriteRecipeBestPractices`, so say in each body that its count needs another look after the other one merges.
 
@@ -113,12 +134,44 @@ Write each body to a file:
 - Then say what the recipe leaves alone and why, and which composite it joins.
 - End with the tests you ran and a link to the changeset, `https://dev.moderne.io/results/ALL%2FModerne%2FModerne%20%2B%20OpenRewrite/<changeset id>`, with its file and repository counts.
 
-Don't enable auto-merge: a person reviews each recipe before the best-practices composites roll it out.
+Don't enable auto-merge: a person reviews each recipe before it rolls out.
 
-## 7. Report
+## 8. Roll it out to each repository that uses the API
 
-List each PR URL. Then list the deprecated APIs you skipped, and why, so the next run doesn't redo the work. Also list any deprecated API with no uses outside its own repository. Those are deletion candidates for their own repository, not for this skill. Before proposing one, rule out:
+Wait until a person approves the recipe PR, so that what review finds doesn't spread to every repository. If it isn't approved yet, stop here. A later run picks it up in step 2. If review changed the recipe, push a new bundle and run it again, so the patches match the recipe that was approved.
+
+Roll out to every repository in the changeset, including the one that declares the API: the API can't be deleted while its own repository still calls it. Leave out repositories where an open PR already makes the change. List the repositories, with the files each patch changes, and ask the user before opening any PR. Then, for each repository:
+
+```bash
+gh repo clone <owner>/<repo> "$tmp/<repo>" -- --depth 1
+cd "$tmp/<repo>"
+git switch -c "<recipe-name-in-kebab-case>"
+git apply --index <patch under .moderne/run/<changeset id>>
+git commit -m "Use \`<replacement>\` instead of the deprecated \`<api>\`"
+git push -u origin HEAD
+gh pr create --title "Use \`<replacement>\` instead of the deprecated \`<api>\`" --body-file <file>
+```
+
+A patch that no longer applies means the repository changed since its LST was built. Skip it, and list it in the report. Write each body like openrewrite/rewrite-spring#1346:
+- why the API is deprecated, and what replaces it;
+- that the change comes from `<Recipe>` in openrewrite/rewrite-rewrite#<n>, with the changeset link;
+- anything you checked by hand, such as how a visitor that now calls `getCursor()` is run.
+
+The repository's CI runs its tests. Leave merging to a person.
+
+## 9. Draft the deletion of API nothing uses any more
+
+An API with no uses left anywhere in the organization, its own repository included, can go. Before drafting its deletion, rule out:
 - **Serialized code:** markers and model fields in stored LSTs.
 - **Code reached by name rather than a call:** recipes and recipe options named in YAML, command-line options, endpoints.
 - **Overridden or implementing code.**
-- **API still called by other deprecated code,** such as `J.print()` for `J.printTrimmed()`.
+- **API still called by other deprecated code,** such as `J.print()` for `J.printTrimmed()`. Delete those together.
+
+Find the first release that deprecated it: `git blame -L <line>,<line> <file>` on the `@Deprecated` line, then `git tag --contains <commit> --sort=creatordate | head -1`. Callers outside the organization can't be seen, so whether it has been deprecated long enough is for a person to decide. Remove it on a branch in a clone of the declaring repository, run that repository's tests, and push the branch without opening a PR. Draft the body as openrewrite/rewrite#10288 does, and put it in the report with the branch's compare link.
+
+## 10. Report
+
+- Each recipe PR and downstream PR URL, and the patches that didn't apply.
+- The deprecated APIs you skipped, and why, so the next run doesn't redo the work.
+- The manual follow-ups from step 2, per repository.
+- Each drafted deletion: its compare link, the release that deprecated it, and the drafted body.
