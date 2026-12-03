@@ -198,7 +198,7 @@ class UseAnnotationServiceForAllAnnotationsTest implements RewriteTest {
                   @Override
                   public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
                       method = super.visitMethodDeclaration(method, ctx);
-                      count += service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), method)).size();
+                      count += service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor().getParentOrThrow(), method)).size();
                       return method;
                   }
               }
@@ -238,7 +238,7 @@ class UseAnnotationServiceForAllAnnotationsTest implements RewriteTest {
               class CountAnnotations extends JavaIsoVisitor<ExecutionContext> {
                   @Override
                   public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
-                      BooleanSupplier annotated = () -> !service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), classDecl)).isEmpty();
+                      BooleanSupplier annotated = () -> !service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor().getParentOrThrow(), classDecl)).isEmpty();
                       return annotated.getAsBoolean() ? classDecl : super.visitClassDeclaration(classDecl, ctx);
                   }
               }
@@ -281,7 +281,7 @@ class UseAnnotationServiceForAllAnnotationsTest implements RewriteTest {
                   }
 
                   private boolean annotated(J.ClassDeclaration classDecl) {
-                      return !service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), classDecl)).isEmpty();
+                      return !service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor().getParentOrThrow(), classDecl)).isEmpty();
                   }
               }
               """

@@ -37,6 +37,7 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
     private static final MethodMatcher CLASS_GET_ALL_ANNOTATIONS = new MethodMatcher("org.openrewrite.java.tree.J$ClassDeclaration getAllAnnotations()");
     private static final MethodMatcher METHOD_GET_ALL_ANNOTATIONS = new MethodMatcher("org.openrewrite.java.tree.J$MethodDeclaration getAllAnnotations()");
     private static final MethodMatcher VISIT_CLASS_DECLARATION = new MethodMatcher("org.openrewrite.java.JavaVisitor visitClassDeclaration(org.openrewrite.java.tree.J$ClassDeclaration, *)", true);
+    private static final MethodMatcher VISIT_ANY = new MethodMatcher("org.openrewrite.java.JavaVisitor visit*(..)", true);
     private static final MethodMatcher VISIT_METHOD_DECLARATION = new MethodMatcher("org.openrewrite.java.JavaVisitor visitMethodDeclaration(org.openrewrite.java.tree.J$MethodDeclaration, *)", true);
     private static final String ANNOTATION_SERVICE = "org.openrewrite.java.service.AnnotationService";
 
@@ -86,7 +87,11 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
                                     .apply(getCursor(), m.getCoordinates().replace());
                         }
                         maybeAddImport("org.openrewrite.Cursor");
-                        return template("service(AnnotationService.class).getAllAnnotations(new Cursor(getCursor(), #{any()}))", ctx)
+                        // A cursor can not have a parent on the same tree, and outside of a visit method for another type
+                        // of tree, the declaration may well be the visited tree or a changed copy of it
+                        String parent = VISIT_ANY.matches(enclosing.getMethodType()) && !visitMethod.matches(enclosing.getMethodType()) ?
+                                "getCursor()" : "getCursor().getParentOrThrow()";
+                        return template("service(AnnotationService.class).getAllAnnotations(new Cursor(" + parent + ", #{any()}))", ctx)
                                 .apply(getCursor(), m.getCoordinates().replace(), withoutCast(m.getSelect()));
                     }
 
