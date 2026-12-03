@@ -32,14 +32,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class UseAnnotationServiceForAllAnnotations extends Recipe {
 
-    private static final MethodMatcher CLASS_GET_ALL_ANNOTATIONS = new MethodMatcher(
-            "org.openrewrite.java.tree.J$ClassDeclaration getAllAnnotations()");
-    private static final MethodMatcher METHOD_GET_ALL_ANNOTATIONS = new MethodMatcher(
-            "org.openrewrite.java.tree.J$MethodDeclaration getAllAnnotations()");
-    private static final MethodMatcher VISIT_CLASS_DECLARATION = new MethodMatcher(
-            "org.openrewrite.java.JavaVisitor visitClassDeclaration(org.openrewrite.java.tree.J$ClassDeclaration, *)", true);
-    private static final MethodMatcher VISIT_METHOD_DECLARATION = new MethodMatcher(
-            "org.openrewrite.java.JavaVisitor visitMethodDeclaration(org.openrewrite.java.tree.J$MethodDeclaration, *)", true);
+    private static final MethodMatcher CLASS_GET_ALL_ANNOTATIONS = new MethodMatcher("org.openrewrite.java.tree.J$ClassDeclaration getAllAnnotations()");
+    private static final MethodMatcher METHOD_GET_ALL_ANNOTATIONS = new MethodMatcher("org.openrewrite.java.tree.J$MethodDeclaration getAllAnnotations()");
+    private static final MethodMatcher VISIT_CLASS_DECLARATION = new MethodMatcher("org.openrewrite.java.JavaVisitor visitClassDeclaration(org.openrewrite.java.tree.J$ClassDeclaration, *)", true);
+    private static final MethodMatcher VISIT_METHOD_DECLARATION = new MethodMatcher("org.openrewrite.java.JavaVisitor visitMethodDeclaration(org.openrewrite.java.tree.J$MethodDeclaration, *)", true);
     private static final String ANNOTATION_SERVICE = "org.openrewrite.java.service.AnnotationService";
     private static final String JAVA_VISITOR = "org.openrewrite.java.JavaVisitor";
 
