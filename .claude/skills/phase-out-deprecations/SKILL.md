@@ -176,6 +176,9 @@ An API with no uses left anywhere in the organization, its own repository includ
 - **Code reached by name rather than a call:** recipes and recipe options named in YAML, command-line options, endpoints.
 - **Overridden or implementing code.**
 - **API still called by other deprecated code,** such as `J.print()` for `J.printTrimmed()`. Delete those together.
+- **Calls that code search can't attribute:** Kotlin, Groovy and YAML, and source fixtures compiled at test time, such as the `.java.txt` probes in moderneinc/recipes-csharp that call `RecipeRun.getDataTableRows(String)`. Search the method name as plain text too, with a regular expression like `/getDataTableRows\(\s*"/`.
+
+An earlier deletion draft may still be open, such as openrewrite/rewrite#10288: `gh pr list -R <owner>/<repo> --search "deprecated in:title"`. When the API's other callers are deprecated code that draft removes, branch from the draft's head and say in the body that it builds on it.
 
 Find the first release that deprecated it: `git blame -L <line>,<line> <file>` on the `@Deprecated` line, then `git tag --contains <commit> --sort=creatordate | head -1`. Callers outside the organization can't be seen, so whether it has been deprecated long enough is for a person to decide. Remove it on a branch in a clone of the declaring repository, run that repository's tests, and push the branch without opening a PR. Draft the body as openrewrite/rewrite#10288 does, and put it in the report with the branch's compare link.
 
