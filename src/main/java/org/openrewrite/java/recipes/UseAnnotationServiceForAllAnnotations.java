@@ -58,10 +58,7 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
         return Preconditions.check(
                 // The context-sensitive template that adds `getCursor()` can not be applied to Kotlin or Groovy sources
                 Preconditions.and(new JavaFileChecker<>(),
-                        Preconditions.or(
-                                new UsesMethod<>(CLASS_GET_ALL_ANNOTATIONS),
-                                new UsesMethod<>(METHOD_GET_ALL_ANNOTATIONS),
-                                new UsesMethod<>(VARIABLES_GET_ALL_ANNOTATIONS))),
+                        new UsesMethod<>("org.openrewrite.java.tree.J$* getAllAnnotations()")),
                 new HelperToInstanceMethodVisitor() {
                     @Override
                     protected boolean needsCursor(J.MethodInvocation method) {
