@@ -24,21 +24,17 @@ import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.internal.ListUtils;
 import org.openrewrite.java.JavaIsoVisitor;
-import org.openrewrite.java.JavaParser;
-import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.staticanalysis.java.JavaFileChecker;
 
-import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static java.util.Collections.singletonList;
 
 public class UseCaseLabels extends Recipe {
 
-    private static final MethodMatcher GET_PATTERN = new MethodMatcher("org.openrewrite.java.tree.J$Case getPattern()");
     private static final MethodMatcher GET_EXPRESSIONS = new MethodMatcher("org.openrewrite.java.tree.J$Case getExpressions()");
     private static final MethodMatcher GET_CASE_LABELS = new MethodMatcher("org.openrewrite.java.tree.J$Case getCaseLabels()");
     private static final MethodMatcher STREAM = new MethodMatcher("java.util.Collection stream()", true);
@@ -50,57 +46,22 @@ public class UseCaseLabels extends Recipe {
     final String displayName = "Use `J.Case.getCaseLabels()`";
 
     @Getter
-    final String description = "Replace the deprecated `J.Case.getPattern()` with `getCaseLabels().get(0)` where its result is checked " +
-            "with `instanceof`, cast, or passed as an `Object`, and the deprecated `J.Case.getExpressions()` with `getCaseLabels()` " +
-            "where its stream is searched with `anyMatch` or `noneMatch` for a type of `Expression`. " +
-            "The deprecated methods leave out the type patterns that `getCaseLabels()` includes, so other calls are left alone.";
+    final String description = "Replace the deprecated `J.Case.getExpressions()` with `getCaseLabels()` where its stream is searched " +
+            "with `anyMatch` or `noneMatch` for a type of `Expression`. " +
+            "The deprecated method leaves out the type patterns that `getCaseLabels()` includes, so other calls are left alone.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
-                Preconditions.and(new JavaFileChecker<>(),
-                        Preconditions.or(new UsesMethod<>(GET_PATTERN), new UsesMethod<>(GET_EXPRESSIONS))),
+                Preconditions.and(new JavaFileChecker<>(), new UsesMethod<>(GET_EXPRESSIONS)),
                 new JavaIsoVisitor<ExecutionContext>() {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation mi = super.visitMethodInvocation(method, ctx);
-                        if (GET_PATTERN.matches(mi) && mi.getSelect() != null && takesAnyTree(method)) {
-                            return JavaTemplate.builder("#{any(org.openrewrite.java.tree.J.Case)}.getCaseLabels().get(0)")
-                                    .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core", "rewrite-java"))
-                                    .build()
-                                    .apply(getCursor(), mi.getCoordinates().replace(), mi.getSelect());
-                        }
                         if (ANY_MATCH.matches(mi) || NONE_MATCH.matches(mi)) {
                             return searchCaseLabels(mi);
                         }
                         return mi;
-                    }
-
-                    // A type pattern is a case label the deprecated `getPattern()` skips, but only where a case has
-                    // no other labels would it otherwise have thrown, so code that takes any tree keeps its meaning
-                    private boolean takesAnyTree(J.MethodInvocation getPattern) {
-                        Object parent = getCursor().getParentTreeCursor().getValue();
-                        if (parent instanceof J.InstanceOf) {
-                            return ((J.InstanceOf) parent).getExpression() == getPattern;
-                        }
-                        if (parent instanceof J.TypeCast) {
-                            return ((J.TypeCast) parent).getExpression() == getPattern;
-                        }
-                        if (parent instanceof MethodCall) {
-                            MethodCall call = (MethodCall) parent;
-                            JavaType.Method methodType = call.getMethodType();
-                            int index = call.getArguments().indexOf(getPattern);
-                            if (methodType == null || index < 0) {
-                                return false;
-                            }
-                            List<JavaType> parameterTypes = methodType.getParameterTypes();
-                            JavaType parameterType = parameterTypes.get(Math.min(index, parameterTypes.size() - 1));
-                            if (methodType.hasFlags(Flag.Varargs) && index >= parameterTypes.size() - 1 && parameterType instanceof JavaType.Array) {
-                                parameterType = ((JavaType.Array) parameterType).getElemType();
-                            }
-                            return TypeUtils.isObject(parameterType);
-                        }
-                        return false;
                     }
                 });
     }
