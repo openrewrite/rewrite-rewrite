@@ -22,7 +22,6 @@ import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.SourceSpecs;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.openrewrite.test.SourceSpecs.text;
 
 class MarkRecipesCsvAsGeneratedTest implements RewriteTest {
@@ -106,14 +105,26 @@ class MarkRecipesCsvAsGeneratedTest implements RewriteTest {
 
     @Test
     void replacesBlankGitattributes() {
-        assertThat(MarkRecipesCsvAsGenerated.addEntry("\n"))
-          .isEqualTo("**/META-INF/rewrite/recipes.csv linguist-generated\n");
+        rewriteRun(
+          text(
+            "\n",
+            "**/META-INF/rewrite/recipes.csv linguist-generated\n",
+            spec -> spec.path(".gitattributes").noTrim()
+          ),
+          recipesCsv()
+        );
     }
 
     @Test
     void preservesCrlfLineEndings() {
-        assertThat(MarkRecipesCsvAsGenerated.addEntry("* text eol=lf\r\n"))
-          .isEqualTo("* text eol=lf\r\n\r\n**/META-INF/rewrite/recipes.csv linguist-generated\r\n");
+        rewriteRun(
+          text(
+            "* text eol=lf\r\n",
+            "* text eol=lf\r\n\r\n**/META-INF/rewrite/recipes.csv linguist-generated\r\n",
+            spec -> spec.path(".gitattributes").noTrim()
+          ),
+          recipesCsv()
+        );
     }
 
     @Test

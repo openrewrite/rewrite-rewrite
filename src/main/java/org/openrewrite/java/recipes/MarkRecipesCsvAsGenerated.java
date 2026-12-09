@@ -109,7 +109,7 @@ public class MarkRecipesCsvAsGenerated extends ScanningRecipe<MarkRecipesCsvAsGe
         };
     }
 
-    static String addEntry(String content) {
+    private static String addEntry(String content) {
         if (EXISTING_ENTRY.matcher(content).find()) {
             return content;
         }
