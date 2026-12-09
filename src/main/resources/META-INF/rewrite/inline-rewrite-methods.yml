@@ -35,6 +35,11 @@ recipeList:
 
   # moderneinc/rewrite-java-security
   - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.openrewrite.csharp.dependencies.table.VulnerabilityReport$Row <constructor>(java.lang.String, java.lang.String, java.lang.String, java.lang.String, boolean, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String)'
+      replacement: 'this(cve, packageName, version, fixedVersion, fixWithVersionUpdateOnly, summary, severity, depth, CWEs, null)'
+      imports:
+        - 'org.openrewrite.csharp.dependencies.table.VulnerabilityReport'
+  - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.java.dependencies.DependencyVulnerabilityCheck <constructor>(java.lang.String, java.lang.Boolean, org.openrewrite.java.dependencies.DependencyVulnerabilityCheckBase$UpgradeDelta)'
       replacement: 'this(scope, overrideTransitive, maximumUpgradeDelta, null, null)'
       imports:
@@ -46,9 +51,19 @@ recipeList:
         - 'org.openrewrite.java.dependencies.DependencyVulnerabilityCheck'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.java.dependencies.table.VulnerabilityReport$Row <constructor>(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, boolean, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String, java.lang.Double)'
-      replacement: 'this(projectName, cve, groupId, artifactId, version, fixedVersion, lastAffectedVersion, versionWithinDelta, summary, severity, depth, CWEs, epss, null, null, null, null, null, null, "")'
+      replacement: 'this(projectName, cve, groupId, artifactId, version, fixedVersion, lastAffectedVersion, versionWithinDelta, summary, severity, depth, CWEs, epss, null, null, null, null, null, null, "", null)'
       imports:
         - 'org.openrewrite.java.dependencies.table.VulnerabilityReport'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.openrewrite.java.dependencies.table.VulnerabilityReport$Row <constructor>(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, boolean, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String, java.lang.Double, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String)'
+      replacement: 'this(projectName, cve, groupId, artifactId, version, fixedVersion, lastAffectedVersion, versionWithinDelta, summary, severity, depth, CWEs, epss, editedGroupId, editedArtifactId, editedFromVersion, editedToVersion, resolvedVersionAfterFix, strategy, status, null)'
+      imports:
+        - 'org.openrewrite.java.dependencies.table.VulnerabilityReport'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.openrewrite.python.dependencies.table.VulnerabilityReport$Row <constructor>(java.lang.String, java.lang.String, java.lang.String, java.lang.String, boolean, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String)'
+      replacement: 'this(cve, packageName, version, fixedVersion, fixWithVersionUpdateOnly, summary, severity, depth, CWEs, null)'
+      imports:
+        - 'org.openrewrite.python.dependencies.table.VulnerabilityReport'
 
   # moderneinc/rewrite-program-analysis
   - org.openrewrite.java.InlineMethodCalls:
@@ -187,6 +202,11 @@ recipeList:
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.semver.VersionComparator compare(java.lang.String, java.lang.String)'
       replacement: 'compare(null, v1, v2)'
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.openrewrite.toml.ChangeTableRowValue <constructor>(java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, java.lang.String, java.lang.String)'
+      replacement: 'this(tableName, identifyingKey, identifyingValue, useRegex, propertyKey, newValue, null)'
+      imports:
+        - 'org.openrewrite.toml.ChangeTableRowValue'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.yaml.CoalesceProperties <constructor>()'
       replacement: 'this(null, null)'
