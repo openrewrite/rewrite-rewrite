@@ -89,6 +89,23 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
     }
 
     @Test
+    void markRecipesCsvAsGenerated() {
+        rewriteRun(
+          text(
+            null,
+            """
+              **/META-INF/rewrite/recipes.csv linguist-generated
+              """,
+            spec -> spec.path(".gitattributes")
+          ),
+          text(
+            "ecosystem,packageName,name\n",
+            spec -> spec.path("src/main/resources/META-INF/rewrite/recipes.csv")
+          )
+        );
+    }
+
+    @Test
     void deleteExamplesYml() {
         rewriteRun(
           text(

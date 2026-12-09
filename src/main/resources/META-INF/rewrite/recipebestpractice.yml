@@ -33,6 +33,8 @@ recipeList:
       relativeFileName: '{,**/}lombok.config'
       content: lombok.checkReturnValueAnnotation += lombok
       existingFileStrategy: Merge
+  # Collapse the generated recipe listing in pull request diffs
+  - org.openrewrite.java.recipes.MarkRecipesCsvAsGenerated
   - org.openrewrite.recipes.rewrite.InlineMethods
   - org.openrewrite.java.recipes.UseDataTableRowsByClass
   - org.openrewrite.java.recipes.UseBuildscriptMavenRepositories
