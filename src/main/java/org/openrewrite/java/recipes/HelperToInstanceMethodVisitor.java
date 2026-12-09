@@ -128,7 +128,7 @@ abstract class HelperToInstanceMethodVisitor extends JavaIsoVisitor<ExecutionCon
         JavaType.Method type = withoutStatic(md.getMethodType());
         return md
                 .withModifiers(ListUtils.mapFirst(
-                        ListUtils.map(md.getModifiers(), m -> m.getType() == J.Modifier.Type.Static ? null : m),
+                        ListUtils.filter(md.getModifiers(), m -> m.getType() != J.Modifier.Type.Static),
                         m -> m.withPrefix(prefix)))
                 .withMethodType(type)
                 .withName(md.getName().withType(type));
