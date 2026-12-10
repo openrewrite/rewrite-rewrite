@@ -70,7 +70,7 @@ GROUP BY ALL ORDER BY repos DESC, calls DESC"
 ```
 
 The query leaves out generated ANTLR parsers (`/grammar/`) and the vendored jgit fork, whose deprecations aren't ours to migrate. It ranks by uses outside the declaring repository, but the rollout covers that repository too. Read its counts only as a ranking:
-- **Overloads share one symbol.** `RecipeRun.getDataTableRows` counts the calls of every overload, of which only a few were deprecated. `called_overloads` lists the parameter types of the overloads actually called. When none of them is the deprecated one, as for `JavaSourceSet.build` and `VersionComparator.compare`, the API isn't in use, and a deprecated overload with no calls at all is a deletion candidate for step 9.
+- **Overloads share one symbol.** `RecipeRun.getDataTableRows` counts the calls of every overload, of which only a few were deprecated. `called_overloads` lists the parameter types of the overloads actually called. When none of them is the deprecated one, as for `VersionComparator.compare`, the constructors of `CsvDataTableStore`, `RecipeDescriptor`, `MavenArtifactDownloader` and `RemoveUnusedLocalVariables`, and `PythonRewriteRpc.parseProject`, the API isn't in use, and a deprecated overload with no calls at all is a deletion candidate for step 9.
 - **The broad `call:org.openrewrite..*` search caps matches per file,** so it undercounts busy files.
 - **Fields and types aren't in this query.**
 - **API that a recipe here already covers ranks high** until the LSTs are rebuilt after its rollout.
@@ -176,7 +176,7 @@ An API with no uses left anywhere in the organization, its own repository includ
 - **Code reached by name rather than a call:** recipes and recipe options named in YAML, command-line options, endpoints.
 - **Overridden or implementing code.**
 - **API still called by other deprecated code,** such as `J.print()` for `J.printTrimmed()`. Delete those together.
-- **Calls that code search can't attribute:** Kotlin, Groovy and YAML, and source fixtures compiled at test time, such as the `.java.txt` probes in moderneinc/recipes-csharp that call `RecipeRun.getDataTableRows(String)`. Search the method name as plain text too, with a regular expression like `/getDataTableRows\(\s*"/`.
+- **Calls that code search can't attribute:** Kotlin, Groovy and YAML, and source fixtures compiled at test time, such as the `.java.txt` probes in moderneinc/recipes-csharp, which call `RecipeRun.getDataTableRows(..)`. Search the method name as plain text too, outside Java, with a query like `/getDataTableRows\(/ -lang:java`, and read each match's arguments.
 
 An earlier deletion draft may still be open, such as openrewrite/rewrite#10288: `gh pr list -R <owner>/<repo> --search "deprecated in:title"`. When the API's other callers are deprecated code that draft removes, branch from the draft's head and say in the body that it builds on it.
 
