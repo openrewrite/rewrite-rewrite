@@ -26,6 +26,7 @@ import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.marker.JavaSourceSet;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.SearchResult;
+import org.openrewrite.maven.MavenExecutionContextView;
 import org.openrewrite.maven.tree.MavenResolutionResult;
 
 import java.nio.file.Path;
@@ -72,7 +73,7 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
                 // Kotlin build scripts are Java source files too
                 if (tree instanceof SourceFile) {
                     SourceFile sourceFile = (SourceFile) tree;
-                    String coordinates = buildCoordinates(sourceFile);
+                    String coordinates = buildCoordinates(sourceFile, ctx);
                     if (coordinates != null) {
                         Path directory = sourceFile.getSourcePath().getParent();
                         acc.coordinatesByDirectory.put(directory == null ? Paths.get("") : directory, coordinates);
@@ -149,12 +150,12 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
                 ann -> DEPRECATED_MATCHER.matches(ann) || TO_BE_REMOVED_MATCHER.matches(ann));
     }
 
-    private static @Nullable String buildCoordinates(SourceFile sourceFile) {
+    private static @Nullable String buildCoordinates(SourceFile sourceFile, ExecutionContext ctx) {
         Optional<GradleProject> gradleProject = sourceFile.getMarkers().findFirst(GradleProject.class);
         if (gradleProject.isPresent()) {
             return coordinates(gradleProject.get().getGroup(), gradleProject.get().getName());
         }
-        return sourceFile.getMarkers().findFirst(MavenResolutionResult.class)
+        return MavenExecutionContextView.view(ctx).getResolutionResult(sourceFile)
                 .map(MavenResolutionResult::getPom)
                 .map(pom -> coordinates(pom.getGroupId(), pom.getArtifactId()))
                 .orElse(null);
