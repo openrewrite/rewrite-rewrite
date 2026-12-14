@@ -30,11 +30,15 @@ import org.openrewrite.java.search.SemanticallyEqual;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JRightPadded;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.Statement;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static java.util.Collections.singletonList;
 
 public class RemoveRedundantWithMethodType extends Recipe {
 
@@ -76,9 +80,26 @@ public class RemoveRedundantWithMethodType extends Recipe {
                             //noinspection DataFlowIssue
                             return m.getSelect().withPrefix(m.getPrefix());
                         }
-                        return j;
+                        return j instanceof J.MethodInvocation ? keepSpaceBeforeRemovedCall(method, (J.MethodInvocation) j) : j;
                     }
                 });
+    }
+
+    /**
+     * When the call this one is chained on was removed, as in {@code r.withName(n)\n.withMethodType(t).withArguments(a)},
+     * give this call the space that came before the removed call's dot, so the chain keeps its line break.
+     */
+    private static J.MethodInvocation keepSpaceBeforeRemovedCall(J.MethodInvocation original, J.MethodInvocation visited) {
+        if (!(original.getSelect() instanceof J.MethodInvocation)) {
+            return visited;
+        }
+        JRightPadded<Expression> removedSelect = ((J.MethodInvocation) original.getSelect()).getPadding().getSelect();
+        JRightPadded<Expression> select = visited.getPadding().getSelect();
+        if (removedSelect == null || select == null || select.getElement().getId() != removedSelect.getElement().getId() ||
+            !select.getAfter().isEmpty()) {
+            return visited;
+        }
+        return visited.getPadding().withSelect(select.withAfter(removedSelect.getAfter()));
     }
 
     /**
@@ -209,7 +230,189 @@ public class RemoveRedundantWithMethodType extends Recipe {
             receiverIsUnchangedBefore(rename.getReceiver(), enclosing, cursor)) {
             return true;
         }
-        return startsAsMethodTypeOfReceiver(assignments, rename.getReceiver(), (J.Identifier) type, newName, enclosing, cursor);
+        return startsAsMethodTypeOfReceiver(assignments, rename.getReceiver(), (J.Identifier) type, newName, enclosing, cursor) ||
+               ReachingValue.renames((J.Identifier) type, rename.getReceiver(), newName, cursor);
+    }
+
+    /**
+     * The value a local variable holds at the rename, found by walking back from the statement that holds the rename
+     * through the statements before it in each enclosing block, to the nearest declaration or assignment of the
+     * variable. Java does not let one local variable shadow another, so the first declaration found is the one in scope.
+     */
+    static class ReachingValue {
+        @Nullable
+        Expression value;
+
+        /**
+         * A rename of the variable under {@code if (t != null)} between the value and the rename, if any.
+         */
+        @Nullable
+        Expression renamedUnderNullCheck;
+
+        boolean receiverAssigned;
+
+        /**
+         * Whether the variable holds, at the rename, a method type named {@code newName} that is never null, or the
+         * receiver's method type renamed to {@code newName}, which is null exactly when that is.
+         */
+        static boolean renames(J.Identifier type, Expression receiver, Expression newName, Cursor rename) {
+            ReachingValue reaching = of(type.getSimpleName(), receiver, rename);
+            if (reaching == null || reaching.value == null) {
+                return false;
+            }
+            if (reaching.renamedUnderNullCheck == null && RemoveRedundantWithMethodType.renames(reaching.value, newName)) {
+                return true;
+            }
+            boolean receiverUnchanged = receiver instanceof J.Identifier && isLocalVariable((J.Identifier) receiver) &&
+                                        !reaching.receiverAssigned;
+            if (!receiverUnchanged) {
+                return false;
+            }
+            if (reaching.renamedUnderNullCheck == null) {
+                return isNullSafeRename(reaching.value, receiver, newName);
+            }
+            return isMethodTypeOf(reaching.value, receiver) &&
+                   RemoveRedundantWithMethodType.renames(reaching.renamedUnderNullCheck, newName);
+        }
+
+        private static @Nullable ReachingValue of(String variable, Expression receiver, Cursor rename) {
+            String receiverName = receiver instanceof J.Identifier ? ((J.Identifier) receiver).getSimpleName() : null;
+            ReachingValue reaching = new ReachingValue();
+            J renameTree = rename.getValue();
+            J holding = null;
+            for (Cursor c = rename; c != null; c = c.getParent()) {
+                Object v = c.getValue();
+                if (v instanceof J.MethodDeclaration || v instanceof J.ClassDeclaration || v instanceof J.Lambda) {
+                    return null;
+                }
+                if (v instanceof J.Block && holding != null) {
+                    J.Block block = (J.Block) v;
+                    int index = block.getStatements().indexOf(holding);
+                    if (index < 0) {
+                        return null;
+                    }
+                    // The statement holding the rename, or holding the statements already walked, must not assign the
+                    // variable, and may assign the receiver only with a value that holds the rename
+                    if (assignsOutside(holding, variable, null)) {
+                        return null;
+                    }
+                    if (receiverName != null && assignsOutside(holding, receiverName, renameTree)) {
+                        reaching.receiverAssigned = true;
+                    }
+                    for (int i = index - 1; i >= 0; i--) {
+                        Statement statement = block.getStatements().get(i);
+                        if (statement instanceof J.VariableDeclarations) {
+                            for (J.VariableDeclarations.NamedVariable named : ((J.VariableDeclarations) statement).getVariables()) {
+                                if (named.getSimpleName().equals(variable)) {
+                                    reaching.value = named.getInitializer();
+                                    return reaching;
+                                }
+                            }
+                        }
+                        if (statement instanceof J.Assignment && isNamedVariable(((J.Assignment) statement).getVariable(), variable)) {
+                            if (receiverName != null && assignsOutside(((J.Assignment) statement).getAssignment(), receiverName, null)) {
+                                reaching.receiverAssigned = true;
+                            }
+                            reaching.value = ((J.Assignment) statement).getAssignment();
+                            return reaching;
+                        }
+                        Expression renamed = renameUnderNullCheck(statement, variable);
+                        if (renamed != null && reaching.renamedUnderNullCheck == null) {
+                            reaching.renamedUnderNullCheck = renamed;
+                        } else if (renamed != null || assignsOutside(statement, variable, null)) {
+                            return null;
+                        }
+                        if (receiverName != null && assignsOutside(statement, receiverName, null)) {
+                            reaching.receiverAssigned = true;
+                        }
+                    }
+                    // Leaving a loop body: another iteration could have changed either since the value was set
+                    Object parent = c.getParentTreeCursor().getValue();
+                    if (parent instanceof J.WhileLoop || parent instanceof J.DoWhileLoop ||
+                        parent instanceof J.ForLoop || parent instanceof J.ForEachLoop) {
+                        if (assignsOutside((J) parent, variable, null) ||
+                            receiverName != null && assignsOutside((J) parent, receiverName, renameTree)) {
+                            return null;
+                        }
+                    }
+                }
+                if (v instanceof J) {
+                    holding = (J) v;
+                }
+            }
+            return null;
+        }
+
+        /**
+         * The value of {@code t = v} when the statement is {@code if (t != null) { ...; t = v; ... }} with no else, the
+         * assignment is a statement of its body, and nothing else in it assigns the variable.
+         */
+        private static @Nullable Expression renameUnderNullCheck(Statement statement, String variable) {
+            if (!(statement instanceof J.If) || ((J.If) statement).getElsePart() != null) {
+                return null;
+            }
+            J.If iff = (J.If) statement;
+            Expression condition = iff.getIfCondition().getTree();
+            if (!(condition instanceof J.Binary) || ((J.Binary) condition).getOperator() != J.Binary.Type.NotEqual) {
+                return null;
+            }
+            J.Binary check = (J.Binary) condition;
+            if (!(isNamedVariable(check.getLeft(), variable) && isNullLiteral(check.getRight()) ||
+                  isNamedVariable(check.getRight(), variable) && isNullLiteral(check.getLeft()))) {
+                return null;
+            }
+            List<Statement> body = iff.getThenPart() instanceof J.Block ?
+                    ((J.Block) iff.getThenPart()).getStatements() : singletonList(iff.getThenPart());
+            Expression value = null;
+            for (Statement s : body) {
+                if (s instanceof J.Assignment && isNamedVariable(((J.Assignment) s).getVariable(), variable)) {
+                    if (value != null || assignsOutside(((J.Assignment) s).getAssignment(), variable, null)) {
+                        return null;
+                    }
+                    value = ((J.Assignment) s).getAssignment();
+                } else if (assignsOutside(s, variable, null)) {
+                    return null;
+                }
+            }
+            return value;
+        }
+
+        private static boolean isNamedVariable(Expression e, String variable) {
+            return e instanceof J.Identifier && ((J.Identifier) e).getSimpleName().equals(variable);
+        }
+
+        /**
+         * Whether the tree assigns the variable anywhere, other than with a value that holds {@code except}.
+         */
+        private static boolean assignsOutside(J tree, String variable, @Nullable J except) {
+            AtomicBoolean assigns = new AtomicBoolean();
+            new JavaIsoVisitor<Integer>() {
+                @Override
+                public J.Assignment visitAssignment(J.Assignment assignment, Integer p) {
+                    if (isNamedVariable(assignment.getVariable(), variable) &&
+                        (except == null || !contains(assignment.getAssignment(), except))) {
+                        assigns.set(true);
+                    }
+                    return super.visitAssignment(assignment, p);
+                }
+            }.visit(tree, 0);
+            return assigns.get();
+        }
+
+        private static boolean contains(J tree, J target) {
+            AtomicBoolean found = new AtomicBoolean();
+            new JavaIsoVisitor<Integer>() {
+                @Override
+                public @Nullable J preVisit(J t, Integer p) {
+                    if (t == target) {
+                        found.set(true);
+                        stopAfterPreVisit();
+                    }
+                    return t;
+                }
+            }.visit(tree, 0);
+            return found.get();
+        }
     }
 
     /**
