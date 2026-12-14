@@ -132,6 +132,55 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
     }
 
     @Test
+    void nullSafeRename() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.java.tree.J;
+              import org.openrewrite.java.tree.JavaType;
+
+              class Rename {
+                  J.MethodInvocation rename(J.MethodInvocation m) {
+                      JavaType.Method mt = m.getMethodType() == null ? null : m.getMethodType().withName("warn");
+                      return m.withName(m.getName().withSimpleName("warn").withType(mt)).withMethodType(mt);
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.java.tree.J;
+              import org.openrewrite.java.tree.JavaType;
+
+              class Rename {
+                  J.MethodInvocation rename(J.MethodInvocation m) {
+                      JavaType.Method mt = m.getMethodType() == null ? null : m.getMethodType().withName("warn");
+                      return m.withName(m.getName().withSimpleName("warn").withType(mt));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void nullSafeRenameOfAnotherTree() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.java.tree.J;
+              import org.openrewrite.java.tree.JavaType;
+
+              class Rename {
+                  J.MethodInvocation rename(J.MethodInvocation m, J.MethodInvocation other) {
+                      JavaType.Method mt = other.getMethodType() == null ? null : other.getMethodType().withName("warn");
+                      return m.withName(m.getName().withSimpleName("warn").withType(mt)).withMethodType(mt);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void untypedCallsInBetween() {
         rewriteRun(
           java(

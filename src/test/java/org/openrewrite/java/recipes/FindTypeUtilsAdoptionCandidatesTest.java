@@ -173,6 +173,49 @@ class FindTypeUtilsAdoptionCandidatesTest implements RewriteTest {
     }
 
     @Test
+    void findOverriddenMethodInALoopThatDoesNotClimb() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.java.tree.J;
+              import org.openrewrite.java.tree.TypeUtils;
+
+              import java.util.List;
+
+              class Overrides {
+                  int count(List<J.MethodDeclaration> methods) {
+                      int count = 0;
+                      for (J.MethodDeclaration method : methods) {
+                          if (TypeUtils.findOverriddenMethod(method.getMethodType()).isPresent()) {
+                              count++;
+                          }
+                      }
+                      return count;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void supertypeAndMethodsWithoutAWalk() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.java.tree.JavaType;
+
+              class NoWalk {
+                  boolean check(JavaType.FullyQualified type) {
+                      return type.getSupertype() != null && !type.getMethods().isEmpty();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void supertypeWalkThatLooksUpMethods() {
         rewriteRun(
           java(

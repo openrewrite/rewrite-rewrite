@@ -204,6 +204,11 @@ public class RemoveRedundantWithMethodType extends Recipe {
         if (allRename) {
             return true;
         }
+        if (assignments.getReassignments().isEmpty() && assignments.getInitializer() != null &&
+            isNullSafeRename(assignments.getInitializer(), rename.getReceiver(), newName) &&
+            receiverIsUnchangedBefore(rename.getReceiver(), enclosing, cursor)) {
+            return true;
+        }
         return startsAsMethodTypeOfReceiver(assignments, rename.getReceiver(), (J.Identifier) type, newName, enclosing, cursor);
     }
 
@@ -228,7 +233,17 @@ public class RemoveRedundantWithMethodType extends Recipe {
                 return false;
             }
         }
-        // The receiver must be the same tree whose method type the variable started as
+        return receiverIsUnchangedBefore(receiver, enclosing, cursor);
+    }
+
+    /**
+     * The receiver must be the same tree whose method type the variable was computed from:
+     * the only assignment to it, if any, is the one that holds the rename.
+     */
+    private static boolean receiverIsUnchangedBefore(Expression receiver, J.MethodDeclaration enclosing, Cursor cursor) {
+        if (!(receiver instanceof J.Identifier)) {
+            return false;
+        }
         Assignments receiverAssignments = Assignments.of(enclosing, ((J.Identifier) receiver).getSimpleName());
         for (Cursor reassignment : receiverAssignments.getReassignments()) {
             if (!isAncestor(reassignment, cursor)) {
@@ -236,6 +251,36 @@ public class RemoveRedundantWithMethodType extends Recipe {
             }
         }
         return true;
+    }
+
+    /**
+     * {@code r.getMethodType() == null ? null : r.getMethodType().withName(s)}: null exactly when the receiver's method
+     * type is, and that type renamed otherwise.
+     */
+    private static boolean isNullSafeRename(Expression value, Expression receiver, Expression newName) {
+        if (!(value instanceof J.Ternary)) {
+            return false;
+        }
+        J.Ternary ternary = (J.Ternary) value;
+        if (!(ternary.getCondition() instanceof J.Binary) || !isNullLiteral(ternary.getTruePart())) {
+            return false;
+        }
+        J.Binary condition = (J.Binary) ternary.getCondition();
+        Expression checked = isNullLiteral(condition.getRight()) ? condition.getLeft() : condition.getRight();
+        if (condition.getOperator() != J.Binary.Type.Equal || !isMethodTypeOf(checked, receiver) ||
+            !renames(ternary.getFalsePart(), newName)) {
+            return false;
+        }
+        Expression root = ternary.getFalsePart();
+        while (root instanceof J.MethodInvocation && METHOD_TYPE_WITH.matches((J.MethodInvocation) root)) {
+            root = ((J.MethodInvocation) root).getSelect();
+        }
+        return isMethodTypeOf(root, receiver);
+    }
+
+    private static boolean isMethodTypeOf(@Nullable Expression e, Expression receiver) {
+        return e instanceof J.MethodInvocation && isGetMethodType((J.MethodInvocation) e) &&
+               SemanticallyEqual.areEqual(((J.MethodInvocation) e).getSelect(), receiver);
     }
 
     /**

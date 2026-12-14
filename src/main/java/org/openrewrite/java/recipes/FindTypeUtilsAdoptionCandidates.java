@@ -16,6 +16,7 @@
 package org.openrewrite.java.recipes;
 
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Preconditions;
@@ -23,9 +24,13 @@ import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.MethodMatcher;
+import org.openrewrite.java.search.IsLikelyNotTest;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.Statement;
+import org.openrewrite.java.tree.TypeUtils;
 import org.openrewrite.java.tree.JavaSourceFile;
 import org.openrewrite.java.tree.Loop;
 import org.openrewrite.marker.SearchResult;
@@ -59,7 +64,7 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
-                new UsesType<>("org.openrewrite.java.tree..*", true),
+                Preconditions.and(new IsLikelyNotTest().getVisitor(), new UsesType<>("org.openrewrite.java.tree..*", true)),
                 new JavaIsoVisitor<ExecutionContext>() {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
@@ -69,7 +74,7 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
                                     "`isFieldOf` is false for local variables and parameters, whose owner is a method, and matches the class exactly. " +
                                     "Confirm the variable is a field and the check means \"declared by exactly this class\".", ctx);
                         }
-                        if (FIND_OVERRIDDEN_METHOD.matches(method) && isInLoop(getCursor())) {
+                        if (FIND_OVERRIDDEN_METHOD.matches(method) && isClimbing(method, getCursor())) {
                             return found(m, "Climbing findOverriddenMethod", "TypeUtils.findOverriddenMethods(method)",
                                     "`findOverriddenMethods` returns every overridden method across superclasses and interfaces, nearest first, " +
                                     "where one call at a time follows a single path. Confirm the loop wants all of them.", ctx);
@@ -90,7 +95,7 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
                     @Override
                     public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, ExecutionContext ctx) {
                         J.MethodDeclaration md = super.visitMethodDeclaration(method, ctx);
-                        if (method.getBody() != null && walksSupertypesLookingUpMethods(method.getBody())) {
+                        if (method.getBody() != null && walksSupertypesLookingUpMethods(method)) {
                             return found(md, "Supertype walk that looks up methods", "TypeUtils.findOverriddenMethods(method)",
                                     "Only a walk that collects the methods a method overrides is replaceable. " +
                                     "`findOverriddenMethods` visits each supertype once and applies `findOverriddenMethod`'s visibility rules.", ctx);
@@ -134,17 +139,41 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
         return false;
     }
 
-    private static boolean isInLoop(Cursor cursor) {
+    /**
+     * A call in a loop whose argument names a variable that the loop assigns, so each call climbs from the last result.
+     */
+    private static boolean isClimbing(J.MethodInvocation findOverriddenMethod, Cursor cursor) {
+        Expression argument = findOverriddenMethod.getArguments().get(0);
+        while (argument instanceof J.MethodInvocation && ((J.MethodInvocation) argument).getSelect() != null) {
+            argument = ((J.MethodInvocation) argument).getSelect();
+        }
+        if (!(argument instanceof J.Identifier)) {
+            return false;
+        }
+        String name = ((J.Identifier) argument).getSimpleName();
         for (Cursor c = cursor.getParent(); c != null; c = c.getParent()) {
             Object value = c.getValue();
             if (value instanceof Loop) {
-                return true;
+                return assigns((J) value, name);
             }
             if (value instanceof J.MethodDeclaration || value instanceof J.Lambda || value instanceof J.ClassDeclaration) {
                 return false;
             }
         }
         return false;
+    }
+
+    private static boolean assigns(J tree, String name) {
+        return new JavaIsoVisitor<AtomicBoolean>() {
+            @Override
+            public J.Assignment visitAssignment(J.Assignment assignment, AtomicBoolean found) {
+                if (assignment.getVariable() instanceof J.Identifier &&
+                    name.equals(((J.Identifier) assignment.getVariable()).getSimpleName())) {
+                    found.set(true);
+                }
+                return super.visitAssignment(assignment, found);
+            }
+        }.reduce(tree, new AtomicBoolean()).get();
     }
 
     /**
@@ -164,20 +193,52 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
                 DECLARATION_WITH_METHOD_TYPE.matches((J.MethodInvocation) select));
     }
 
-    private static boolean walksSupertypesLookingUpMethods(J.Block body) {
+    /**
+     * A method that looks up methods and walks supertypes: it calls itself with a supertype, or loops over supertypes.
+     */
+    private static boolean walksSupertypesLookingUpMethods(J.MethodDeclaration declaration) {
+        J.Block body = declaration.getBody();
+        JavaType.Method self = declaration.getMethodType();
         AtomicBoolean walks = new AtomicBoolean();
         AtomicBoolean looksUp = new AtomicBoolean();
         new JavaIsoVisitor<Integer>() {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Integer p) {
-                if (GET_SUPERTYPE.matches(method) || GET_INTERFACES.matches(method)) {
+                if ((GET_SUPERTYPE.matches(method) || GET_INTERFACES.matches(method)) && isWalk(method, getCursor(), self)) {
                     walks.set(true);
                 } else if (GET_METHODS.matches(method) || FIND_DECLARED_METHOD.matches(method)) {
                     looksUp.set(true);
                 }
                 return super.visitMethodInvocation(method, p);
             }
-        }.visit(body, 0);
+
+            @Override
+            public J.MethodDeclaration visitMethodDeclaration(J.MethodDeclaration method, Integer p) {
+                // A method of a nested class is reported on its own
+                return method;
+            }
+        }.visit(body, 0, new Cursor(new Cursor(null, Cursor.ROOT_VALUE), declaration));
         return walks.get() && looksUp.get();
+    }
+
+    /**
+     * A supertype passed to a recursive call of the method, iterated over, or assigned to a variable in a loop.
+     */
+    private static boolean isWalk(J.MethodInvocation getSupertypes, Cursor cursor, JavaType.@Nullable Method self) {
+        for (Cursor c = cursor.getParent(); c != null; c = c.getParent()) {
+            Object value = c.getValue();
+            if (value instanceof J.MethodInvocation && self != null &&
+                TypeUtils.isOfType(((J.MethodInvocation) value).getMethodType(), self)) {
+                return true;
+            }
+            if (value instanceof J.ForEachLoop.Control ||
+                value instanceof J.Assignment && cursor.firstEnclosing(Loop.class) != null) {
+                return true;
+            }
+            if (value instanceof Statement && !(value instanceof J.MethodInvocation) && !(value instanceof J.Assignment)) {
+                return false;
+            }
+        }
+        return false;
     }
 }
