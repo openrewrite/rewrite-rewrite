@@ -330,3 +330,13 @@ recipeList:
       regex: true
       multiline: true
       filePattern: '{,**/}src/main/resources/META-INF/rewrite/recipes.csv'
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.java.recipes.UseTypeUtilsHelpers
+displayName: Use `TypeUtils` helpers and type-keeping withers
+description: >-
+  Replace hand-written type checks and type bookkeeping in recipe code with the `TypeUtils` helpers and withers that do the same,
+  where the replacement is provably equivalent. `FindTypeUtilsAdoptionCandidates` reports the rest.
+recipeList:
+  - org.openrewrite.java.recipes.UseTypeUtilsIsFieldOf
+  - org.openrewrite.java.recipes.RemoveRedundantWithMethodType
