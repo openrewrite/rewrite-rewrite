@@ -18,9 +18,13 @@ package org.openrewrite.java.recipes;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.java.marker.JavaSourceSet;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import static java.util.Collections.emptyList;
+import static java.util.Collections.singletonMap;
+import static org.openrewrite.Tree.randomId;
 import static org.openrewrite.java.Assertions.java;
 
 class RemoveRedundantWithMethodTypeTest implements RewriteTest {
@@ -536,5 +540,61 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Test
+    void compiledAgainstARewriteWhoseWithNameLeavesTheMethodTypeAlone() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.java.tree.J;
+              import org.openrewrite.java.tree.JavaType;
+
+              class Rename {
+                  J.MethodInvocation rename(J.MethodInvocation m) {
+                      JavaType.Method mt = m.getMethodType() == null ? null : m.getMethodType().withName("error");
+                      return m.withName(m.getName().withSimpleName("error").withType(mt)).withMethodType(mt);
+                  }
+              }
+              """,
+            spec -> spec.markers(sourceSet("8.125.2"))
+          )
+        );
+    }
+
+    @Test
+    void compiledAgainstARewriteWhoseWithNameKeepsTheMethodType() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.java.tree.J;
+              import org.openrewrite.java.tree.JavaType;
+
+              class Rename {
+                  J.MethodInvocation rename(J.MethodInvocation m) {
+                      JavaType.Method mt = m.getMethodType() == null ? null : m.getMethodType().withName("error");
+                      return m.withName(m.getName().withSimpleName("error").withType(mt)).withMethodType(mt);
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.java.tree.J;
+              import org.openrewrite.java.tree.JavaType;
+
+              class Rename {
+                  J.MethodInvocation rename(J.MethodInvocation m) {
+                      JavaType.Method mt = m.getMethodType() == null ? null : m.getMethodType().withName("error");
+                      return m.withName(m.getName().withSimpleName("error").withType(mt));
+                  }
+              }
+              """,
+            spec -> spec.markers(sourceSet("8.134.0-SNAPSHOT"))
+          )
+        );
+    }
+
+    private static JavaSourceSet sourceSet(String rewriteVersion) {
+        return new JavaSourceSet(randomId(), "main", emptyList(),
+          singletonMap("org.openrewrite:rewrite-java:" + rewriteVersion, emptyList()));
     }
 }

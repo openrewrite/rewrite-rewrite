@@ -57,7 +57,7 @@ public class UseTypeUtilsIsFieldOf extends Recipe {
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
-        return Preconditions.check(new UsesMethod<>(IS_OF_CLASS_TYPE), new JavaIsoVisitor<ExecutionContext>() {
+        return Preconditions.check(Preconditions.and(new CompiledAgainstTypeUtilsHelpers(), new UsesMethod<>(IS_OF_CLASS_TYPE)), new JavaIsoVisitor<ExecutionContext>() {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = super.visitMethodInvocation(method, ctx);

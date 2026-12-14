@@ -62,14 +62,17 @@ public class RemoveRedundantWithMethodType extends Recipe {
             "make a method type that the new name carries the method type, so `m.withName(name.withSimpleName(s).withType(t)).withMethodType(t)` " +
             "sets the same type twice. This removes the trailing `withMethodType(t)` where that is provably so: `t` renames a method type to `s`, " +
             "either directly or through a local variable whose every assignment does, or one that starts as `m.getMethodType()` and is renamed " +
-            "under an `if (t != null)` check before the rename. `FindTypeUtilsAdoptionCandidates` reports the renames it cannot prove.";
+            "under an `if (t != null)` check before the rename. Code compiled against a rewrite older than 8.134.0, whose `withName` leaves the method type alone, is left as it is. " +
+            "`FindTypeUtilsAdoptionCandidates` reports the renames it cannot prove.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
-                Preconditions.or(
-                        new UsesMethod<>(INVOCATION_WITH_METHOD_TYPE),
-                        new UsesMethod<>(DECLARATION_WITH_METHOD_TYPE)),
+                Preconditions.and(
+                        new CompiledAgainstTypeUtilsHelpers(),
+                        Preconditions.or(
+                                new UsesMethod<>(INVOCATION_WITH_METHOD_TYPE),
+                                new UsesMethod<>(DECLARATION_WITH_METHOD_TYPE))),
                 new JavaVisitor<ExecutionContext>() {
                     @Override
                     public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
