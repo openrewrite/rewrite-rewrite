@@ -47,7 +47,7 @@ public class TypeUtilsAdoptionCandidates extends DataTable<TypeUtilsAdoptionCand
         String pattern;
 
         @Column(displayName = "Use instead",
-                description = "The helper that does the same, such as `TypeUtils.isFieldOf` or `TypeUtils.findOverriddenMethods`.")
+                description = "The helper that does the same, such as `TypeUtils.isFieldDeclaredBy` or `TypeUtils.findOverriddenMethods`.")
         String useInstead;
 
         @Column(displayName = "What to check",

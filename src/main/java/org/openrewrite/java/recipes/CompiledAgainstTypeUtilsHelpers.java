@@ -29,11 +29,11 @@ import java.util.regex.Pattern;
 
 /**
  * Finds source files compiled against a rewrite whose {@code withName} keeps the method type in sync and whose
- * {@code TypeUtils} has {@code isFieldOf}, as since 8.134.0. Code compiled against an older rewrite, which some recipe
- * modules pin, needs its {@code withMethodType} calls and can't call {@code isFieldOf}.
+ * {@code TypeUtils} has {@code isFieldDeclaredBy}, as since 8.134.0. Code compiled against an older rewrite, which some recipe
+ * modules pin, needs its {@code withMethodType} calls and can't call {@code isFieldDeclaredBy}.
  * <p>
  * The types the file uses say so directly: {@code J.MethodDeclaration} declares {@code methodTypeForName} and
- * {@code TypeUtils} declares {@code isFieldOf} since then. Otherwise the version of {@code rewrite-java} on the source
+ * {@code TypeUtils} declares {@code isFieldDeclaredBy} since then. Otherwise the version of {@code rewrite-java} on the source
  * set's classpath does. A file with neither, such as one parsed without its build, counts as compiled against one.
  */
 class CompiledAgainstTypeUtilsHelpers extends TreeVisitor<Tree, ExecutionContext> {
@@ -81,7 +81,7 @@ class CompiledAgainstTypeUtilsHelpers extends TreeVisitor<Tree, ExecutionContext
             case "org.openrewrite.java.tree.J$MethodDeclaration":
                 return "methodTypeForName";
             case "org.openrewrite.java.tree.TypeUtils":
-                return "isFieldOf";
+                return "isFieldDeclaredBy";
             default:
                 return null;
         }

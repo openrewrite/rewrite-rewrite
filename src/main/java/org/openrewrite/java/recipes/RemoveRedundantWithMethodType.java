@@ -58,21 +58,18 @@ public class RemoveRedundantWithMethodType extends Recipe {
     final String displayName = "Remove `withMethodType` after a rename that sets it";
 
     @Getter
-    final String description = "`J.MethodInvocation.withName(Identifier)` and `J.MethodDeclaration.withName(Identifier)` " +
-            "make a method type that the new name carries the method type, so `m.withName(name.withSimpleName(s).withType(t)).withMethodType(t)` " +
-            "sets the same type twice. This removes the trailing `withMethodType(t)` where that is provably so: `t` renames a method type to `s`, " +
-            "either directly or through a local variable whose every assignment does, or one that starts as `m.getMethodType()` and is renamed " +
-            "under an `if (t != null)` check before the rename. Code compiled against a rewrite older than 8.134.0, whose `withName` leaves the method type alone, is left as it is. " +
-            "`FindTypeUtilsAdoptionCandidates` reports the renames it cannot prove.";
+    final String description = "`J.MethodInvocation.withName(Identifier)` makes the method type the one the new name carries, " +
+            "so `m.withName(name.withSimpleName(s).withType(t)).withMethodType(t)` sets the same type twice. This removes the trailing " +
+            "`withMethodType(t)` where that is provably so on every rewrite 8, which a Moderne CLI may run the recipe on whatever rewrite " +
+            "it was compiled against: `t` renames the receiver's own method type to `s`, directly, through a local variable whose every " +
+            "assignment does, or null-safely, as `m.getMethodType() == null ? null : m.getMethodType().withName(s)` or under an " +
+            "`if (t != null)` check before the rename. It leaves `J.MethodDeclaration` alone, whose `withName` keeps the method type " +
+            "only since rewrite 8.134.0. `FindTypeUtilsAdoptionCandidates` reports the renames it cannot prove.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
-                Preconditions.and(
-                        new CompiledAgainstTypeUtilsHelpers(),
-                        Preconditions.or(
-                                new UsesMethod<>(INVOCATION_WITH_METHOD_TYPE),
-                                new UsesMethod<>(DECLARATION_WITH_METHOD_TYPE))),
+                new UsesMethod<>(INVOCATION_WITH_METHOD_TYPE),
                 new JavaVisitor<ExecutionContext>() {
                     @Override
                     public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
@@ -195,6 +192,10 @@ public class RemoveRedundantWithMethodType extends Recipe {
      * Whether {@code withMethodType} sets the type that the {@code withName} before it already set.
      */
     static boolean isRedundant(J.MethodInvocation withMethodType, Cursor cursor) {
+        // J.MethodDeclaration.withName leaves the method type alone in rewrite before 8.134.0, which older CLIs run
+        if (!INVOCATION_WITH_METHOD_TYPE.matches(withMethodType)) {
+            return false;
+        }
         RenameThenRetype rename = RenameThenRetype.of(withMethodType);
         if (rename == null || rename.getName().getSimpleName() == null || rename.getName().getType() == null) {
             return false;
@@ -204,16 +205,18 @@ public class RemoveRedundantWithMethodType extends Recipe {
         if (!isPure(newName) || !isPure(type) || !SemanticallyEqual.areEqual(rename.getName().getType(), type)) {
             return false;
         }
-        // An inline expression or a local variable each of whose values renames a method type to the new name.
-        // So it is never null, and it is the method type it renames only when that already has the new name.
+        J.MethodDeclaration enclosing = cursor.firstEnclosing(J.MethodDeclaration.class);
+        // An inline expression or a local variable each of whose values renames the receiver's method type to the new
+        // name. So it is never null, and it is the method type it renames only when that already has the new name.
         // Then withName(..) sets it as the method type, or keeps the method type when it already is that type.
-        if (renames(type, newName)) {
+        // The receiver's method type is not null either, which every rewrite 8 needs to set it: before 8.134.0,
+        // withName(..) leaves a missing method type missing.
+        if (renamesMethodTypeOfReceiver(type, rename.getReceiver(), newName, enclosing, cursor)) {
             return true;
         }
         if (!(type instanceof J.Identifier) || !isLocalVariable((J.Identifier) type)) {
             return false;
         }
-        J.MethodDeclaration enclosing = cursor.firstEnclosing(J.MethodDeclaration.class);
         if (enclosing == null || enclosing.getBody() == null) {
             return false;
         }
@@ -223,7 +226,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
         }
         boolean allRename = true;
         for (Expression value : assignments.getValues()) {
-            allRename &= renames(value, newName);
+            allRename &= renamesMethodTypeOfReceiver(value, rename.getReceiver(), newName, enclosing, cursor);
         }
         if (allRename) {
             return true;
@@ -263,7 +266,8 @@ public class RemoveRedundantWithMethodType extends Recipe {
             if (reaching == null || reaching.value == null) {
                 return false;
             }
-            if (reaching.renamedUnderNullCheck == null && RemoveRedundantWithMethodType.renames(reaching.value, newName)) {
+            if (reaching.renamedUnderNullCheck == null &&
+                renamesMethodTypeOfReceiver(reaching.value, receiver, newName, rename.firstEnclosing(J.MethodDeclaration.class), rename)) {
                 return true;
             }
             boolean receiverUnchanged = receiver instanceof J.Identifier && isLocalVariable((J.Identifier) receiver) &&
@@ -457,6 +461,56 @@ public class RemoveRedundantWithMethodType extends Recipe {
             }
         }
         return true;
+    }
+
+    /**
+     * Whether the expression renames the receiver's own method type to {@code newName}: a chain of {@code JavaType.Method}
+     * withers that includes {@code withName(newName)}, on {@code r.getMethodType()} or on a local variable whose only value
+     * that is, with the receiver unchanged since.
+     */
+    private static boolean renamesMethodTypeOfReceiver(@Nullable Expression value, Expression receiver, Expression newName,
+                                                       J.@Nullable MethodDeclaration enclosing, Cursor cursor) {
+        if (!renames(value, newName)) {
+            return false;
+        }
+        Expression root = value;
+        while (root instanceof J.MethodInvocation && METHOD_TYPE_WITH.matches((J.MethodInvocation) root)) {
+            root = ((J.MethodInvocation) root).getSelect();
+        }
+        Expression base = receiver;
+        while (base instanceof J.MethodInvocation && RenameThenRetype.isUntyped((J.MethodInvocation) base, true)) {
+            base = ((J.MethodInvocation) base).getSelect();
+        }
+        if (base == null) {
+            return false;
+        }
+        if (isMethodTypeOf(root, base)) {
+            return enclosing == null || !(base instanceof J.Identifier) || receiverIsUnchangedBefore(base, enclosing, cursor);
+        }
+        if (!(root instanceof J.Identifier) || !isLocalVariable((J.Identifier) root) || enclosing == null ||
+            enclosing.getBody() == null) {
+            return false;
+        }
+        // It starts as the receiver's method type and is only ever renamed or otherwise changed through its own withers,
+        // so where a wither on it doesn't fail, the receiver's method type wasn't null either
+        String rootName = ((J.Identifier) root).getSimpleName();
+        Assignments rootAssignments = Assignments.of(enclosing, rootName);
+        if (rootAssignments.isAssignedInLambda() || !isMethodTypeOf(rootAssignments.getInitializer(), base)) {
+            return false;
+        }
+        for (Cursor reassignment : rootAssignments.getReassignments()) {
+            Expression assigned = ((J.Assignment) reassignment.getValue()).getAssignment();
+            if (!(assigned instanceof J.MethodInvocation) || !METHOD_TYPE_WITH.matches((J.MethodInvocation) assigned)) {
+                return false;
+            }
+            while (assigned instanceof J.MethodInvocation && METHOD_TYPE_WITH.matches((J.MethodInvocation) assigned)) {
+                assigned = ((J.MethodInvocation) assigned).getSelect();
+            }
+            if (!(assigned instanceof J.Identifier) || !rootName.equals(((J.Identifier) assigned).getSimpleName())) {
+                return false;
+            }
+        }
+        return receiverIsUnchangedBefore(base, enclosing, cursor);
     }
 
     /**

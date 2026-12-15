@@ -34,7 +34,7 @@ import java.util.Arrays;
 
 import static org.openrewrite.java.recipes.RemoveRedundantWithMethodType.Assignments;
 
-public class UseTypeUtilsIsFieldOf extends Recipe {
+public class UseTypeUtilsIsFieldDeclaredBy extends Recipe {
 
     static final MethodMatcher IS_OF_CLASS_TYPE = new MethodMatcher("org.openrewrite.java.tree.TypeUtils isOfClassType(org.openrewrite.java.tree.JavaType, java.lang.String)");
     static final MethodMatcher GET_OWNER = new MethodMatcher("org.openrewrite.java.tree.JavaType$Variable getOwner()");
@@ -45,15 +45,18 @@ public class UseTypeUtilsIsFieldOf extends Recipe {
     private static final String VARIABLE = "org.openrewrite.java.tree.JavaType$Variable";
 
     @Getter
-    final String displayName = "Use `TypeUtils.isFieldOf`";
+    final String displayName = "Use `TypeUtils.isFieldDeclaredBy`";
 
     @Getter
     final String description = "Replace `TypeUtils.isOfClassType(fieldAccess.getName().getFieldType().getOwner(), fqn)` with " +
-            "`TypeUtils.isFieldOf(fieldAccess, fqn)`, also where a local variable holds that field type. " +
-            "The two agree on every field. They differ on local variables and parameters, whose owner is a method: " +
-            "`isOfClassType` compares the method's return type, and `isFieldOf` says they are no field. " +
-            "So this only replaces checks whose variable is the name of a field access, which is always a field. " +
-            "`FindTypeUtilsAdoptionCandidates` reports the other owner checks, for a person to judge.";
+            "`TypeUtils.isFieldDeclaredBy(fieldAccess, fqn)`, also where a local variable holds that field type. " +
+            "A field access records the class declaring the field as its owner, so the two agree on it; only a static import " +
+            "records a subtype it names, where `isFieldDeclaredBy` still answers by the declaring class. " +
+            "They differ on local variables and parameters, whose owner is a method: `isOfClassType` compares the method's " +
+            "return type, and `isFieldDeclaredBy` says they are no field. So this only replaces checks whose variable is the " +
+            "name of a field access, which is always a field. `FindTypeUtilsAdoptionCandidates` reports the other owner " +
+            "checks, for a person to judge. A Moderne CLI runs recipes on the rewrite it bundles, so run this only on recipe modules " +
+            "whose users have a CLI that bundles rewrite 8.134.0 or later: on an older one the call fails with `NoSuchMethodError`.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -66,15 +69,15 @@ public class UseTypeUtilsIsFieldOf extends Recipe {
                     return m;
                 }
                 boolean variable = TypeUtils.isOfClassType(field.getType(), VARIABLE);
-                JavaType.Method isFieldOf = isFieldOf(m.getMethodType(), variable);
-                return m.withName(m.getName().withSimpleName("isFieldOf").withType(isFieldOf))
+                JavaType.Method isFieldDeclaredBy = isFieldDeclaredBy(m.getMethodType(), variable);
+                return m.withName(m.getName().withSimpleName("isFieldDeclaredBy").withType(isFieldDeclaredBy))
                         .withArguments(Arrays.asList(field.withPrefix(m.getArguments().get(0).getPrefix()), m.getArguments().get(1)));
             }
         });
     }
 
     /**
-     * For {@code isOfClassType(v.getOwner(), fqn)} whose {@code v} is provably a field, the argument for {@code isFieldOf}:
+     * For {@code isOfClassType(v.getOwner(), fqn)} whose {@code v} is provably a field, the argument for {@code isFieldDeclaredBy}:
      * the field access whose name {@code v} is, or the local variable holding it.
      */
     static @Nullable Expression provableField(J.MethodInvocation isOfClassType, Cursor cursor) {
@@ -120,19 +123,19 @@ public class UseTypeUtilsIsFieldOf extends Recipe {
     }
 
     /**
-     * The type of the {@code isFieldOf} overload, as {@code TypeUtils} declares it where the classpath has it.
+     * The type of the {@code isFieldDeclaredBy} overload, as {@code TypeUtils} declares it where the classpath has it.
      */
-    private static JavaType.Method isFieldOf(JavaType.Method isOfClassType, boolean variable) {
+    private static JavaType.Method isFieldDeclaredBy(JavaType.Method isOfClassType, boolean variable) {
         String parameter = variable ? VARIABLE : EXPRESSION;
         JavaType.FullyQualified typeUtils = isOfClassType.getDeclaringType();
         for (JavaType.Method m : typeUtils.getMethods()) {
-            if ("isFieldOf".equals(m.getName()) && m.getParameterTypes().size() == 2 &&
+            if ("isFieldDeclaredBy".equals(m.getName()) && m.getParameterTypes().size() == 2 &&
                 TypeUtils.isOfClassType(m.getParameterTypes().get(0), parameter)) {
                 return m;
             }
         }
-        // Compiled against a rewrite without `isFieldOf`, the call has the type it will have once it has one
-        return isOfClassType.withName("isFieldOf")
+        // Compiled against a rewrite without `isFieldDeclaredBy`, the call has the type it will have once it has one
+        return isOfClassType.withName("isFieldDeclaredBy")
                 .withParameterNames(Arrays.asList(variable ? "variable" : "expression", "fqn"))
                 .withParameterTypes(Arrays.asList(JavaType.ShallowClass.build(parameter), isOfClassType.getParameterTypes().get(1)));
     }

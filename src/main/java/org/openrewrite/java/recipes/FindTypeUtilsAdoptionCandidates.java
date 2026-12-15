@@ -56,10 +56,10 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
 
     @Getter
     final String description = "Find recipe code that re-implements a `TypeUtils` helper or a type-keeping wither, " +
-            "where no recipe can prove a replacement equivalent: checks of a variable's owner that `TypeUtils.isFieldOf` makes, " +
+            "where no recipe can prove a replacement equivalent: checks of a variable's owner that `TypeUtils.isFieldDeclaredBy` makes, " +
             "loops that call `TypeUtils.findOverriddenMethod` to climb a hierarchy and walks over supertypes that look up methods, " +
             "which `TypeUtils.findOverriddenMethods` makes, and renames whose method type a `withMethodType` sets apart from `withName`. " +
-            "`UseTypeUtilsIsFieldOf` and `RemoveRedundantWithMethodType` change the cases they can prove, and this leaves those out.";
+            "`UseTypeUtilsIsFieldDeclaredBy` and `RemoveRedundantWithMethodType` change the cases they can prove, and this leaves those out.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -69,9 +69,9 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
-                        if (isFieldOwnerCheck(method) && UseTypeUtilsIsFieldOf.provableField(method, getCursor()) == null) {
-                            return found(m, "Field owner check", "TypeUtils.isFieldOf(variable or expression, fqn)",
-                                    "`isFieldOf` is false for local variables and parameters, whose owner is a method, and matches the class exactly. " +
+                        if (isFieldOwnerCheck(method) && UseTypeUtilsIsFieldDeclaredBy.provableField(method, getCursor()) == null) {
+                            return found(m, "Field owner check", "TypeUtils.isFieldDeclaredBy(variable or expression, fqn)",
+                                    "`isFieldDeclaredBy` is false for local variables and parameters, whose owner is a method, and matches the class exactly. " +
                                     "Confirm the variable is a field and the check means \"declared by exactly this class\".", ctx);
                         }
                         if (FIND_OVERRIDDEN_METHOD.matches(method) && isClimbing(method, getCursor())) {
@@ -132,7 +132,7 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
             if (e instanceof J.MethodInvocation && AS_FULLY_QUALIFIED.matches((J.MethodInvocation) e)) {
                 e = Expression.unwrap(((J.MethodInvocation) e).getArguments().get(0));
             }
-            if (e instanceof J.MethodInvocation && UseTypeUtilsIsFieldOf.GET_OWNER.matches((J.MethodInvocation) e)) {
+            if (e instanceof J.MethodInvocation && UseTypeUtilsIsFieldDeclaredBy.GET_OWNER.matches((J.MethodInvocation) e)) {
                 return true;
             }
         }

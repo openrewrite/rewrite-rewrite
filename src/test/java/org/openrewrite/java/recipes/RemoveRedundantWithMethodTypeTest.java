@@ -45,8 +45,8 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
               import org.openrewrite.java.tree.JavaType;
 
               class Rename {
-                  J.MethodInvocation rename(J.MethodInvocation mi, JavaType.Method mt) {
-                      JavaType.Method type = mt.withName("getTimeToLive");
+                  J.MethodInvocation rename(J.MethodInvocation mi) {
+                      JavaType.Method type = mi.getMethodType().withName("getTimeToLive");
                       return mi.withName(mi.getName().withSimpleName("getTimeToLive").withType(type))
                               .withMethodType(type);
                   }
@@ -57,9 +57,30 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
               import org.openrewrite.java.tree.JavaType;
 
               class Rename {
+                  J.MethodInvocation rename(J.MethodInvocation mi) {
+                      JavaType.Method type = mi.getMethodType().withName("getTimeToLive");
+                      return mi.withName(mi.getName().withSimpleName("getTimeToLive").withType(type));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void typeRenamedFromAnotherMethodType() {
+        // Where mi has no method type, rewrite before 8.134.0 leaves it without one, so withMethodType(type) is needed there
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.java.tree.J;
+              import org.openrewrite.java.tree.JavaType;
+
+              class Rename {
                   J.MethodInvocation rename(J.MethodInvocation mi, JavaType.Method mt) {
                       JavaType.Method type = mt.withName("getTimeToLive");
-                      return mi.withName(mi.getName().withSimpleName("getTimeToLive").withType(type));
+                      return mi.withName(mi.getName().withSimpleName("getTimeToLive").withType(type))
+                              .withMethodType(type);
                   }
               }
               """
@@ -302,7 +323,8 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
     }
 
     @Test
-    void renamedDeclarationWithInlineType() {
+    void declarationIsLeftAlone() {
+        // J.MethodDeclaration.withName keeps the method type only since rewrite 8.134.0, and older CLIs run older rewrite
         rewriteRun(
           java(
             """
@@ -312,15 +334,6 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
                   J.MethodDeclaration rename(J.MethodDeclaration md) {
                       return md.withName(md.getName().withSimpleName("myAddSuppressed").withType(md.getMethodType().withName("myAddSuppressed")))
                               .withMethodType(md.getMethodType().withName("myAddSuppressed"));
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.java.tree.J;
-
-              class Rename {
-                  J.MethodDeclaration rename(J.MethodDeclaration md) {
-                      return md.withName(md.getName().withSimpleName("myAddSuppressed").withType(md.getMethodType().withName("myAddSuppressed")));
                   }
               }
               """
@@ -543,27 +556,7 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
     }
 
     @Test
-    void compiledAgainstARewriteWhoseWithNameLeavesTheMethodTypeAlone() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-
-              class Rename {
-                  J.MethodInvocation rename(J.MethodInvocation m) {
-                      JavaType.Method mt = m.getMethodType() == null ? null : m.getMethodType().withName("error");
-                      return m.withName(m.getName().withSimpleName("error").withType(mt)).withMethodType(mt);
-                  }
-              }
-              """,
-            spec -> spec.markers(sourceSet("8.125.2"))
-          )
-        );
-    }
-
-    @Test
-    void compiledAgainstARewriteWhoseWithNameKeepsTheMethodType() {
+    void compiledAgainstAnOlderRewrite() {
         rewriteRun(
           java(
             """
@@ -588,7 +581,8 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
                   }
               }
               """,
-            spec -> spec.markers(sourceSet("8.134.0-SNAPSHOT"))
+            // Every rewrite 8 keeps an invocation's method type in withName
+            spec -> spec.markers(sourceSet("8.125.2"))
           )
         );
     }

@@ -335,8 +335,9 @@ type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.java.recipes.UseTypeUtilsHelpers
 displayName: Use `TypeUtils` helpers and type-keeping withers
 description: >-
-  Replace hand-written type checks and type bookkeeping in recipe code with the `TypeUtils` helpers and withers that do the same,
-  where the replacement is provably equivalent. `FindTypeUtilsAdoptionCandidates` reports the rest.
+  Replace type bookkeeping in recipe code with the type-keeping withers that do the same, where the replacement is provably
+  equivalent on every rewrite 8 that a Moderne CLI bundles, since a CLI runs recipes against its own rewrite.
+  `UseTypeUtilsIsFieldDeclaredBy` is left out: a recipe calling `TypeUtils.isFieldDeclaredBy` fails with `NoSuchMethodError`
+  on a CLI that bundles rewrite older than 8.134.0. `FindTypeUtilsAdoptionCandidates` reports the rest.
 recipeList:
-  - org.openrewrite.java.recipes.UseTypeUtilsIsFieldOf
   - org.openrewrite.java.recipes.RemoveRedundantWithMethodType

@@ -74,7 +74,7 @@ class FindTypeUtilsAdoptionCandidatesTest implements RewriteTest {
                       } else if (expression instanceof J.Identifier) {
                           variable = ((J.Identifier) expression).getFieldType();
                       }
-                      return variable != null && /*~~(Field owner check: TypeUtils.isFieldOf(variable or expression, fqn))~~>*/TypeUtils.isOfClassType(variable.getOwner(), "org.springframework.http.HttpMethod");
+                      return variable != null && /*~~(Field owner check: TypeUtils.isFieldDeclaredBy(variable or expression, fqn))~~>*/TypeUtils.isOfClassType(variable.getOwner(), "org.springframework.http.HttpMethod");
                   }
               }
               """
@@ -102,7 +102,7 @@ class FindTypeUtilsAdoptionCandidatesTest implements RewriteTest {
 
               class Check {
                   boolean declaredHere(J.Identifier i, J.ClassDeclaration cd) {
-                      return /*~~(Field owner check: TypeUtils.isFieldOf(variable or expression, fqn))~~>*/TypeUtils.isOfType(i.getFieldType().getOwner(), cd.getType());
+                      return /*~~(Field owner check: TypeUtils.isFieldDeclaredBy(variable or expression, fqn))~~>*/TypeUtils.isOfType(i.getFieldType().getOwner(), cd.getType());
                   }
               }
               """

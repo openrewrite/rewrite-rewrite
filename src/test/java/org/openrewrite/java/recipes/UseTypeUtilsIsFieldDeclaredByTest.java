@@ -23,11 +23,11 @@ import org.openrewrite.test.RewriteTest;
 
 import static org.openrewrite.java.Assertions.java;
 
-class UseTypeUtilsIsFieldOfTest implements RewriteTest {
+class UseTypeUtilsIsFieldDeclaredByTest implements RewriteTest {
 
     @Override
     public void defaults(RecipeSpec spec) {
-        spec.recipe(new UseTypeUtilsIsFieldOf())
+        spec.recipe(new UseTypeUtilsIsFieldDeclaredBy())
           .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
@@ -52,7 +52,7 @@ class UseTypeUtilsIsFieldOfTest implements RewriteTest {
 
               class Check {
                   boolean isTimeUnit(J.FieldAccess fa) {
-                      return TypeUtils.isFieldOf(fa, "java.util.concurrent.TimeUnit");
+                      return TypeUtils.isFieldDeclaredBy(fa, "java.util.concurrent.TimeUnit");
                   }
               }
               """
@@ -88,7 +88,7 @@ class UseTypeUtilsIsFieldOfTest implements RewriteTest {
 
                   boolean isCharset(J.FieldAccess fa) {
                       JavaType.Variable fieldType = fa.getName().getFieldType();
-                      return fieldType != null && TypeUtils.isFieldOf(fieldType, UTF_8);
+                      return fieldType != null && TypeUtils.isFieldDeclaredBy(fieldType, UTF_8);
                   }
               }
               """
