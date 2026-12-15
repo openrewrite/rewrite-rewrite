@@ -158,7 +158,6 @@ public class ListUtilsFilterOverMapToNull extends Recipe {
                         .withType(predicateType);
                 J.MethodInvocation filter = mi
                         .withName(mi.getName().withSimpleName("filter").withType(filterType))
-                        .withMethodType(filterType)
                         .withArguments(asList(mi.getArguments().get(0), filterLambda));
                 if (lambda.getBody() instanceof J.Block && exceedsMaxLineLength(getCursor(), filter, filterLambda)) {
                     J.Lambda wrapped = filterLambda.withBody(predicate.withPrefix(Space.format("\n")));
