@@ -72,9 +72,9 @@ public class MarkRecipesCsvAsGenerated extends ScanningRecipe<MarkRecipesCsvAsGe
                 if (tree instanceof SourceFile) {
                     Path path = ((SourceFile) tree).getSourcePath();
                     if (GITATTRIBUTES_PATH.equals(path)) {
-                        acc.setGitattributesExists(true);
+                        acc.gitattributesExists = true;
                     } else if (path.endsWith(RECIPES_CSV_PATH)) {
-                        acc.setRecipesCsvExists(true);
+                        acc.recipesCsvExists = true;
                     }
                 }
                 return tree;
@@ -84,7 +84,7 @@ public class MarkRecipesCsvAsGenerated extends ScanningRecipe<MarkRecipesCsvAsGe
 
     @Override
     public Collection<? extends SourceFile> generate(Accumulator acc, ExecutionContext ctx) {
-        if (!acc.isRecipesCsvExists() || acc.isGitattributesExists()) {
+        if (!acc.recipesCsvExists || acc.gitattributesExists) {
             return emptyList();
         }
         return singletonList(PlainText.builder()
@@ -95,7 +95,7 @@ public class MarkRecipesCsvAsGenerated extends ScanningRecipe<MarkRecipesCsvAsGe
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor(Accumulator acc) {
-        if (!acc.isRecipesCsvExists()) {
+        if (!acc.recipesCsvExists) {
             return TreeVisitor.noop();
         }
         return new PlainTextVisitor<ExecutionContext>() {
