@@ -23,7 +23,6 @@ import org.openrewrite.Preconditions;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.internal.StringUtils;
-import org.openrewrite.java.AnnotationMatcher;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.search.UsesType;
@@ -41,16 +40,14 @@ import static org.openrewrite.Tree.randomId;
 public class UseAccumulatorFieldsOverGetters extends Recipe {
 
     private static final String SCANNING_RECIPE = "org.openrewrite.ScanningRecipe";
-    private static final AnnotationMatcher LAZY_GETTER = new AnnotationMatcher("@lombok.Getter(lazy=true)");
-    private static final AnnotationMatcher NO_GETTER = new AnnotationMatcher("@lombok.Getter(lombok.AccessLevel.NONE)");
     private static final String GETTERS_BY_ACCUMULATOR = "GETTERS_BY_ACCUMULATOR";
 
     String displayName = "Use accumulator fields over Lombok getters";
 
     String description = "Within a `ScanningRecipe` that declares its own accumulator class, read the accumulator's fields " +
             "directly rather than through the getters Lombok's `@Value`, `@Data` or `@Getter` generate for them, as the " +
-            "recipe class can read these fields even when they are private. Calls to getters written out by hand, and to " +
-            "lazy getters, are left as they are.";
+            "recipe class can read these fields even when they are private. Calls to getters written out by hand, overridden " +
+            "in a subclass, or configured through `@Getter` arguments such as `lazy`, are left as they are.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -92,9 +89,9 @@ public class UseAccumulatorFieldsOverGetters extends Recipe {
                         m.getPrefix(),
                         m.getMarkers(),
                         select,
-                        JLeftPadded.build(m.getName().withSimpleName(field.getName()).withType(field.getType()).withFieldType(field))
+                        JLeftPadded.build(m.getName().withSimpleName(field.getName()).withType(m.getType()).withFieldType(field))
                                 .withBefore(m.getPadding().getSelect().getAfter()),
-                        field.getType());
+                        m.getType());
             }
 
             private Map<String, Map<String, JavaType.Variable>> gettersByAccumulator(J.ClassDeclaration outermost) {
@@ -113,6 +110,11 @@ public class UseAccumulatorFieldsOverGetters extends Recipe {
                     String accumulator = accumulatorType(classDecl.getType());
                     if (accumulator != null && classes.containsKey(accumulator)) {
                         Map<String, JavaType.Variable> getters = lombokGetters(classes.get(accumulator));
+                        for (J.ClassDeclaration subclass : classes.values()) {
+                            if (subclass != classes.get(accumulator) && TypeUtils.isAssignableTo(accumulator, subclass.getType())) {
+                                getters.keySet().removeAll(declaredMethods(subclass));
+                            }
+                        }
                         if (!getters.isEmpty()) {
                             gettersByAccumulator.put(accumulator, getters);
                         }
@@ -123,21 +125,19 @@ public class UseAccumulatorFieldsOverGetters extends Recipe {
 
             // No need to look for Lombok annotations: a getter the accumulator declares, but not in its source, is generated
             private Map<String, JavaType.Variable> lombokGetters(J.ClassDeclaration accumulator) {
-                Set<String> declaredMethods = new HashSet<>();
-                for (Statement statement : accumulator.getBody().getStatements()) {
-                    if (statement instanceof J.MethodDeclaration) {
-                        declaredMethods.add(((J.MethodDeclaration) statement).getSimpleName());
-                    }
-                }
+                Set<String> declaredMethods = declaredMethods(accumulator);
                 Map<String, JavaType.Variable> getters = new HashMap<>();
                 for (Statement statement : accumulator.getBody().getStatements()) {
                     if (!(statement instanceof J.VariableDeclarations)) {
                         continue;
                     }
                     J.VariableDeclarations field = (J.VariableDeclarations) statement;
-                    // A lazy getter wraps the value it computes once, so the field does not hold it. Without a generated
-                    // getter, the type attribution may still credit the accumulator with an inherited one of that name.
-                    if (field.getLeadingAnnotations().stream().anyMatch(UseAccumulatorFieldsOverGetters::changesGetter)) {
+                    if (field.hasModifier(J.Modifier.Type.Static)) {
+                        continue;
+                    }
+                    // Arguments may make the getter lazy, wrapping the value it computes once, or suppress it, where the type
+                    // attribution may still credit the accumulator with an inherited getter of that name
+                    if (field.getLeadingAnnotations().stream().anyMatch(UseAccumulatorFieldsOverGetters::configuresGetter)) {
                         continue;
                     }
                     for (J.VariableDeclarations.NamedVariable variable : field.getVariables()) {
@@ -152,6 +152,16 @@ public class UseAccumulatorFieldsOverGetters extends Recipe {
         });
     }
 
+    private static Set<String> declaredMethods(J.ClassDeclaration classDecl) {
+        Set<String> declaredMethods = new HashSet<>();
+        for (Statement statement : classDecl.getBody().getStatements()) {
+            if (statement instanceof J.MethodDeclaration) {
+                declaredMethods.add(((J.MethodDeclaration) statement).getSimpleName());
+            }
+        }
+        return declaredMethods;
+    }
+
     private static @Nullable String accumulatorType(JavaType.@Nullable FullyQualified type) {
         for (JavaType.FullyQualified t = type; t != null; t = t.getSupertype()) {
             if (t instanceof JavaType.Parameterized && SCANNING_RECIPE.equals(t.getFullyQualifiedName())) {
@@ -162,10 +172,9 @@ public class UseAccumulatorFieldsOverGetters extends Recipe {
         return null;
     }
 
-    // `AnnotationMatcher` takes an annotation without arguments to match any argument it is given
-    private static boolean changesGetter(J.Annotation annotation) {
-        return annotation.getArguments() != null && !(annotation.getArguments().get(0) instanceof J.Empty) &&
-               (LAZY_GETTER.matches(annotation) || NO_GETTER.matches(annotation));
+    private static boolean configuresGetter(J.Annotation annotation) {
+        return TypeUtils.isOfClassType(annotation.getType(), "lombok.Getter") &&
+               annotation.getArguments() != null && !(annotation.getArguments().get(0) instanceof J.Empty);
     }
 
     private static String getterName(String fieldName, boolean primitiveBoolean) {

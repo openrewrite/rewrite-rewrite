@@ -500,6 +500,59 @@ class UseAccumulatorFieldsOverGettersTest implements RewriteTest {
         }
 
         @Test
+        void staticField() {
+            rewriteRun(
+              java(
+                """
+                  import lombok.Getter;
+                  import org.openrewrite.ScanningRecipe;
+
+                  abstract class CountFiles extends ScanningRecipe<CountFiles.Accumulator> {
+                      static class Accumulator {
+                          @Getter
+                          static int count;
+                      }
+
+                      boolean matches(Accumulator acc) {
+                          return acc.getCount() > 0;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void getterOverriddenInSubclass() {
+            rewriteRun(
+              java(
+                """
+                  import lombok.Data;
+                  import org.openrewrite.ScanningRecipe;
+
+                  abstract class FindOverriddenFiles extends ScanningRecipe<FindOverriddenFiles.Accumulator> {
+                      @Data
+                      static class Accumulator {
+                          private String path;
+                      }
+
+                      static class RootAccumulator extends Accumulator {
+                          @Override
+                          public String getPath() {
+                              return "/";
+                          }
+                      }
+
+                      boolean matches(Accumulator acc) {
+                          return acc.getPath().isEmpty();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void inheritedGetterOfHiddenField() {
             rewriteRun(
               java(
