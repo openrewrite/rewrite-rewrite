@@ -69,13 +69,16 @@ public class UseAccumulatorFieldsOverGetters extends Recipe {
                 J.MethodInvocation m = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
                 Expression select = m.getSelect();
                 JavaType.Method methodType = m.getMethodType();
+                JavaType.FullyQualified selectType = select == null ? null : TypeUtils.asFullyQualified(select.getType());
+                if (selectType == null || methodType == null) {
+                    return m;
+                }
                 Map<String, Map<String, JavaType.Variable>> gettersByAccumulator = getCursor().getNearestMessage(GETTERS_BY_ACCUMULATOR);
-                if (gettersByAccumulator == null || select == null || methodType == null ||
-                    !(select.getType() instanceof JavaType.FullyQualified)) {
+                if (gettersByAccumulator == null) {
                     return m;
                 }
                 // Private fields are not inherited, so the target has to be of the accumulator class itself
-                String accumulator = ((JavaType.FullyQualified) select.getType()).getFullyQualifiedName();
+                String accumulator = selectType.getFullyQualifiedName();
                 Map<String, JavaType.Variable> getters = gettersByAccumulator.get(accumulator);
                 if (getters == null || !TypeUtils.isOfClassType(methodType.getDeclaringType(), accumulator)) {
                     return m;
@@ -93,63 +96,64 @@ public class UseAccumulatorFieldsOverGetters extends Recipe {
                                 .withBefore(m.getPadding().getSelect().getAfter()),
                         m.getType());
             }
-
-            private Map<String, Map<String, JavaType.Variable>> gettersByAccumulator(J.ClassDeclaration outermost) {
-                Map<String, J.ClassDeclaration> classes = new JavaIsoVisitor<Map<String, J.ClassDeclaration>>() {
-                    @Override
-                    public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, Map<String, J.ClassDeclaration> classes) {
-                        if (classDecl.getType() != null) {
-                            classes.put(classDecl.getType().getFullyQualifiedName(), classDecl);
-                        }
-                        return super.visitClassDeclaration(classDecl, classes);
-                    }
-                }.reduce(outermost, new HashMap<>());
-
-                Map<String, Map<String, JavaType.Variable>> gettersByAccumulator = new HashMap<>();
-                for (J.ClassDeclaration classDecl : classes.values()) {
-                    String accumulator = accumulatorType(classDecl.getType());
-                    if (accumulator != null && classes.containsKey(accumulator)) {
-                        Map<String, JavaType.Variable> getters = lombokGetters(classes.get(accumulator));
-                        for (J.ClassDeclaration subclass : classes.values()) {
-                            if (subclass != classes.get(accumulator) && TypeUtils.isAssignableTo(accumulator, subclass.getType())) {
-                                getters.keySet().removeAll(declaredMethods(subclass));
-                            }
-                        }
-                        if (!getters.isEmpty()) {
-                            gettersByAccumulator.put(accumulator, getters);
-                        }
-                    }
-                }
-                return gettersByAccumulator;
-            }
-
-            // No need to look for Lombok annotations: a getter the accumulator declares, but not in its source, is generated
-            private Map<String, JavaType.Variable> lombokGetters(J.ClassDeclaration accumulator) {
-                Set<String> declaredMethods = declaredMethods(accumulator);
-                Map<String, JavaType.Variable> getters = new HashMap<>();
-                for (Statement statement : accumulator.getBody().getStatements()) {
-                    if (!(statement instanceof J.VariableDeclarations)) {
-                        continue;
-                    }
-                    J.VariableDeclarations field = (J.VariableDeclarations) statement;
-                    if (field.hasModifier(J.Modifier.Type.Static)) {
-                        continue;
-                    }
-                    // Arguments may make the getter lazy, wrapping the value it computes once, or suppress it, where the type
-                    // attribution may still credit the accumulator with an inherited getter of that name
-                    if (field.getLeadingAnnotations().stream().anyMatch(UseAccumulatorFieldsOverGetters::configuresGetter)) {
-                        continue;
-                    }
-                    for (J.VariableDeclarations.NamedVariable variable : field.getVariables()) {
-                        String getter = getterName(variable.getSimpleName(), field.getType() == JavaType.Primitive.Boolean);
-                        if (variable.getVariableType() != null && !declaredMethods.contains(getter)) {
-                            getters.put(getter, variable.getVariableType());
-                        }
-                    }
-                }
-                return getters;
-            }
         });
+    }
+
+    private static Map<String, Map<String, JavaType.Variable>> gettersByAccumulator(J.ClassDeclaration outermost) {
+        Map<String, J.ClassDeclaration> classes = new JavaIsoVisitor<Map<String, J.ClassDeclaration>>() {
+            @Override
+            public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, Map<String, J.ClassDeclaration> classes) {
+                if (classDecl.getType() != null) {
+                    classes.put(classDecl.getType().getFullyQualifiedName(), classDecl);
+                }
+                return super.visitClassDeclaration(classDecl, classes);
+            }
+        }.reduce(outermost, new HashMap<>());
+
+        Map<String, Map<String, JavaType.Variable>> gettersByAccumulator = new HashMap<>();
+        for (J.ClassDeclaration classDecl : classes.values()) {
+            String accumulator = accumulatorType(classDecl.getType());
+            J.ClassDeclaration accumulatorDecl = accumulator == null ? null : classes.get(accumulator);
+            if (accumulatorDecl == null) {
+                continue;
+            }
+            Map<String, JavaType.Variable> getters = lombokGetters(accumulatorDecl);
+            // Getters written out by hand, in the accumulator or a subclass overriding a generated one, may do more than read
+            for (J.ClassDeclaration subclass : classes.values()) {
+                if (TypeUtils.isAssignableTo(accumulator, subclass.getType())) {
+                    getters.keySet().removeAll(declaredMethods(subclass));
+                }
+            }
+            if (!getters.isEmpty()) {
+                gettersByAccumulator.put(accumulator, getters);
+            }
+        }
+        return gettersByAccumulator;
+    }
+
+    // No need to look for Lombok annotations: a getter the accumulator declares, but not in its source, is generated
+    private static Map<String, JavaType.Variable> lombokGetters(J.ClassDeclaration accumulator) {
+        Map<String, JavaType.Variable> getters = new HashMap<>();
+        for (Statement statement : accumulator.getBody().getStatements()) {
+            if (!(statement instanceof J.VariableDeclarations)) {
+                continue;
+            }
+            J.VariableDeclarations field = (J.VariableDeclarations) statement;
+            if (field.hasModifier(J.Modifier.Type.Static)) {
+                continue;
+            }
+            // Arguments may make the getter lazy, wrapping the value it computes once, or suppress it, where the type
+            // attribution may still credit the accumulator with an inherited getter of that name
+            if (field.getLeadingAnnotations().stream().anyMatch(UseAccumulatorFieldsOverGetters::configuresGetter)) {
+                continue;
+            }
+            for (J.VariableDeclarations.NamedVariable variable : field.getVariables()) {
+                if (variable.getVariableType() != null) {
+                    getters.put(getterName(variable.getSimpleName(), field.getType() == JavaType.Primitive.Boolean), variable.getVariableType());
+                }
+            }
+        }
+        return getters;
     }
 
     private static Set<String> declaredMethods(J.ClassDeclaration classDecl) {
