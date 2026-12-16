@@ -110,9 +110,12 @@ recipeList:
         - 'org.openrewrite.java.format.NormalizeTabsOrSpacesVisitor'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.java.format.SpacesVisitor <constructor>(org.openrewrite.java.style.SpacesStyle, org.openrewrite.Tree)'
-      replacement: 'this(spacesStyle, null, null, stopAfter)'
+      replacement: 'this(spacesStyle, null, null, IntelliJ.wrappingAndBraces(), stopAfter)'
       imports:
         - 'org.openrewrite.java.format.SpacesVisitor'
+        - 'org.openrewrite.java.style.IntelliJ'
+      classpathFromResources:
+        - 'rewrite-java-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.java.format.SpacesVisitor <constructor>(org.openrewrite.java.style.SpacesStyle, org.openrewrite.java.style.EmptyForInitializerPadStyle, org.openrewrite.java.style.EmptyForIteratorPadStyle, org.openrewrite.Tree)'
       replacement: 'this(spacesStyle, emptyForInitializerPadStyle, emptyForIteratorPadStyle, IntelliJ.wrappingAndBraces(), stopAfter)'
@@ -232,6 +235,13 @@ recipeList:
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.gradle.GradleProjectParser discoverRecipes(boolean, org.gradle.internal.service.ServiceRegistry)'
       replacement: 'discoverRecipes(serviceRegistry)'
+
+  # openrewrite/rewrite-java-dependencies
+  - org.openrewrite.java.InlineMethodCalls:
+      methodPattern: 'org.openrewrite.java.dependencies.search.ModuleHasDependency <constructor>(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean)'
+      replacement: 'this(groupIdPattern, artifactIdPattern, scope, version, null, invertMarking)'
+      imports:
+        - 'org.openrewrite.java.dependencies.search.ModuleHasDependency'
 
   # openrewrite/rewrite-static-analysis
   - org.openrewrite.java.InlineMethodCalls:
