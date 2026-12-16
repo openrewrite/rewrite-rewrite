@@ -23,11 +23,11 @@ import org.openrewrite.test.RewriteTest;
 
 import static org.openrewrite.java.Assertions.java;
 
-class UseAccumulatorFieldsOverGettersTest implements RewriteTest {
+class UseAccumulatorFieldsOverAccessorsTest implements RewriteTest {
 
     @Override
     public void defaults(RecipeSpec spec) {
-        spec.recipe(new UseAccumulatorFieldsOverGetters());
+        spec.recipe(new UseAccumulatorFieldsOverAccessors());
     }
 
     @DocumentExample
@@ -158,6 +158,108 @@ class UseAccumulatorFieldsOverGettersTest implements RewriteTest {
 
                   boolean matches(Accumulator acc) {
                       return acc.found && acc.isRoot && acc.boxed;
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void dataAccumulatorSetters() {
+        rewriteRun(
+          java(
+            """
+              import lombok.Data;
+              import org.openrewrite.ScanningRecipe;
+
+              abstract class MarkFiles extends ScanningRecipe<MarkFiles.Accumulator> {
+                  @Data
+                  static class Accumulator {
+                      boolean found;
+                      boolean isRoot;
+                      String path;
+                  }
+
+                  void mark(Accumulator acc, String path) {
+                      acc.setFound(true);
+                      acc.setRoot(path.isEmpty());
+                      if (acc.getPath() == null) {
+                          acc.setPath(path);
+                      }
+                  }
+              }
+              """,
+            """
+              import lombok.Data;
+              import org.openrewrite.ScanningRecipe;
+
+              abstract class MarkFiles extends ScanningRecipe<MarkFiles.Accumulator> {
+                  @Data
+                  static class Accumulator {
+                      boolean found;
+                      boolean isRoot;
+                      String path;
+                  }
+
+                  void mark(Accumulator acc, String path) {
+                      acc.found = true;
+                      acc.isRoot = path.isEmpty();
+                      if (acc.path == null) {
+                          acc.path = path;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void setterOnFieldNextToHandWrittenSetter() {
+        rewriteRun(
+          java(
+            """
+              import lombok.Setter;
+              import org.openrewrite.ScanningRecipe;
+
+              abstract class CountMarks extends ScanningRecipe<CountMarks.Accumulator> {
+                  static class Accumulator {
+                      @Setter
+                      private String path;
+
+                      private int count;
+
+                      void setCount(int count) {
+                          this.count = Math.max(count, 0);
+                      }
+                  }
+
+                  void mark(Accumulator acc, String path) {
+                      acc.setPath(path);
+                      acc.setCount(1);
+                  }
+              }
+              """,
+            """
+              import lombok.Setter;
+              import org.openrewrite.ScanningRecipe;
+
+              abstract class CountMarks extends ScanningRecipe<CountMarks.Accumulator> {
+                  static class Accumulator {
+                      @Setter
+                      private String path;
+
+                      private int count;
+
+                      void setCount(int count) {
+                          this.count = Math.max(count, 0);
+                      }
+                  }
+
+                  void mark(Accumulator acc, String path) {
+                      acc.path = path;
+                      acc.setCount(1);
                   }
               }
               """
@@ -572,6 +674,62 @@ class UseAccumulatorFieldsOverGettersTest implements RewriteTest {
 
                       boolean matches(Accumulator acc) {
                           return acc.getPath().isEmpty();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void chainedSetterResultInUse() {
+            rewriteRun(
+              java(
+                """
+                  import lombok.Data;
+                  import lombok.experimental.Accessors;
+                  import org.openrewrite.ScanningRecipe;
+
+                  abstract class ChainFiles extends ScanningRecipe<ChainFiles.Accumulator> {
+                      @Data
+                      @Accessors(chain = true)
+                      static class Accumulator {
+                          String path;
+                      }
+
+                      Accumulator mark(Accumulator acc, String path) {
+                          return acc.setPath(path);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void suppressedSetter() {
+            rewriteRun(
+              java(
+                """
+                  import lombok.AccessLevel;
+                  import lombok.Data;
+                  import lombok.Setter;
+                  import org.openrewrite.ScanningRecipe;
+
+                  abstract class FindBaseMarks extends ScanningRecipe<FindBaseMarks.Accumulator> {
+                      static class Base {
+                          void setPath(String path) {
+                          }
+                      }
+
+                      @Data
+                      static class Accumulator extends Base {
+                          @Setter(AccessLevel.NONE)
+                          String path;
+                      }
+
+                      void mark(Accumulator acc, String path) {
+                          acc.setPath(path);
                       }
                   }
                   """
