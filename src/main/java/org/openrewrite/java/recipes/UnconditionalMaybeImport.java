@@ -48,7 +48,8 @@ public class UnconditionalMaybeImport extends Recipe {
             "only removes one when the type is no longer referenced, so wrapping these calls in an `if` statement is redundant. " +
             "Unwraps `if` statements without an `else` that contain only such calls, when the condition and arguments have " +
             "no side effects and the condition does not guard the arguments. Guards comparing trees by identity, such as " +
-            "`if (cu != c)`, are kept, as are calls passing `onlyIfReferenced` as anything other than `true`.";
+            "`if (cu != c)`, are kept, as are guards whose condition also picks a branch of a ternary in the same method, " +
+            "and calls passing `onlyIfReferenced` as anything other than `true`.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -68,7 +69,7 @@ public class UnconditionalMaybeImport extends Recipe {
                             List<Statement> guarded = braced ?
                                     ((J.Block) iff.getThenPart()).getStatements() :
                                     singletonList(iff.getThenPart());
-                            if (guarded.isEmpty() || !isSideEffectFree(condition)) {
+                            if (guarded.isEmpty() || !isSideEffectFree(condition) || picksAlternative(condition)) {
                                 return statement;
                             }
                             Set<String> conditionIdentifiers = withSources(identifiers(condition),
@@ -128,6 +129,24 @@ public class UnconditionalMaybeImport extends Recipe {
                                         unwrapped;
                             });
                         }));
+                    }
+
+                    // Unguarded, `maybeAddImport` would also shorten the fully qualified name such a ternary picks
+                    private boolean picksAlternative(Expression condition) {
+                        Set<String> names = identifiers(condition);
+                        J scope = getCursor().firstEnclosing(J.MethodDeclaration.class);
+                        if (scope == null) {
+                            scope = getCursor().firstEnclosingOrThrow(JavaSourceFile.class);
+                        }
+                        return new JavaIsoVisitor<AtomicBoolean>() {
+                            @Override
+                            public J.Ternary visitTernary(J.Ternary ternary, AtomicBoolean found) {
+                                if (!disjoint(identifiers(ternary.getCondition()), names)) {
+                                    found.set(true);
+                                }
+                                return super.visitTernary(ternary, found);
+                            }
+                        }.reduce(scope, new AtomicBoolean()).get();
                     }
 
                     private boolean isSideEffectFree(Expression expression) {

@@ -461,6 +461,63 @@ class UnconditionalMaybeImportTest implements RewriteTest {
         }
 
         @Test
+        void conditionPicksSimpleOrFullyQualifiedName() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaIsoVisitor;
+                  import org.openrewrite.java.JavaTemplate;
+                  import org.openrewrite.java.tree.J;
+
+                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                      boolean simpleName;
+
+                      @Override
+                      public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                          String type = simpleName ? "SecureRandom" : "java.security.SecureRandom";
+                          if (simpleName) {
+                              maybeAddImport("java.security.SecureRandom");
+                          }
+                          return JavaTemplate.builder("private static final " + type + " RANDOM = new " + type + "();")
+                                  .imports("java.security.SecureRandom")
+                                  .build()
+                                  .apply(getCursor(), classDecl.getBody().getCoordinates().firstStatement());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void conditionPicksTypeWitness() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.ExecutionContext;
+                  import org.openrewrite.java.JavaIsoVisitor;
+                  import org.openrewrite.java.tree.J;
+
+                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                      String witness;
+
+                      @Override
+                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                          String code = witness == null ? "assertThat(#{any()})" : "Assertions.<" + witness + ">assertThat(#{any()})";
+                          maybeAddImport("org.assertj.core.api.Assertions", "assertThat");
+                          if (witness != null) {
+                              maybeAddImport("org.assertj.core.api.Assertions");
+                          }
+                          return method;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void conditionDerivedFromArgument() {
             rewriteRun(
               java(
