@@ -17,12 +17,16 @@ package org.openrewrite.java.recipes;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.kotlin.KotlinParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.kotlin.Assertions.kotlin;
 import static org.openrewrite.test.SourceSpecs.text;
 
 class RecipeTestingBestPracticesTest implements RewriteTest {
@@ -247,6 +251,55 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
                   }
                   """,
                 spec -> spec.path("src/main/java/org/openrewrite/cobol/internal/grammar/CobolParser.java")
+              )
+            );
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+          "src/test/resources/project/src/main/java/Tokens.java",
+          "rewrite-maven-plugin/src/test/resources-its/project/src/main/java/Tokens.java",
+          "src/integrationTest/resources/Tokens.java",
+          "src/expected/java/Tokens.java"
+        })
+        void doNotChangeTestFixtures(String path) {
+            rewriteRun(
+              java(
+                """
+                  import java.util.ArrayList;
+                  import java.util.List;
+
+                  public class Tokens {
+                      List<String> tokens() {
+                          List<String> tokens = new ArrayList<String>();
+                          return tokens;
+                      }
+                  }
+                  """,
+                spec -> spec.path(path)
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeKotlinRecipeDslPatterns() {
+            rewriteRun(
+              spec -> spec.parser(KotlinParser.builder().classpath("rewrite-core", "rewrite-kotlin")),
+              kotlin(
+                """
+                  import org.openrewrite.Recipe
+                  import org.openrewrite.recipe
+                  import java.util.Collections
+
+                  val ReverseInPlace: Recipe = recipe(
+                      displayName = "Reverse in place",
+                      description = "Reverse the list in place.",
+                  ) {
+                      edit {
+                          rewrite { list: MutableList<Int> -> Collections.reverse(list) } to { list -> list.reverse() }
+                      }
+                  }
+                  """
               )
             );
         }
