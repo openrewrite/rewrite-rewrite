@@ -35,18 +35,16 @@ public class FindParameterCountByName extends Recipe {
     private static final MethodMatcher IS_EMPTY = new MethodMatcher("java.util.List isEmpty()");
 
     private static final String MESSAGE = "Count parameters with `getParameterTypes()`. A method type can record " +
-            "fewer parameter names than it has parameters, as the methods a library type declares do in LSTs the " +
-            "Moderne CLI builds";
+            "fewer parameter names than it has parameters";
 
     @Getter
     final String displayName = "Count method parameters by their types";
 
     @Getter
     final String description = "Find `JavaType.Method.getParameterNames().size()` and `.isEmpty()`. A method type " +
-            "can record fewer parameter names than it has parameter types, or none, as the methods a library type " +
-            "declares do in LSTs the Moderne CLI builds, while the parser used in tests always records them. Code " +
-            "that counts parameters by their names then takes a method for one with no parameters, or misses an " +
-            "overload, only outside of tests.";
+            "can record fewer parameter names than it has parameter types, or none, while the parser used in tests " +
+            "always records them. Code that counts parameters by their names then takes a method for one with no " +
+            "parameters, or misses an overload, only outside of tests.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {

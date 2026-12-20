@@ -56,11 +56,11 @@ class FindParameterCountByNameTest implements RewriteTest {
 
               class Overloads {
                   boolean noArgs(JavaType.Method constructor) {
-                      return /*~~(Count parameters with `getParameterTypes()`. A method type can record fewer parameter names than it has parameters, as the methods a library type declares do in LSTs the Moderne CLI builds)~~>*/constructor.getParameterNames().isEmpty();
+                      return /*~~(Count parameters with `getParameterTypes()`. A method type can record fewer parameter names than it has parameters)~~>*/constructor.getParameterNames().isEmpty();
                   }
 
                   boolean sameArity(JavaType.Method method, JavaType.Method candidate) {
-                      return /*~~(Count parameters with `getParameterTypes()`. A method type can record fewer parameter names than it has parameters, as the methods a library type declares do in LSTs the Moderne CLI builds)~~>*/candidate.getParameterNames().size() == method.getParameterTypes().size();
+                      return /*~~(Count parameters with `getParameterTypes()`. A method type can record fewer parameter names than it has parameters)~~>*/candidate.getParameterNames().size() == method.getParameterTypes().size();
                   }
               }
               """
