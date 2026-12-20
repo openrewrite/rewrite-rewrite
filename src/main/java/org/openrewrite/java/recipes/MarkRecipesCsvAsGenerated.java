@@ -20,6 +20,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
+import org.openrewrite.internal.StringUtils;
 import org.openrewrite.text.PlainText;
 import org.openrewrite.text.PlainTextVisitor;
 
@@ -113,7 +114,7 @@ public class MarkRecipesCsvAsGenerated extends ScanningRecipe<MarkRecipesCsvAsGe
         if (EXISTING_ENTRY.matcher(content).find()) {
             return content;
         }
-        if (content.trim().isEmpty()) {
+        if (StringUtils.isBlank(content)) {
             return RECIPES_CSV_ENTRY + "\n";
         }
         String newline = content.contains("\r\n") ? "\r\n" : "\n";

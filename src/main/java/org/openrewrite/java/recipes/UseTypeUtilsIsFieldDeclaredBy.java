@@ -36,7 +36,6 @@ public class UseTypeUtilsIsFieldDeclaredBy extends Recipe {
     static final MethodMatcher GET_OWNER = new MethodMatcher("org.openrewrite.java.tree.JavaType$Variable getOwner()");
     private static final MethodMatcher GET_FIELD_TYPE = new MethodMatcher("org.openrewrite.java.tree.J$Identifier getFieldType()");
     private static final MethodMatcher FIELD_ACCESS_GET_NAME = new MethodMatcher("org.openrewrite.java.tree.J$FieldAccess getName()");
-    private static final String TYPE_UTILS = "org.openrewrite.java.tree.TypeUtils";
     private static final String EXPRESSION = "org.openrewrite.java.tree.Expression";
     private static final String VARIABLE = "org.openrewrite.java.tree.JavaType$Variable";
 

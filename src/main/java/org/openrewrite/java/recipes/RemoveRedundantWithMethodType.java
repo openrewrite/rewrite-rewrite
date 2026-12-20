@@ -564,7 +564,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
         for (Cursor c = rename; c != null; c = c.getParent()) {
             if (c.getValue() == block.getValue()) {
                 int ifIndex = statements.indexOf(iff);
-                return statement instanceof Statement && ifIndex >= 0 && ifIndex < statements.indexOf((Statement) statement);
+                return statement instanceof Statement && ifIndex >= 0 && ifIndex < statements.indexOf(statement);
             }
             if (c.getValue() instanceof J) {
                 statement = c.getValue();
@@ -587,7 +587,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
     }
 
     private static boolean isNullLiteral(Expression e) {
-        return e instanceof J.Literal && ((J.Literal) e).getValue() == null;
+        return J.Literal.isLiteralValue(e, null);
     }
 
     private static boolean isAncestor(Cursor ancestor, Cursor of) {
