@@ -48,8 +48,6 @@ dependencies {
         exclude("io.github.eisop","dataflow-errorprone")
     }
 
-    implementation("org.yaml:snakeyaml:latest.release")
-
     runtimeOnly("org.openrewrite.recipe:rewrite-java-dependencies:$rewriteVersion")
 
     testImplementation("org.openrewrite:rewrite-test")
