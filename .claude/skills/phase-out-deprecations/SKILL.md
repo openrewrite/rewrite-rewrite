@@ -144,11 +144,11 @@ Write each body to a file:
 - Then say what the recipe leaves alone and why, and which composite it joins.
 - End with the tests you ran and a link to the changeset, `https://dev.moderne.io/results/ALL%2FModerne%2FModerne%20%2B%20OpenRewrite/<changeset id>`, with its file and repository counts.
 
-Don't enable auto-merge: a person reviews each recipe before it rolls out.
+Then enable auto-merge with `gh pr merge <url> --auto --squash`, so the recipe merges once its required checks pass.
 
 ## 8. Roll it out to each repository that uses the API
 
-Wait until a person approves the recipe PR, so that what review finds doesn't spread to every repository. If it isn't approved yet, stop here. A later run picks it up in step 2. If review changed the recipe, push a new bundle and run it again, so the patches match the recipe that was approved.
+Wait until the recipe PR has merged, so that what its checks or a review find doesn't spread to every repository. If it hasn't merged yet, stop here. A later run picks it up in step 2. If the recipe changed after the changeset was made, push a new bundle and run it again, so the patches match the recipe that merged.
 
 Roll out to every repository in the changeset, including the one that declares the API: the API can't be deleted while its own repository still calls it. Leave out repositories where an open PR already makes the change. List the repositories, with the files each patch changes, and ask the user before opening any PR. Then, for each repository:
 
@@ -167,7 +167,7 @@ The patch is against the commit the LST was built from, so clone the whole histo
 - that the change comes from `<Recipe>` in openrewrite/rewrite-rewrite#<n>, with the changeset link;
 - anything you checked by hand, such as how a visitor that now calls `getCursor()` is run.
 
-The repository's CI runs its tests. Leave merging to a person.
+The repository's CI runs its tests. Enable auto-merge with `gh pr merge <url> --auto`, plus the merge method the repository allows, `--squash` where it can. Where no check is required, that merges the PR at once, so wait for its checks to pass first. Where auto-merge isn't allowed, leave the PR open and list it in the report.
 
 ## 9. Draft the deletion of API nothing uses any more
 
