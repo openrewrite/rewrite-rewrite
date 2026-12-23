@@ -34,6 +34,7 @@ import java.nio.file.Paths;
 import java.util.*;
 
 import static java.util.Collections.emptyList;
+import static java.util.Collections.newSetFromMap;
 import static java.util.stream.Collectors.toList;
 
 public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecatedMethodDelegations.Accumulator> {
@@ -238,7 +239,7 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
                 addTypesToResolve(newClass, types);
                 return super.visitNewClass(newClass, types);
             }
-        }.reduce(delegate, Collections.newSetFromMap(new IdentityHashMap<>()));
+        }.reduce(delegate, newSetFromMap(new IdentityHashMap<>()));
         return resolved.stream()
                 .filter(JavaType.FullyQualified.class::isInstance)
                 .map(JavaType.FullyQualified.class::cast)
@@ -275,7 +276,7 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
             // The array of a varargs parameter is another type than its elements, and compilers try that array first
             if (argumentType != null && !TypeUtils.isOfType(argumentType, parameterTypes.get(Math.min(i, parameterTypes.size() - 1)))) {
                 // Including element types, bounds and type arguments, as `Element[]` is only a `Base[]` when `Element` is a `Base`
-                Set<JavaType> argumentTypes = Collections.newSetFromMap(new IdentityHashMap<>());
+                Set<JavaType> argumentTypes = newSetFromMap(new IdentityHashMap<>());
                 addType(argumentType, argumentTypes);
                 List<JavaType.FullyQualified> withSupertypes = new ArrayList<>();
                 argumentTypes.forEach(type -> addWithSupertypes(TypeUtils.asFullyQualified(type), withSupertypes));
