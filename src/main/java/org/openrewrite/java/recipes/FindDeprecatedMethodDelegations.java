@@ -115,7 +115,7 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
                     // when it can not attribute that `new` for lack of a classpath
                     requirements.imports.add(dotted(constructed));
                 }
-                Set<String> classpath = classpath(requirements, constructed, getCursor().firstEnclosingOrThrow(JavaSourceFile.class), acc);
+                Set<String> classpath = classpath(delegate, requirements, constructed, getCursor().firstEnclosingOrThrow(JavaSourceFile.class), acc);
                 if (classpath == null) {
                     return md;
                 }
@@ -165,15 +165,34 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
         return StringUtils.isBlank(groupId) || StringUtils.isBlank(artifactId) ? null : groupId + ":" + artifactId;
     }
 
-    // The `group:artifact` of each artifact whose types the replacement imports, from the build of the module in this
-    // repository that declares the type, or else the source set's dependencies, or null when that can not be told.
-    // The JDK is always on the classpath, and the class a constructor call names is already imported.
-    private static @Nullable Set<String> classpath(Requirements requirements, JavaType.@Nullable FullyQualified constructed,
+    // The `group:artifact` of each artifact with types the replacement imports, or that a compiler needs to resolve its
+    // calls, or null when an imported type's artifact can not be told. When only some of the types its calls need can be
+    // found none are listed, as an incomplete classpath leaves more of the replacement untyped than none at all.
+    private static @Nullable Set<String> classpath(MethodCall delegate, Requirements requirements, JavaType.@Nullable FullyQualified constructed,
                                                    JavaSourceFile sourceFile, Accumulator acc) {
-        Set<String> classpath = new TreeSet<>();
+        Set<JavaType.FullyQualified> importedTypes = new HashSet<>();
         for (JavaType.FullyQualified type : requirements.importedTypes) {
-            if (type.getPackageName().startsWith("java.") ||
-                    constructed != null && TypeUtils.isOfType(outermost(type), constructed)) {
+            if (constructed == null || !TypeUtils.isOfType(outermost(type), constructed)) {
+                importedTypes.add(type);
+            }
+        }
+        Set<String> imported = coordinates(importedTypes, sourceFile, acc);
+        if (imported == null) {
+            return null;
+        }
+        Set<String> resolved = coordinates(typesToResolve(delegate), sourceFile, acc);
+        if (resolved != null) {
+            imported.addAll(resolved);
+        }
+        return imported;
+    }
+
+    // From the build of the module in this repository that declares the type, or else the source set's dependencies.
+    // The JDK is always on the classpath.
+    private static @Nullable Set<String> coordinates(Collection<JavaType.FullyQualified> types, JavaSourceFile sourceFile, Accumulator acc) {
+        Set<String> all = new TreeSet<>();
+        for (JavaType.FullyQualified type : types) {
+            if (type.getPackageName().startsWith("java.")) {
                 continue;
             }
             Path declaringSourcePath = acc.declaringSourcePaths.get(outermost(type).getFullyQualifiedName());
@@ -183,9 +202,76 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
             if (coordinates == null) {
                 return null;
             }
-            classpath.add(coordinates);
+            all.add(coordinates);
         }
-        return classpath;
+        return all;
+    }
+
+    // Overload resolution looks at every overload with as many parameters, and for methods at those of supertypes too
+    private static Collection<JavaType.FullyQualified> typesToResolve(MethodCall delegate) {
+        return new JavaIsoVisitor<Map<String, JavaType.FullyQualified>>() {
+            @Override
+            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Map<String, JavaType.FullyQualified> types) {
+                addTypesToResolve(method, types);
+                return super.visitMethodInvocation(method, types);
+            }
+
+            @Override
+            public J.NewClass visitNewClass(J.NewClass newClass, Map<String, JavaType.FullyQualified> types) {
+                addTypesToResolve(newClass, types);
+                return super.visitNewClass(newClass, types);
+            }
+        }.reduce(delegate, new HashMap<>()).values();
+    }
+
+    private static void addTypesToResolve(MethodCall call, Map<String, JavaType.FullyQualified> types) {
+        JavaType.Method called = call.getMethodType();
+        if (called == null) {
+            return;
+        }
+        List<JavaType.FullyQualified> declaringTypes = new ArrayList<>();
+        if (called.isConstructor()) {
+            declaringTypes.add(called.getDeclaringType());
+        } else {
+            addWithSupertypes(called.getDeclaringType(), declaringTypes);
+        }
+        for (JavaType.FullyQualified declaringType : declaringTypes) {
+            addType(declaringType, types);
+            for (JavaType.Method overload : declaringType.getMethods()) {
+                if (overload.getName().equals(called.getName()) &&
+                        (overload.hasFlags(Flag.Varargs) || overload.getParameterTypes().size() == called.getParameterTypes().size())) {
+                    overload.getParameterTypes().forEach(type -> addType(type, types));
+                }
+            }
+        }
+    }
+
+    private static void addWithSupertypes(JavaType.@Nullable FullyQualified type, List<JavaType.FullyQualified> types) {
+        if (type != null && !"java.lang.Object".equals(type.getFullyQualifiedName())) {
+            types.add(type);
+            addWithSupertypes(type.getSupertype(), types);
+            type.getInterfaces().forEach(implemented -> addWithSupertypes(implemented, types));
+        }
+    }
+
+    private static void addType(JavaType type, Map<String, JavaType.FullyQualified> types) {
+        if (type instanceof JavaType.Array) {
+            addType(((JavaType.Array) type).getElemType(), types);
+        } else if (type instanceof JavaType.FullyQualified) {
+            JavaType.FullyQualified fullyQualified = (JavaType.FullyQualified) type;
+            types.put(fullyQualified.getFullyQualifiedName(), fullyQualified);
+            if (type instanceof JavaType.Parameterized) {
+                ((JavaType.Parameterized) type).getTypeParameters().forEach(argument -> addType(argument, types));
+            }
+        } else if (type instanceof JavaType.GenericTypeVariable) {
+            // A bound can refer back to its variable, as in `T extends Comparable<T>`
+            for (JavaType bound : ((JavaType.GenericTypeVariable) type).getBounds()) {
+                JavaType.FullyQualified fullyQualified = TypeUtils.asFullyQualified(bound);
+                if (fullyQualified != null) {
+                    types.put(fullyQualified.getFullyQualifiedName(), fullyQualified);
+                }
+            }
+        }
     }
 
     private static @Nullable String dependencyCoordinates(JavaType.FullyQualified type, JavaSourceFile sourceFile) {

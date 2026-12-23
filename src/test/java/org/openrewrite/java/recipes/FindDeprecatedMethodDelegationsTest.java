@@ -363,6 +363,336 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
     }
 
     @Test
+    void classpathOfTypeArgumentsInConstructorSignature() {
+        rewriteRun(
+          spec -> spec.dataTable(DeprecatedMethodDelegations.Row.class, rows -> assertThat(rows)
+            .singleElement()
+            .extracting(DeprecatedMethodDelegations.Row::getClasspath)
+            .isEqualTo("com.example:api com.example:lib")),
+          mavenProject("api",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>api</artifactId>
+                    <version>1.2.0</version>
+                </project>
+                """
+            ),
+            srcMainJava(
+              java(
+                """
+                  package com.example.api;
+
+                  public class Element {
+                  }
+                  """
+              )
+            )
+          ),
+          mavenProject("lib",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>lib</artifactId>
+                    <version>1.2.0</version>
+                </project>
+                """
+            ),
+            srcMainJava(
+              java(
+                """
+                  package com.example;
+
+                  import com.example.api.Element;
+
+                  import java.util.List;
+
+                  public class Lib {
+                      public Lib(String name, List<Element> elements) {
+                      }
+
+                      @Deprecated
+                      public Lib(String name) {
+                          this(name, List.of());
+                      }
+                  }
+                  """,
+                """
+                  package com.example;
+
+                  import com.example.api.Element;
+
+                  import java.util.List;
+
+                  public class Lib {
+                      public Lib(String name, List<Element> elements) {
+                      }
+
+                      /*~~>*/@Deprecated
+                      public Lib(String name) {
+                          this(name, List.of());
+                      }
+                  }
+                  """
+              )
+            )
+          )
+        );
+    }
+
+    @Test
+    void classpathOfOverloadsWithAsManyParameters() {
+        rewriteRun(
+          spec -> spec.dataTable(DeprecatedMethodDelegations.Row.class, rows -> assertThat(rows)
+            .singleElement()
+            .extracting(DeprecatedMethodDelegations.Row::getClasspath)
+            .isEqualTo("com.example:api com.example:lib")),
+          mavenProject("api",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>api</artifactId>
+                    <version>1.2.0</version>
+                </project>
+                """
+            ),
+            srcMainJava(
+              java(
+                """
+                  package com.example.api;
+
+                  public class Element {
+                  }
+                  """
+              )
+            )
+          ),
+          mavenProject("lib",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>lib</artifactId>
+                    <version>1.2.0</version>
+                </project>
+                """
+            ),
+            srcMainJava(
+              java(
+                """
+                  package com.example;
+
+                  import com.example.api.Element;
+
+                  public class Lib {
+                      public Lib(String name, String label) {
+                      }
+
+                      public Lib(Element element, String label) {
+                      }
+
+                      @Deprecated
+                      public Lib(String name) {
+                          this(name, "");
+                      }
+                  }
+                  """,
+                """
+                  package com.example;
+
+                  import com.example.api.Element;
+
+                  public class Lib {
+                      public Lib(String name, String label) {
+                      }
+
+                      public Lib(Element element, String label) {
+                      }
+
+                      /*~~>*/@Deprecated
+                      public Lib(String name) {
+                          this(name, "");
+                      }
+                  }
+                  """
+              )
+            )
+          )
+        );
+    }
+
+    @Test
+    void classpathOfSupertypesOfClassDeclaringMethod() {
+        rewriteRun(
+          spec -> spec.dataTable(DeprecatedMethodDelegations.Row.class, rows -> assertThat(rows)
+            .singleElement()
+            .extracting(DeprecatedMethodDelegations.Row::getClasspath)
+            .isEqualTo("com.example:api com.example:lib")),
+          mavenProject("api",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>api</artifactId>
+                    <version>1.2.0</version>
+                </project>
+                """
+            ),
+            srcMainJava(
+              java(
+                """
+                  package com.example.api;
+
+                  public class Base {
+                  }
+                  """
+              )
+            )
+          ),
+          mavenProject("lib",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>lib</artifactId>
+                    <version>1.2.0</version>
+                </project>
+                """
+            ),
+            srcMainJava(
+              java(
+                """
+                  package com.example;
+
+                  import com.example.api.Base;
+
+                  public class Lib extends Base {
+                      public void newMethod(String name, String label) {
+                      }
+
+                      @Deprecated
+                      public void oldMethod(String name) {
+                          newMethod(name, "");
+                      }
+                  }
+                  """,
+                """
+                  package com.example;
+
+                  import com.example.api.Base;
+
+                  public class Lib extends Base {
+                      public void newMethod(String name, String label) {
+                      }
+
+                      /*~~>*/@Deprecated
+                      public void oldMethod(String name) {
+                          newMethod(name, "");
+                      }
+                  }
+                  """
+              )
+            )
+          )
+        );
+    }
+
+    @Test
+    void classpathLeavesOutTypesTheReplacementDoesNotResolve() {
+        rewriteRun(
+          spec -> spec.dataTable(DeprecatedMethodDelegations.Row.class, rows -> assertThat(rows)
+            .singleElement()
+            .extracting(DeprecatedMethodDelegations.Row::getClasspath)
+            .isEqualTo("com.example:lib")),
+          mavenProject("api",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>api</artifactId>
+                    <version>1.2.0</version>
+                </project>
+                """
+            ),
+            srcMainJava(
+              java(
+                """
+                  package com.example.api;
+
+                  public class Base {
+                  }
+                  """
+              ),
+              java(
+                """
+                  package com.example.api;
+
+                  public class Other {
+                  }
+                  """
+              )
+            )
+          ),
+          mavenProject("lib",
+            pomXml(
+              """
+                <project>
+                    <groupId>com.example</groupId>
+                    <artifactId>lib</artifactId>
+                    <version>1.2.0</version>
+                </project>
+                """
+            ),
+            srcMainJava(
+              java(
+                """
+                  package com.example;
+
+                  import com.example.api.Base;
+                  import com.example.api.Other;
+
+                  public class Lib extends Base {
+                      public Lib(String name, String label) {
+                      }
+
+                      public Lib(Other other) {
+                      }
+
+                      @Deprecated
+                      public Lib(String name) {
+                          this(name, "");
+                      }
+                  }
+                  """,
+                """
+                  package com.example;
+
+                  import com.example.api.Base;
+                  import com.example.api.Other;
+
+                  public class Lib extends Base {
+                      public Lib(String name, String label) {
+                      }
+
+                      public Lib(Other other) {
+                      }
+
+                      /*~~>*/@Deprecated
+                      public Lib(String name) {
+                          this(name, "");
+                      }
+                  }
+                  """
+              )
+            )
+          )
+        );
+    }
+
+    @Test
     void nestedClassConstructorImportsOutermostClass() {
         rewriteRun(
           spec -> spec.dataTable(DeprecatedMethodDelegations.Row.class, rows -> assertThat(rows)
