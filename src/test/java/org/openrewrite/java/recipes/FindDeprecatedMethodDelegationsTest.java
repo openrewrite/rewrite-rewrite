@@ -915,7 +915,7 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
         }
 
         @Test
-        void leavesOutSupertypesOfArgumentWithParameterType() {
+        void noSupertypesWhenArgumentIsParameterType() {
             rewriteRunWithElementHierarchy(
               "com.example:api com.example:lib",
               """
