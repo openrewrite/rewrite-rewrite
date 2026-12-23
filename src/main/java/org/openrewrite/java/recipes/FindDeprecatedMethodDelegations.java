@@ -203,7 +203,8 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
         return all;
     }
 
-    // Overload resolution looks at every overload with as many parameters, and for methods at those of supertypes too
+    // Overload resolution looks at every overload with as many parameters, and for methods at those of supertypes too.
+    // An argument of another type than the parameter is only accepted when each supertype in between can be found.
     private static List<JavaType.FullyQualified> typesToResolve(MethodCall delegate) {
         Set<JavaType> resolved = new JavaIsoVisitor<Set<JavaType>>() {
             @Override
@@ -250,7 +251,21 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
                 if (overload.getName().equals(called.getName()) &&
                         (overload.hasFlags(Flag.Varargs) || overload.getParameterTypes().size() == called.getParameterTypes().size())) {
                     overload.getParameterTypes().forEach(type -> addType(type, types));
+                    addArgumentTypes(call.getArguments(), overload, types);
                 }
+            }
+        }
+    }
+
+    private static void addArgumentTypes(List<Expression> arguments, JavaType.Method overload, Set<JavaType> types) {
+        List<JavaType> parameterTypes = overload.getParameterTypes();
+        for (int i = 0; i < arguments.size(); i++) {
+            JavaType.FullyQualified argumentType = TypeUtils.asFullyQualified(arguments.get(i).getType());
+            // The array of a varargs parameter is another type than its elements, and compilers try that array first
+            if (argumentType != null && !TypeUtils.isOfType(argumentType, parameterTypes.get(Math.min(i, parameterTypes.size() - 1)))) {
+                List<JavaType.FullyQualified> argumentTypes = new ArrayList<>();
+                addWithSupertypes(argumentType, argumentTypes);
+                argumentTypes.forEach(type -> addType(type, types));
             }
         }
     }
