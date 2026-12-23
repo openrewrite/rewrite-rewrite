@@ -131,7 +131,7 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
         return JavaTemplate.builder(code)
                 .contextSensitive()
                 .imports(ANNOTATION_SERVICE, "org.openrewrite.Cursor")
-                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core", "rewrite-java-8"))
+                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core-8", "rewrite-java-8"))
                 .build();
     }
 

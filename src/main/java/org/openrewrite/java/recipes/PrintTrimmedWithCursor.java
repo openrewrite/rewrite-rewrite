@@ -61,7 +61,7 @@ public class PrintTrimmedWithCursor extends Recipe {
                         }
                         return JavaTemplate.builder("#{any(org.openrewrite.java.tree.J)}.printTrimmed(getCursor())")
                                 .contextSensitive()
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core", "rewrite-java-8"))
+                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core-8", "rewrite-java-8"))
                                 .build()
                                 .apply(getCursor(), mi.getCoordinates().replace(), mi.getSelect());
                     }

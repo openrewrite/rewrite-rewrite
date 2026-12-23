@@ -73,7 +73,7 @@ public class UseRecipeQualityValidation extends Recipe {
                 maybeAddImport("org.openrewrite.test.RecipeQualityValidation");
                 return JavaTemplate.builder("recipeQualityValidation(RecipeQualityValidation.builder().types(#{any(org.openrewrite.test.TypeValidation)}).build())")
                         .imports("org.openrewrite.test.RecipeQualityValidation")
-                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-test"))
+                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-test-8"))
                         .build()
                         .apply(getCursor(), m.getCoordinates().replaceMethod(), m.getArguments().get(0));
             }
