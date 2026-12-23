@@ -519,6 +519,149 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void classpathOfTypeArgumentsInWildcardBound() {
+        rewriteRun(
+          classpath("com.example:api com.example:lib"),
+          api(
+            java(
+              """
+                package com.example.api;
+
+                public class Element {
+                }
+                """
+            )
+          ),
+          lib(
+            """
+              package com.example;
+
+              import com.example.api.Element;
+
+              import java.util.List;
+              import java.util.function.Supplier;
+
+              public class Lib {
+                  public Lib(String name, Supplier<? extends List<Element>> elements) {
+                  }
+
+                  @Deprecated
+                  public Lib(String name) {
+                      this(name, () -> List.of());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void classpathOfTypeArgumentsInTypeVariableBound() {
+        rewriteRun(
+          classpath("com.example:api com.example:lib"),
+          api(
+            java(
+              """
+                package com.example.api;
+
+                public class Element {
+                }
+                """
+            )
+          ),
+          lib(
+            """
+              package com.example;
+
+              import com.example.api.Element;
+
+              import java.util.List;
+              import java.util.function.Supplier;
+
+              public class Lib {
+                  public <T extends List<Element>> Lib(String name, Supplier<T> elements) {
+                  }
+
+                  @Deprecated
+                  public Lib(String name) {
+                      this(name, () -> List.of());
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void classpathOfRecursiveTypeVariableBound() {
+        rewriteRun(
+          classpath("com.example:api com.example:lib"),
+          api(
+            java(
+              """
+                package com.example.api;
+
+                public class Element {
+                }
+                """
+            )
+          ),
+          lib(
+            """
+              package com.example;
+
+              import com.example.api.Element;
+
+              public class Lib {
+                  public <T extends Comparable<T>> Lib(String name, T value, Element element) {
+                  }
+
+                  @Deprecated
+                  public Lib(String name) {
+                      this(name, null, null);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void classpathOfStaticallyImportedConstant() {
+        rewriteRun(
+          classpath("com.example:api com.example:lib"),
+          api(
+            java(
+              """
+                package com.example.api;
+
+                public class Element {
+                    public static final String DEFAULT_LABEL = "";
+                }
+                """
+            )
+          ),
+          lib(
+            """
+              package com.example;
+
+              import static com.example.api.Element.DEFAULT_LABEL;
+
+              public class Lib {
+                  public Lib(String name, String label) {
+                  }
+
+                  @Deprecated
+                  public Lib(String name) {
+                      this(name, DEFAULT_LABEL);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     private static Consumer<RecipeSpec> classpath(String expected) {
         return spec -> spec.dataTable(DeprecatedMethodDelegations.Row.class, rows -> assertThat(rows)
           .singleElement()

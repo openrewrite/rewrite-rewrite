@@ -34,6 +34,7 @@ import java.nio.file.Paths;
 import java.util.*;
 
 import static java.util.Collections.emptyList;
+import static java.util.stream.Collectors.toList;
 
 public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecatedMethodDelegations.Accumulator> {
 
@@ -208,23 +209,36 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
     }
 
     // Overload resolution looks at every overload with as many parameters, and for methods at those of supertypes too
-    private static Collection<JavaType.FullyQualified> typesToResolve(MethodCall delegate) {
-        return new JavaIsoVisitor<Map<String, JavaType.FullyQualified>>() {
+    private static List<JavaType.FullyQualified> typesToResolve(MethodCall delegate) {
+        Set<JavaType> resolved = new JavaIsoVisitor<Set<JavaType>>() {
             @Override
-            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Map<String, JavaType.FullyQualified> types) {
+            public J.Identifier visitIdentifier(J.Identifier identifier, Set<JavaType> types) {
+                JavaType.Variable variable = identifier.getFieldType();
+                if (variable != null && variable.hasFlags(Flag.Static)) {
+                    addType(variable.getOwner(), types);
+                }
+                return super.visitIdentifier(identifier, types);
+            }
+
+            @Override
+            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Set<JavaType> types) {
                 addTypesToResolve(method, types);
                 return super.visitMethodInvocation(method, types);
             }
 
             @Override
-            public J.NewClass visitNewClass(J.NewClass newClass, Map<String, JavaType.FullyQualified> types) {
+            public J.NewClass visitNewClass(J.NewClass newClass, Set<JavaType> types) {
                 addTypesToResolve(newClass, types);
                 return super.visitNewClass(newClass, types);
             }
-        }.reduce(delegate, new HashMap<>()).values();
+        }.reduce(delegate, Collections.newSetFromMap(new IdentityHashMap<>()));
+        return resolved.stream()
+                .filter(JavaType.FullyQualified.class::isInstance)
+                .map(JavaType.FullyQualified.class::cast)
+                .collect(toList());
     }
 
-    private static void addTypesToResolve(MethodCall call, Map<String, JavaType.FullyQualified> types) {
+    private static void addTypesToResolve(MethodCall call, Set<JavaType> types) {
         JavaType.Method called = call.getMethodType();
         if (called == null) {
             return;
@@ -254,23 +268,17 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
         }
     }
 
-    private static void addType(JavaType type, Map<String, JavaType.FullyQualified> types) {
+    private static void addType(@Nullable JavaType type, Set<JavaType> types) {
+        // A bound can refer back to its variable, as in `T extends Comparable<T>`
+        if (type == null || !types.add(type)) {
+            return;
+        }
         if (type instanceof JavaType.Array) {
             addType(((JavaType.Array) type).getElemType(), types);
-        } else if (type instanceof JavaType.FullyQualified) {
-            JavaType.FullyQualified fullyQualified = (JavaType.FullyQualified) type;
-            types.put(fullyQualified.getFullyQualifiedName(), fullyQualified);
-            if (type instanceof JavaType.Parameterized) {
-                ((JavaType.Parameterized) type).getTypeParameters().forEach(argument -> addType(argument, types));
-            }
+        } else if (type instanceof JavaType.Parameterized) {
+            ((JavaType.Parameterized) type).getTypeParameters().forEach(argument -> addType(argument, types));
         } else if (type instanceof JavaType.GenericTypeVariable) {
-            // A bound can refer back to its variable, as in `T extends Comparable<T>`
-            for (JavaType bound : ((JavaType.GenericTypeVariable) type).getBounds()) {
-                JavaType.FullyQualified fullyQualified = TypeUtils.asFullyQualified(bound);
-                if (fullyQualified != null) {
-                    types.put(fullyQualified.getFullyQualifiedName(), fullyQualified);
-                }
-            }
+            ((JavaType.GenericTypeVariable) type).getBounds().forEach(bound -> addType(bound, types));
         }
     }
 
