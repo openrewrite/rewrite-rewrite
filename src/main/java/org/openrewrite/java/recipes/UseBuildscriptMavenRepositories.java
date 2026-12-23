@@ -48,7 +48,7 @@ public class UseBuildscriptMavenRepositories extends Recipe {
                     return mi;
                 }
                 return JavaTemplate.builder("#{any(org.openrewrite.gradle.marker.GradleProject)}.getBuildscript().getMavenRepositories()")
-                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core", "rewrite-java", "rewrite-gradle", "rewrite-maven"))
+                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core", "rewrite-java-8", "rewrite-gradle", "rewrite-maven"))
                         .build()
                         .apply(getCursor(), mi.getCoordinates().replace(), mi.getSelect());
             }

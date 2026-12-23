@@ -95,7 +95,7 @@ public class UseMethodMatcherPreconditions extends Recipe {
                         String matchOverridesType = matchOverrides.getType() == JavaType.Primitive.Boolean ? "boolean" : "java.lang.Boolean";
                         return JavaTemplate.builder("new " + visitor + "<>(#{any(java.lang.String)}, #{any(" + matchOverridesType + ")})")
                                 .imports("org.openrewrite.java.search." + visitor)
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core", "rewrite-java"))
+                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core", "rewrite-java-8"))
                                 .build()
                                 .apply(new Cursor(getCursor(), arg), arg.getCoordinates().replace(),
                                         recipe.getArguments().get(0), matchOverrides);
