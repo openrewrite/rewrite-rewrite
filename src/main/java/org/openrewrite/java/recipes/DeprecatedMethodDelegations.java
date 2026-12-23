@@ -42,7 +42,7 @@ public class DeprecatedMethodDelegations extends DataTable<DeprecatedMethodDeleg
         String replacement;
 
         @Column(displayName = "Classpath",
-                description = "The `groupId:artifactId` of each artifact whose types the replacement imports, " +
+                description = "The `groupId:artifactId` of each artifact whose types the replacement imports or needs to resolve its calls, " +
                         "for `parserClasspath` to make the type tables that `classpathFromResources` reads.")
         String classpath;
 
