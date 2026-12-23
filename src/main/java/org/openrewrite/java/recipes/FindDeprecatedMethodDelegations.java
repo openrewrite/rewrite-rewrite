@@ -115,8 +115,9 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
                     // `InlineMethodCalls` otherwise removes the import of the class its `new Outer.Inner(..)` names,
                     // when it can not attribute that `new` for lack of a classpath
                     requirements.imports.add(dotted(constructed));
+                    requirements.importedTypes.removeIf(type -> TypeUtils.isOfType(outermost(type), constructed));
                 }
-                Set<String> classpath = classpath(delegate, requirements, constructed, getCursor().firstEnclosingOrThrow(JavaSourceFile.class), acc);
+                Set<String> classpath = classpath(delegate, requirements.importedTypes, getCursor().firstEnclosingOrThrow(JavaSourceFile.class), acc);
                 if (classpath == null) {
                     return md;
                 }
@@ -169,14 +170,8 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
     // The `group:artifact` of each artifact with types the replacement imports, or that a compiler needs to resolve its
     // calls, or null when an imported type's artifact can not be told. When only some of the types its calls need can be
     // found none are listed, as an incomplete classpath leaves more of the replacement untyped than none at all.
-    private static @Nullable Set<String> classpath(MethodCall delegate, Requirements requirements, JavaType.@Nullable FullyQualified constructed,
+    private static @Nullable Set<String> classpath(MethodCall delegate, Set<JavaType.FullyQualified> importedTypes,
                                                    JavaSourceFile sourceFile, Accumulator acc) {
-        Set<JavaType.FullyQualified> importedTypes = new HashSet<>();
-        for (JavaType.FullyQualified type : requirements.importedTypes) {
-            if (constructed == null || !TypeUtils.isOfType(outermost(type), constructed)) {
-                importedTypes.add(type);
-            }
-        }
         Set<String> imported = coordinates(importedTypes, sourceFile, acc);
         if (imported == null) {
             return null;
@@ -261,7 +256,7 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
     }
 
     private static void addWithSupertypes(JavaType.@Nullable FullyQualified type, List<JavaType.FullyQualified> types) {
-        if (type != null && !"java.lang.Object".equals(type.getFullyQualifiedName())) {
+        if (type != null && !TypeUtils.isObject(type)) {
             types.add(type);
             addWithSupertypes(type.getSupertype(), types);
             type.getInterfaces().forEach(implemented -> addWithSupertypes(implemented, types));
