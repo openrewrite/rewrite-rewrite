@@ -198,7 +198,6 @@ mod run "moderne://ALL/Moderne/Moderne + OpenRewrite" --recipe org.openrewrite.r
 With no results, there's nothing to roll out. Otherwise, read every patch, and leave out:
 - a repository where an earlier rollout's PR is still open: `gh search prs --owner openrewrite --owner moderneinc --state open "Inline calls to deprecated OpenRewrite methods in:title"`;
 - a patch that does more than replace calls to methods in `inline-rewrite-methods.yml` and fix their imports;
-- a replacement that changes behaviour rather than delegating, such as one that drops an argument;
 - a change to a test that calls the deprecated method on purpose, usually in the repository that declares it. Inlined, it no longer tests that method.
 
 Then open the PRs as above, asking the user first, on a branch named `inline-methods/<yyyy-mm-dd>` and titled `Inline calls to deprecated OpenRewrite methods`. List what you left out in the report, with the reason.
