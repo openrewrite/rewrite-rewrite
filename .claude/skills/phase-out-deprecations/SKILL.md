@@ -13,6 +13,8 @@ OpenRewrite deprecates API regularly, and the repositories in the Moderne + Open
 
 Each recipe also joins a best-practices composite, which catches new uses later. Run this periodically. Each run first follows up on earlier runs, then takes on the most-used deprecated API that no recipe here covers yet.
 
+Deprecated methods and constructors that only delegate to their replacement don't need a recipe of their own. `org.openrewrite.recipes.rewrite.InlineMethods` replaces calls to them, with one step per method in `src/main/resources/META-INF/rewrite/inline-rewrite-methods.yml`. `./gradlew updateInlineRewriteMethods` generates that file, in a PR of its own. It only updates the recipe: rolling the recipe out to the callers is part of this skill. Every run rolls it out (step 8), leaves such methods to it (step 4), and finds the ones that can be deleted (step 2).
+
 "Deprecated API" here means `@Deprecated` methods, constructors, fields and types declared in main code of an `openrewrite/*` repository. "Use" means any caller in the Moderne + OpenRewrite organization. Moderne's code search answers both. Use `mod search` with the organization `moderne://ALL/Moderne/Moderne + OpenRewrite`.
 
 ## 1. Branch from a fresh `main`
@@ -48,6 +50,19 @@ Then, for each recipe:
 
   `behind` means the LST predates the merge, so its results say nothing yet; check again in a later run. With `ahead` or `identical`, what remains is real: what the recipe leaves alone, or callers added since. List those per repository, with the reason, as manual follow-ups. So are uses in repositories that had no downstream PR.
 - **No uses left anywhere in the organization:** draft its deletion, from step 9.
+
+Then roll out `InlineMethods`, as the end of step 8 describes, whether or not this run writes a recipe: the file may have new entries since the last run, and callers of the older ones keep turning up. Also count the remaining calls to each method it covers:
+
+```bash
+sed -nE "s/^ *methodPattern: '(.*)'$/\1/p" src/main/resources/META-INF/rewrite/inline-rewrite-methods.yml |
+  sed -E 's/^([^ ]+) <constructor>\(/\1.<init>(/; s/^([^ ]+) ([^ (]+)\(/\1.\2(/' |
+  while IFS= read -r method; do
+    result=$(mod search "moderne://ALL/Moderne/Moderne + OpenRewrite" --output=repositories "call:$method" 2>/dev/null </dev/null) || { echo "failed $method"; continue; }
+    echo "$(grep -cE '^ *[0-9]+ +[0-9]+ +github\.com/' <<< "$result") $method"
+  done | sort -n
+```
+
+The number is how many repositories call that overload. At `0`, check that the method is still declared on its repository's `main`, since the file keeps entries for methods that are already gone. If it is, it's a candidate for step 9. Draft at most two of these deletions per run, for the API deprecated longest ago. Leave the entry in the file after a deletion, because callers outside the organization still need it when they upgrade.
 
 ## 3. Rank the deprecated API by use
 
@@ -90,6 +105,7 @@ Run each with `--output=repositories` to see where the uses are. Code search ref
 
 Work down the ranking, and skip an API when:
 - **A recipe here already covers it.** Search `src/main` and `src/main/resources/META-INF/rewrite/` for the method name. When a recipe already makes the same kind of replacement on a sibling API, extend it rather than adding a second recipe. For example, `UseDataTableRowsByClass` handles rows by name on both `RecipeRun` and `DataTableStore`. Read that recipe's PR description first, for the siblings it left out on purpose. #150 left out `J.VariableDeclarations.getAllAnnotations()`, because `AnnotationService` returns a different list for it.
+- **`InlineMethods` covers it, or will.** Search `inline-rewrite-methods.yml` for the method, and compare the parameter types, since another overload may be the one listed. A method that isn't listed yet still belongs there when `FindDeprecatedMethodDelegations` finds it: its body is a single call to another member of the same class, which callers in other packages could make themselves. Report it as waiting for the next `updateInlineRewriteMethods` run. When the body is more than that, or delegates to another class, write a recipe.
 - **An open PR here already handles it:** `gh pr list --search "<method name>"`.
 - **Its replacement has no call-for-call mapping,** so a person has to decide at each call site. That includes a replacement that returns something different, and callers that share one instance across calls, such as the build plugins passing one `JavaTypeCache` to several parser builders. Read the replacement's code, not only the `@deprecated` note. Report it, with the repositories that use it, instead of writing a recipe.
 
@@ -169,6 +185,23 @@ The patch is against the commit the LST was built from, so clone the whole histo
 
 The repository's CI runs its tests. Enable auto-merge with `gh pr merge <url> --auto`, plus the merge method the repository allows, `--squash` where it can. Where no check is required, that merges the PR at once, so wait for its checks to pass first. Where auto-merge isn't allowed, leave the PR open and list it in the report.
 
+### `InlineMethods`
+
+Roll this recipe out on every run, from a fresh `origin/main` so that it has the latest entries:
+
+```bash
+git switch --detach origin/main
+mod config recipes bundle push .   # prints the bundle id
+mod run "moderne://ALL/Moderne/Moderne + OpenRewrite" --recipe org.openrewrite.recipes.rewrite.InlineMethods --bundle <bundle id> --patches
+```
+
+With no results, there's nothing to roll out. Otherwise, read every patch, and leave out:
+- a repository where an earlier rollout's PR is still open: `gh search prs --owner openrewrite --owner moderneinc --state open "Inline calls to deprecated OpenRewrite methods in:title"`;
+- a patch that does more than replace calls to methods in `inline-rewrite-methods.yml` and fix their imports;
+- a change to a test that calls the deprecated method on purpose, usually in the repository that declares it. Inlined, it no longer tests that method.
+
+Then open the PRs as above, asking the user first, on a branch named `inline-methods/<yyyy-mm-dd>` and titled `Inline calls to deprecated OpenRewrite methods`. List what you left out in the report, with the reason.
+
 ## 9. Draft the deletion of API nothing uses any more
 
 An API with no uses left anywhere in the organization, its own repository included, can go. Before drafting its deletion, rule out:
@@ -184,8 +217,9 @@ Find the first release that deprecated it: `git blame -L <line>,<line> <file>` o
 
 ## 10. Report
 
-- Each recipe PR and downstream PR URL, and the patches that didn't apply.
+- Each recipe PR and downstream PR URL, those of `InlineMethods` included, and the patches that didn't apply.
 - The deprecated APIs you skipped, and why, so the next run doesn't redo the work.
 - The manual follow-ups from step 2, per repository.
+- The methods waiting for the next `updateInlineRewriteMethods` run, and the ones `InlineMethods` covers that nothing calls any more but that you left for a later run.
 - Each drafted deletion: its compare link, the release that deprecated it, and the drafted body.
 - The PR that improves this skill, when the run showed a step to be wrong, stale or missing. Edit this file directly, on its own branch off `origin/main`, and open a separate PR that says what happened in the run, so reviewers see the skill change apart from the recipes.
