@@ -19,10 +19,13 @@ import org.intellij.lang.annotations.Language;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.SourceSpecs;
 
+import java.nio.file.Path;
+import java.util.List;
 import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -839,6 +842,100 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
             );
         }
 
+        @Test
+        void dependencyTheModuleDoesNotDeclare() {
+            List<Path> rewriteCore = JavaParser.dependenciesFromClasspath("rewrite-core");
+            rewriteRun(
+              spec -> classpath("com.example:lib org.openrewrite:rewrite-core").accept(spec
+                .parser(JavaParser.fromJavaVersion().classpath(rewriteCore))
+                .beforeRecipe(addTypesToSourceSet("main", List.of(), rewriteCore))),
+              lib(
+                """
+                  package com.example;
+
+                  import org.openrewrite.Tree;
+
+                  public class Lib {
+                      public Lib(String name, Tree tree) {
+                      }
+
+                      @Deprecated
+                      public Lib(String name) {
+                          this(name, null);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void supertypesBetweenArgumentAndParameter() {
+            rewriteRunWithElementHierarchy(
+              "com.example:api com.example:base com.example:lib com.example:middle",
+              """
+                package com.example;
+
+                import com.example.api.Element;
+                import com.example.base.Base;
+
+                public class Lib {
+                    public Lib(String name, Base base) {
+                    }
+
+                    @Deprecated
+                    public Lib(String name) {
+                        this(name, new Element());
+                    }
+                }
+                """
+            );
+        }
+
+        @Test
+        void supertypesOfForwardedParametersPassedAsVarargs() {
+            rewriteRunWithElementHierarchy(
+              "com.example:api com.example:base com.example:lib com.example:middle",
+              """
+                package com.example;
+
+                import com.example.api.Element;
+
+                public class Lib {
+                    public void newMethod(String name, Element... elements) {
+                    }
+
+                    @Deprecated
+                    public void oldMethod(Element first, Element second) {
+                        newMethod("", first, second);
+                    }
+                }
+                """
+            );
+        }
+
+        @Test
+        void noSupertypesWhenArgumentIsParameterType() {
+            rewriteRunWithElementHierarchy(
+              "com.example:api com.example:lib",
+              """
+                package com.example;
+
+                import com.example.api.Element;
+
+                public class Lib {
+                    public Lib(String name, Element element) {
+                    }
+
+                    @Deprecated
+                    public Lib(String name) {
+                        this(name, new Element());
+                    }
+                }
+                """
+            );
+        }
+
         private static Consumer<RecipeSpec> classpath(String expected) {
             return spec -> spec.dataTable(DeprecatedMethodDelegations.Row.class, rows -> assertThat(rows)
               .singleElement()
@@ -847,7 +944,46 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
         }
 
         private static SourceSpecs api(SourceSpecs... sources) {
-            return mavenProject("api", pomXml(pom("api")), srcMainJava(sources));
+            return module("api", sources);
+        }
+
+        private static SourceSpecs module(String artifactId, SourceSpecs... sources) {
+            return mavenProject(artifactId, pomXml(pom(artifactId)), srcMainJava(sources));
+        }
+
+        private void rewriteRunWithElementHierarchy(String expectedClasspath, @Language("java") String libSource) {
+            rewriteRun(
+              classpath(expectedClasspath),
+              module("base", java(
+                """
+                  package com.example.base;
+
+                  public class Base {
+                  }
+                  """
+              )),
+              module("middle", java(
+                """
+                  package com.example.middle;
+
+                  import com.example.base.Base;
+
+                  public class Middle extends Base {
+                  }
+                  """
+              )),
+              api(java(
+                """
+                  package com.example.api;
+
+                  import com.example.middle.Middle;
+
+                  public class Element extends Middle {
+                  }
+                  """
+              )),
+              lib(libSource)
+            );
         }
 
         private static SourceSpecs lib(@Language("java") String source) {
