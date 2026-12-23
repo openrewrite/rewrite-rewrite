@@ -23,7 +23,6 @@ import org.openrewrite.java.InlineMethodCalls;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
-import org.openrewrite.test.TypeValidation;
 
 import java.util.stream.Stream;
 
@@ -34,11 +33,7 @@ class InlineMethodsTest implements RewriteTest {
 
     @Override
     public void defaults(RecipeSpec spec) {
-        spec
-          // Only entries whose replacement imports types carry `classpathFromResources`, so for the others
-          // `InlineMethodCalls` builds its template with a bare parser and can not attribute the replacement type.
-          .typeValidationOptions(TypeValidation.builder().constructorInvocations(false).build())
-          .recipeFromResources("org.openrewrite.recipes.rewrite.InlineMethods");
+        spec.recipeFromResources("org.openrewrite.recipes.rewrite.InlineMethods");
     }
 
     @DocumentExample

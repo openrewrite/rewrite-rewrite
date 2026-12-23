@@ -31,6 +31,7 @@ recipeList:
         - 'io.moderne.jsonrpc.JsonRpc'
         - 'io.moderne.jsonrpc.formatter.JsonMessageFormatter'
       classpathFromResources:
+        - 'jackson-databind-2'
         - 'jsonrpc-1'
 
   # moderneinc/rewrite-java-security
@@ -39,31 +40,43 @@ recipeList:
       replacement: 'this(cve, packageName, version, fixedVersion, fixWithVersionUpdateOnly, summary, severity, depth, CWEs, null)'
       imports:
         - 'org.openrewrite.csharp.dependencies.table.VulnerabilityReport'
+      classpathFromResources:
+        - 'rewrite-java-security-3'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.java.dependencies.DependencyVulnerabilityCheck <constructor>(java.lang.String, java.lang.Boolean, org.openrewrite.java.dependencies.DependencyVulnerabilityCheckBase$UpgradeDelta)'
       replacement: 'this(scope, overrideTransitive, maximumUpgradeDelta, null, null)'
       imports:
         - 'org.openrewrite.java.dependencies.DependencyVulnerabilityCheck'
+      classpathFromResources:
+        - 'rewrite-java-security-3'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.java.dependencies.DependencyVulnerabilityCheck <constructor>(java.lang.String, java.lang.Boolean, org.openrewrite.java.dependencies.DependencyVulnerabilityCheckBase$UpgradeDelta, java.lang.String)'
       replacement: 'this(scope, overrideTransitive, maximumUpgradeDelta, minimumSeverity, null)'
       imports:
         - 'org.openrewrite.java.dependencies.DependencyVulnerabilityCheck'
+      classpathFromResources:
+        - 'rewrite-java-security-3'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.java.dependencies.table.VulnerabilityReport$Row <constructor>(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, boolean, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String, java.lang.Double)'
       replacement: 'this(projectName, cve, groupId, artifactId, version, fixedVersion, lastAffectedVersion, versionWithinDelta, summary, severity, depth, CWEs, epss, null, null, null, null, null, null, "", null)'
       imports:
         - 'org.openrewrite.java.dependencies.table.VulnerabilityReport'
+      classpathFromResources:
+        - 'rewrite-java-security-3'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.java.dependencies.table.VulnerabilityReport$Row <constructor>(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, boolean, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String, java.lang.Double, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String)'
       replacement: 'this(projectName, cve, groupId, artifactId, version, fixedVersion, lastAffectedVersion, versionWithinDelta, summary, severity, depth, CWEs, epss, editedGroupId, editedArtifactId, editedFromVersion, editedToVersion, resolvedVersionAfterFix, strategy, status, null)'
       imports:
         - 'org.openrewrite.java.dependencies.table.VulnerabilityReport'
+      classpathFromResources:
+        - 'rewrite-java-security-3'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.python.dependencies.table.VulnerabilityReport$Row <constructor>(java.lang.String, java.lang.String, java.lang.String, java.lang.String, boolean, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String)'
       replacement: 'this(cve, packageName, version, fixedVersion, fixWithVersionUpdateOnly, summary, severity, depth, CWEs, null)'
       imports:
         - 'org.openrewrite.python.dependencies.table.VulnerabilityReport'
+      classpathFromResources:
+        - 'rewrite-java-security-3'
 
   # moderneinc/rewrite-program-analysis
   - org.openrewrite.java.InlineMethodCalls:
@@ -84,9 +97,13 @@ recipeList:
       imports:
         - 'java.io.ByteArrayInputStream'
         - 'org.openrewrite.CsvDataTableStore'
+      classpathFromResources:
+        - 'rewrite-core-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.RecipeRun getDataTableRows(java.lang.String)'
       replacement: 'getDataTableRows(name, null)'
+      classpathFromResources:
+        - 'rewrite-core-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.config.RecipeDescriptor <constructor>(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.util.Set, java.time.Duration, java.util.List, java.util.List, java.util.List, java.util.List, java.util.List, java.util.List, java.net.URI)'
       replacement: 'this(name, displayName, instanceName, description, tags, estimatedEffortPerOccurrence, options, emptyList(), recipeList, dataTables, maintainers, contributors, examples, source)'
@@ -94,9 +111,13 @@ recipeList:
         - 'org.openrewrite.config.RecipeDescriptor'
       staticImports:
         - 'java.util.Collections.emptyList'
+      classpathFromResources:
+        - 'rewrite-core-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.config.YamlResourceLoader listRecipeDescriptors(java.util.Collection, java.util.Map)'
       replacement: 'listRecipeDescriptors(externalRecipes)'
+      classpathFromResources:
+        - 'rewrite-core-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.config.YamlResourceLoader listRecipeDescriptors(java.util.Collection, java.util.Map, java.util.Map)'
       replacement: 'listRecipeDescriptors(externalRecipes)'
@@ -115,6 +136,7 @@ recipeList:
         - 'org.openrewrite.java.format.SpacesVisitor'
         - 'org.openrewrite.java.style.IntelliJ'
       classpathFromResources:
+        - 'rewrite-core-8'
         - 'rewrite-java-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.java.format.SpacesVisitor <constructor>(org.openrewrite.java.style.SpacesStyle, org.openrewrite.java.style.EmptyForInitializerPadStyle, org.openrewrite.java.style.EmptyForIteratorPadStyle, org.openrewrite.Tree)'
@@ -123,6 +145,7 @@ recipeList:
         - 'org.openrewrite.java.format.SpacesVisitor'
         - 'org.openrewrite.java.style.IntelliJ'
       classpathFromResources:
+        - 'rewrite-core-8'
         - 'rewrite-java-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.java.format.TabsAndIndentsVisitor <constructor>(org.openrewrite.java.style.TabsAndIndentsStyle, org.openrewrite.java.style.SpacesStyle, org.openrewrite.java.style.WrappingAndBracesStyle)'
@@ -136,6 +159,9 @@ recipeList:
         - 'org.openrewrite.java.tree.J'
       staticImports:
         - 'java.util.Collections.emptyList'
+      classpathFromResources:
+        - 'rewrite-core-8'
+        - 'rewrite-java-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.marker.GitProvenance fromProjectDirectory(java.nio.file.Path)'
       replacement: 'fromProjectDirectory(projectDir, null)'
@@ -170,6 +196,7 @@ recipeList:
         - 'org.openrewrite.maven.utilities.MavenArtifactDownloader'
       classpathFromResources:
         - 'rewrite-core-8'
+        - 'rewrite-maven-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.maven.utilities.MavenArtifactDownloader <constructor>(org.openrewrite.maven.cache.MavenArtifactCache, org.openrewrite.maven.MavenSettings, org.openrewrite.ipc.http.HttpSender, java.util.function.Consumer)'
       replacement: 'this(mavenArtifactCache, settings, httpSender, onError, new InMemoryExecutionContext())'
@@ -178,22 +205,29 @@ recipeList:
         - 'org.openrewrite.maven.utilities.MavenArtifactDownloader'
       classpathFromResources:
         - 'rewrite-core-8'
+        - 'rewrite-maven-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.maven.utilities.MavenWrapper <constructor>(java.lang.String, java.lang.String, org.openrewrite.Checksum, java.lang.String, org.openrewrite.maven.utilities.MavenWrapper$DistributionType, java.lang.String, java.lang.String, org.openrewrite.Checksum)'
       replacement: 'this(wrapperVersion, wrapperUri, wrapperChecksum, wrapperDistributionUri, wrapperDistributionType, distributionVersion, distributionUri, distributionChecksum, null)'
       imports:
         - 'org.openrewrite.maven.utilities.MavenWrapper'
+      classpathFromResources:
+        - 'rewrite-core-8'
+        - 'rewrite-maven-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.python.PyProjectTomlParser <constructor>(java.util.Map, java.nio.file.Path)'
       replacement: 'this(installedEnv)'
       imports:
         - 'org.openrewrite.python.PyProjectTomlParser'
+      classpathFromResources:
+        - 'rewrite-python-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.python.rpc.PythonRewriteRpc parseProject(java.nio.file.Path, java.util.List, java.nio.file.Path, org.openrewrite.ExecutionContext)'
       replacement: 'parseProject(projectPath, ParseProjectOptions.builder().exclusions(exclusions).relativeTo(relativeTo).build(), ctx)'
       imports:
         - 'org.openrewrite.python.rpc.ParseProjectOptions'
       classpathFromResources:
+        - 'rewrite-core-8'
         - 'rewrite-python-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.python.rpc.PythonRewriteRpc parseProject(java.nio.file.Path, java.util.List, org.openrewrite.ExecutionContext)'
@@ -201,15 +235,20 @@ recipeList:
       imports:
         - 'org.openrewrite.python.rpc.ParseProjectOptions'
       classpathFromResources:
+        - 'rewrite-core-8'
         - 'rewrite-python-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.semver.VersionComparator compare(java.lang.String, java.lang.String)'
       replacement: 'compare(null, v1, v2)'
+      classpathFromResources:
+        - 'rewrite-core-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.toml.ChangeTableRowValue <constructor>(java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, java.lang.String, java.lang.String)'
       replacement: 'this(tableName, identifyingKey, identifyingValue, useRegex, propertyKey, newValue, null)'
       imports:
         - 'org.openrewrite.toml.ChangeTableRowValue'
+      classpathFromResources:
+        - 'rewrite-toml-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.yaml.CoalesceProperties <constructor>()'
       replacement: 'this(null, null)'
@@ -230,6 +269,8 @@ recipeList:
       replacement: 'this(indentSize, null)'
       imports:
         - 'org.openrewrite.yaml.style.IndentsStyle'
+      classpathFromResources:
+        - 'rewrite-yaml-8'
 
   # openrewrite/rewrite-gradle-plugin
   - org.openrewrite.java.InlineMethodCalls:
@@ -242,6 +283,8 @@ recipeList:
       replacement: 'this(groupIdPattern, artifactIdPattern, scope, version, null, invertMarking)'
       imports:
         - 'org.openrewrite.java.dependencies.search.ModuleHasDependency'
+      classpathFromResources:
+        - 'rewrite-java-dependencies-1'
 
   # openrewrite/rewrite-static-analysis
   - org.openrewrite.java.InlineMethodCalls:
@@ -249,3 +292,5 @@ recipeList:
       replacement: 'this(ignoreVariablesNamed, null, withSideEffects)'
       imports:
         - 'org.openrewrite.staticanalysis.RemoveUnusedLocalVariables'
+      classpathFromResources:
+        - 'rewrite-static-analysis-2'
