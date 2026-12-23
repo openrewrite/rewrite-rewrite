@@ -936,6 +936,110 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
             );
         }
 
+        @Test
+        void supertypesOfArrayElements() {
+            rewriteRunWithElementHierarchy(
+              "com.example:api com.example:base com.example:lib com.example:middle",
+              """
+                package com.example;
+
+                import com.example.api.Element;
+                import com.example.base.Base;
+
+                public class Lib {
+                    public void newMethod(String name, Base[] bases) {
+                    }
+
+                    @Deprecated
+                    public void oldMethod(Element[] elements) {
+                        newMethod("", elements);
+                    }
+                }
+                """
+            );
+        }
+
+        @Test
+        void supertypesOfTypeVariableBounds() {
+            rewriteRunWithElementHierarchy(
+              "com.example:api com.example:base com.example:lib com.example:middle",
+              """
+                package com.example;
+
+                import com.example.api.Element;
+                import com.example.base.Base;
+
+                public class Lib {
+                    public void newMethod(String name, Base base) {
+                    }
+
+                    @Deprecated
+                    public <T extends Element> void oldMethod(T element) {
+                        newMethod("", element);
+                    }
+                }
+                """
+            );
+        }
+
+        @Test
+        void supertypesOfTypeArguments() {
+            rewriteRunWithElementHierarchy(
+              "com.example:api com.example:base com.example:lib com.example:middle",
+              """
+                package com.example;
+
+                import com.example.api.Element;
+                import com.example.base.Base;
+                import java.util.List;
+
+                public class Lib {
+                    public void newMethod(String name, List<? extends Base> bases) {
+                    }
+
+                    @Deprecated
+                    public void oldMethod(List<Element> elements) {
+                        newMethod("", elements);
+                    }
+                }
+                """
+            );
+        }
+
+        @Test
+        void argumentSupertypeInJdkOutsideJavaPackage() {
+            rewriteRun(
+              classpath("com.example:api com.example:lib"),
+              api(java(
+                """
+                  package com.example.api;
+
+                  import org.xml.sax.helpers.DefaultHandler;
+
+                  public class Handler extends DefaultHandler {
+                  }
+                  """
+              )),
+              lib(
+                """
+                  package com.example;
+
+                  import com.example.api.Handler;
+
+                  public class Lib {
+                      public void newMethod(String name, Object handler) {
+                      }
+
+                      @Deprecated
+                      public void oldMethod(Handler handler) {
+                          newMethod("", handler);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
         private static Consumer<RecipeSpec> classpath(String expected) {
             return spec -> spec.dataTable(DeprecatedMethodDelegations.Row.class, rows -> assertThat(rows)
               .singleElement()

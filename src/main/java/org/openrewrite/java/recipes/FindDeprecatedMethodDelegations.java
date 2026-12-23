@@ -195,12 +195,23 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
             String coordinates = declaringSourcePath != null ?
                     moduleCoordinates(declaringSourcePath, acc) :
                     dependencyCoordinates(type, sourceFile);
-            if (coordinates == null) {
+            if (coordinates != null) {
+                all.add(coordinates);
+            } else if (!isInJdk(type)) {
                 return null;
             }
-            all.add(coordinates);
         }
         return all;
+    }
+
+    // Source sets list only the `java.*` types of the JDK, and not others such as `org.xml.sax.helpers.DefaultHandler`
+    private static boolean isInJdk(JavaType.FullyQualified type) {
+        try {
+            Class.forName(outermost(type).getFullyQualifiedName(), false, ClassLoader.getSystemClassLoader().getParent());
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
     }
 
     // Overload resolution looks at every overload with as many parameters, and for methods at those of supertypes too.
@@ -260,12 +271,15 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
     private static void addArgumentTypes(List<Expression> arguments, JavaType.Method overload, Set<JavaType> types) {
         List<JavaType> parameterTypes = overload.getParameterTypes();
         for (int i = 0; i < arguments.size(); i++) {
-            JavaType.FullyQualified argumentType = TypeUtils.asFullyQualified(arguments.get(i).getType());
+            JavaType argumentType = arguments.get(i).getType();
             // The array of a varargs parameter is another type than its elements, and compilers try that array first
             if (argumentType != null && !TypeUtils.isOfType(argumentType, parameterTypes.get(Math.min(i, parameterTypes.size() - 1)))) {
-                List<JavaType.FullyQualified> argumentTypes = new ArrayList<>();
-                addWithSupertypes(argumentType, argumentTypes);
-                argumentTypes.forEach(type -> addType(type, types));
+                // Including element types, bounds and type arguments, as `Element[]` is only a `Base[]` when `Element` is a `Base`
+                Set<JavaType> argumentTypes = Collections.newSetFromMap(new IdentityHashMap<>());
+                addType(argumentType, argumentTypes);
+                List<JavaType.FullyQualified> withSupertypes = new ArrayList<>();
+                argumentTypes.forEach(type -> addWithSupertypes(TypeUtils.asFullyQualified(type), withSupertypes));
+                withSupertypes.forEach(type -> addType(type, types));
             }
         }
     }
