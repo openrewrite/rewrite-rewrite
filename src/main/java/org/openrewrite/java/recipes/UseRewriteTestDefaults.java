@@ -30,6 +30,7 @@ import org.openrewrite.java.tree.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static java.util.Objects.requireNonNull;
 
@@ -71,7 +72,7 @@ public class UseRewriteTestDefaults extends Recipe {
                 }
 
                 List<RecipeSpecInfo> specInfos = collectRecipeSpecs(cd);
-                if (!allSpecsAreIdentical(specInfos)) {
+                if (!allSpecsAreIdentical(specInfos) || !nestedSpecsReplace(specInfos.get(0), cd)) {
                     return cd;
                 }
                 cd = newlineBeforeFirstStatement(cd);
@@ -112,6 +113,48 @@ public class UseRewriteTestDefaults extends Recipe {
                         return super.visitMethodInvocation(method, specs);
                     }
                 }.reduce(cd.getBody(), new ArrayList<>());
+            }
+
+            // Nested tests also run with the `defaults` of their enclosing class
+            private boolean nestedSpecsReplace(RecipeSpecInfo outer, J.ClassDeclaration cd) {
+                boolean onlySetsRecipe = outer.lambda != null && onlySetsRecipe(outer.lambda.getBody());
+                for (Statement statement : cd.getBody().getStatements()) {
+                    if (!(statement instanceof J.ClassDeclaration) ||
+                        TypeUtils.isAssignableTo("org.openrewrite.test.RewriteTest", ((J.ClassDeclaration) statement).getType())) {
+                        continue;
+                    }
+                    J.ClassDeclaration nested = (J.ClassDeclaration) statement;
+                    for (RecipeSpecInfo spec : collectRecipeSpecs(nested)) {
+                        if (!areSpecsIdentical(outer, spec) && !(onlySetsRecipe && spec.lambda != null && setsRecipe(spec.lambda))) {
+                            return false;
+                        }
+                    }
+                    if (!nestedSpecsReplace(outer, nested)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            private boolean onlySetsRecipe(J lambdaBody) {
+                if (lambdaBody instanceof J.Block) {
+                    List<Statement> statements = ((J.Block) lambdaBody).getStatements();
+                    return statements.size() == 1 && onlySetsRecipe(statements.get(0));
+                }
+                return lambdaBody instanceof J.MethodInvocation && isRecipeSetter((J.MethodInvocation) lambdaBody) &&
+                       ((J.MethodInvocation) lambdaBody).getSelect() instanceof J.Identifier;
+            }
+
+            private boolean setsRecipe(J.Lambda spec) {
+                return new JavaIsoVisitor<AtomicBoolean>() {
+                    @Override
+                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean found) {
+                        if (isRecipeSetter(method)) {
+                            found.set(true);
+                        }
+                        return super.visitMethodInvocation(method, found);
+                    }
+                }.reduce(spec, new AtomicBoolean()).get();
             }
 
             private boolean allSpecsAreIdentical(List<RecipeSpecInfo> specs) {
