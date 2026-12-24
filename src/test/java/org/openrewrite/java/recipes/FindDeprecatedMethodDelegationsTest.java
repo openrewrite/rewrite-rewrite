@@ -27,7 +27,6 @@ import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.SourceSpecs;
 import org.openrewrite.test.TypeValidation;
 
-import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -887,7 +886,7 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
 
         @Test
         void dependencyTheModuleDoesNotDeclare() {
-            List<Path> rewriteCore = JavaParser.dependenciesFromClasspath("rewrite-core");
+            var rewriteCore = JavaParser.dependenciesFromClasspath("rewrite-core");
             rewriteRun(
               spec -> classpath("com.example:lib org.openrewrite:rewrite-core").accept(spec
                 .parser(JavaParser.fromJavaVersion().classpath(rewriteCore))
