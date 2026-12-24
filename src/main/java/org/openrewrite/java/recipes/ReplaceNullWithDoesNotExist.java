@@ -23,8 +23,7 @@ import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
-import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.TypeUtils;
+import org.openrewrite.java.tree.*;
 
 public class ReplaceNullWithDoesNotExist extends Recipe {
 
@@ -76,14 +75,21 @@ public class ReplaceNullWithDoesNotExist extends Recipe {
                     }
 
                     private boolean isRewriteTest(Object tree) {
-                        return tree instanceof J.ClassDeclaration &&
-                               TypeUtils.isAssignableTo("org.openrewrite.test.RewriteTest", ((J.ClassDeclaration) tree).getType());
+                        return (tree instanceof J.ClassDeclaration || tree instanceof J.NewClass && ((J.NewClass) tree).getBody() != null) &&
+                               TypeUtils.isAssignableTo("org.openrewrite.test.RewriteTest", ((TypedTree) tree).getType());
                     }
 
+                    // Type flags also cover nested enums, records and interfaces, and interface constants, which are implicitly static
                     private boolean isStatic(Object tree) {
-                        return tree instanceof J.ClassDeclaration && ((J.ClassDeclaration) tree).hasModifier(J.Modifier.Type.Static) ||
-                               tree instanceof J.MethodDeclaration && ((J.MethodDeclaration) tree).hasModifier(J.Modifier.Type.Static) ||
-                               tree instanceof J.VariableDeclarations && ((J.VariableDeclarations) tree).hasModifier(J.Modifier.Type.Static) ||
+                        if (tree instanceof J.ClassDeclaration) {
+                            JavaType.FullyQualified type = ((J.ClassDeclaration) tree).getType();
+                            return type != null && type.hasFlags(Flag.Static);
+                        }
+                        if (tree instanceof J.VariableDeclarations.NamedVariable) {
+                            JavaType.Variable type = ((J.VariableDeclarations.NamedVariable) tree).getVariableType();
+                            return type != null && type.hasFlags(Flag.Static);
+                        }
+                        return tree instanceof J.MethodDeclaration && ((J.MethodDeclaration) tree).hasModifier(J.Modifier.Type.Static) ||
                                tree instanceof J.Block && ((J.Block) tree).isStatic();
                     }
                 }
