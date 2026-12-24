@@ -26,8 +26,6 @@ import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.TypeUtils;
 
-import java.util.Iterator;
-
 public class ReplaceNullWithDoesNotExist extends Recipe {
 
     @Getter
@@ -72,23 +70,21 @@ public class ReplaceNullWithDoesNotExist extends Recipe {
 
                     // `doesNotExist()` is an instance method of `RewriteTest`
                     private boolean canCallDoesNotExist() {
-                        for (Iterator<Object> path = getCursor().getPath(J.class::isInstance); path.hasNext(); ) {
-                            Object enclosing = path.next();
-                            if (enclosing instanceof J.ClassDeclaration) {
-                                J.ClassDeclaration classDeclaration = (J.ClassDeclaration) enclosing;
-                                if (TypeUtils.isAssignableTo("org.openrewrite.test.RewriteTest", classDeclaration.getType())) {
-                                    return true;
-                                }
-                                if (classDeclaration.hasModifier(J.Modifier.Type.Static)) {
-                                    return false;
-                                }
-                            } else if (enclosing instanceof J.MethodDeclaration && ((J.MethodDeclaration) enclosing).hasModifier(J.Modifier.Type.Static) ||
-                                       enclosing instanceof J.VariableDeclarations && ((J.VariableDeclarations) enclosing).hasModifier(J.Modifier.Type.Static) ||
-                                       enclosing instanceof J.Block && ((J.Block) enclosing).isStatic()) {
-                                return false;
-                            }
-                        }
-                        return false;
+                        return isRewriteTest(getCursor()
+                                .dropParentUntil(p -> isRewriteTest(p) || isStatic(p) || p == Cursor.ROOT_VALUE)
+                                .getValue());
+                    }
+
+                    private boolean isRewriteTest(Object tree) {
+                        return tree instanceof J.ClassDeclaration &&
+                               TypeUtils.isAssignableTo("org.openrewrite.test.RewriteTest", ((J.ClassDeclaration) tree).getType());
+                    }
+
+                    private boolean isStatic(Object tree) {
+                        return tree instanceof J.ClassDeclaration && ((J.ClassDeclaration) tree).hasModifier(J.Modifier.Type.Static) ||
+                               tree instanceof J.MethodDeclaration && ((J.MethodDeclaration) tree).hasModifier(J.Modifier.Type.Static) ||
+                               tree instanceof J.VariableDeclarations && ((J.VariableDeclarations) tree).hasModifier(J.Modifier.Type.Static) ||
+                               tree instanceof J.Block && ((J.Block) tree).isStatic();
                     }
                 }
         );
