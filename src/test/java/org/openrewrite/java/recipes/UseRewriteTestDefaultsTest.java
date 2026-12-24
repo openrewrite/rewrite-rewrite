@@ -863,6 +863,108 @@ class UseRewriteTestDefaultsTest implements RewriteTest {
         }
 
         @Test
+        void keepRecipeThatAnonymousClassRunsWithout() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.junit.jupiter.api.Nested;
+                  import org.junit.jupiter.api.Test;
+                  import org.openrewrite.java.recipes.MissingOptionExample;
+                  import org.openrewrite.test.RewriteTest;
+
+                  import static org.openrewrite.java.Assertions.java;
+
+                  class MyTest implements RewriteTest {
+                      @Test
+                      void test1() {
+                          rewriteRun(
+                              spec -> spec.recipe(new MissingOptionExample()),
+                              java("class A {}", "class A { }")
+                          );
+                      }
+
+                      @Test
+                      void test2() {
+                          rewriteRun(
+                              spec -> spec.recipe(new MissingOptionExample()),
+                              java("class B {}", "class B { }")
+                          );
+                      }
+
+                      @Nested
+                      class NoChange {
+                          @Test
+                          void test3() {
+                              Runnable runnable = new Runnable() {
+                                  @Override
+                                  public void run() {
+                                      rewriteRun(
+                                          java("class C {}")
+                                      );
+                                  }
+                              };
+                              runnable.run();
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void keepRecipeWhenNestedTestsSetTheirsConditionally() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.junit.jupiter.api.Nested;
+                  import org.junit.jupiter.api.Test;
+                  import org.openrewrite.java.recipes.MissingOptionExample;
+                  import org.openrewrite.java.recipes.UseTreeRandomId;
+                  import org.openrewrite.test.RewriteTest;
+
+                  import static org.openrewrite.java.Assertions.java;
+
+                  class MyTest implements RewriteTest {
+                      @Test
+                      void test1() {
+                          rewriteRun(
+                              spec -> spec.recipe(new MissingOptionExample()),
+                              java("class A {}", "class A { }")
+                          );
+                      }
+
+                      @Test
+                      void test2() {
+                          rewriteRun(
+                              spec -> spec.recipe(new MissingOptionExample()),
+                              java("class B {}", "class B { }")
+                          );
+                      }
+
+                      @Nested
+                      class NoChange {
+                          @Test
+                          void test3() {
+                              rewriteRun(
+                                  spec -> {
+                                      if (Runtime.version().feature() > 21) {
+                                          spec.recipe(new UseTreeRandomId());
+                                      }
+                                  },
+                                  java("class C {}")
+                              );
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void keepAssertionsThatNestedTestsDoNotMake() {
             rewriteRun(
               //language=java
