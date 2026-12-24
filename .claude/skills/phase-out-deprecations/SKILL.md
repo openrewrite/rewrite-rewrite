@@ -198,7 +198,9 @@ mod run "moderne://ALL/Moderne/Moderne + OpenRewrite" --recipe org.openrewrite.r
 With no results, there's nothing to roll out. Otherwise, read every patch, and leave out:
 - a repository where an earlier rollout's PR is still open: `gh search prs --owner openrewrite --owner moderneinc --state open "Inline calls to deprecated OpenRewrite methods in:title"`;
 - a patch that does more than replace calls to methods in `inline-rewrite-methods.yml` and fix their imports;
-- a change to a test that calls the deprecated method on purpose, usually in the repository that declares it. Inlined, it no longer tests that method.
+- a change to a test that calls the deprecated method on purpose, usually in the repository that declares it. Inlined, it no longer tests that method;
+- a change that no longer compiles, such as `run.<Row>getDataTableRows(name)`, which loses its type argument when inlined;
+- a change that only moves to another deprecated method, when a recipe here moves the call to the real replacement. `UseDataTableRowsByClass` does that for `RecipeRun.getDataTableRows(String)`.
 
 Then open the PRs as above, asking the user first, on a branch named `inline-methods/<yyyy-mm-dd>` and titled `Inline calls to deprecated OpenRewrite methods`. List what you left out in the report, with the reason.
 
@@ -210,6 +212,7 @@ An API with no uses left anywhere in the organization, its own repository includ
 - **Overridden or implementing code.**
 - **API still called by other deprecated code,** such as `J.print()` for `J.printTrimmed()`. Delete those together.
 - **Calls that code search can't attribute:** Kotlin, Groovy and YAML, and source fixtures compiled at test time, such as the `.java.txt` probes in moderneinc/recipes-csharp, which call `RecipeRun.getDataTableRows(..)`. Search the method name as plain text too, outside Java, with a query like `/getDataTableRows\(/ -lang:java`, and read each match's arguments.
+- **Test sources in this repository:** code search doesn't see calls inside text blocks. `InlineMethodsTest` calls the two-argument `RemoveUnusedLocalVariables` constructor that way, so a release without it breaks that test. Name such a test in the drafted body as a follow-up.
 
 An earlier deletion draft may still be open, such as openrewrite/rewrite#10288: `gh pr list -R <owner>/<repo> --search "deprecated in:title"`. When the API's other callers are deprecated code that draft removes, branch from the draft's head and say in the body that it builds on it.
 
