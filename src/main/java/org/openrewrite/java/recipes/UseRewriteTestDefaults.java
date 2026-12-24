@@ -31,6 +31,7 @@ import org.openrewrite.java.tree.*;
 import java.util.ArrayList;
 import java.util.List;
 
+import static java.util.Collections.singletonList;
 import static java.util.Objects.requireNonNull;
 
 public class UseRewriteTestDefaults extends Recipe {
@@ -66,29 +67,39 @@ public class UseRewriteTestDefaults extends Recipe {
                         .findFirst()
                         .orElse(null);
                 if (defaults != null) {
-                    J.MethodInvocation defaultRecipe = recipeSetByDefaults(defaults);
+                    J.MethodInvocation defaultRecipe = defaults.getBody() == null ? null : recipeSetUnconditionally(defaults.getBody());
                     return defaultRecipe == null ? cd : removeRepeatedRecipe(cd, defaultRecipe, ctx);
                 }
 
-                List<RecipeSpecInfo> specInfos = collectRecipeSpecs(cd);
+                List<RecipeSpecInfo> specInfos = collectRecipeSpecs(cd, false);
                 if (!allSpecsAreIdentical(specInfos)) {
                     return cd;
+                }
+                // Tests in nested classes also run with the `defaults` of their enclosing class
+                for (RecipeSpecInfo spec : collectRecipeSpecs(cd, true)) {
+                    if (!canInheritDefaults(spec, specInfos.get(0))) {
+                        return cd;
+                    }
                 }
                 cd = newlineBeforeFirstStatement(cd);
                 cd = addDefaultsMethod(cd, specInfos.get(0));
                 return removeSpecsFromRewriteRuns(cd, ctx);
             }
 
-            private List<RecipeSpecInfo> collectRecipeSpecs(J.ClassDeclaration cd) {
+            private List<RecipeSpecInfo> collectRecipeSpecs(J.ClassDeclaration cd, boolean includeNested) {
                 return new JavaIsoVisitor<List<RecipeSpecInfo>>() {
                     @Override
                     public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, List<RecipeSpecInfo> recipeSpecInfos) {
-                        return classDecl; // Ignore nested classes
+                        return inheritsDefaults(classDecl.getType()) ? super.visitClassDeclaration(classDecl, recipeSpecInfos) : classDecl;
                     }
 
                     @Override
                     public J.NewClass visitNewClass(J.NewClass newClass, List<RecipeSpecInfo> recipeSpecInfos) {
-                        return newClass; // Ignore nested classes
+                        return inheritsDefaults(newClass.getType()) ? super.visitNewClass(newClass, recipeSpecInfos) : newClass;
+                    }
+
+                    private boolean inheritsDefaults(@Nullable JavaType nestedClass) {
+                        return includeNested && !TypeUtils.isAssignableTo("org.openrewrite.test.RewriteTest", nestedClass);
                     }
 
                     @Override
@@ -112,6 +123,21 @@ public class UseRewriteTestDefaults extends Recipe {
                         return super.visitMethodInvocation(method, specs);
                     }
                 }.reduce(cd.getBody(), new ArrayList<>());
+            }
+
+            private boolean canInheritDefaults(RecipeSpecInfo spec, RecipeSpecInfo defaults) {
+                return areSpecsIdentical(defaults, spec) ||
+                       defaults.lambda != null && onlySetsRecipe(defaults.lambda.getBody()) &&
+                       spec.lambda != null && recipeSetUnconditionally(spec.lambda.getBody()) != null;
+            }
+
+            private boolean onlySetsRecipe(J lambdaBody) {
+                if (lambdaBody instanceof J.Block) {
+                    List<Statement> statements = ((J.Block) lambdaBody).getStatements();
+                    return statements.size() == 1 && onlySetsRecipe(statements.get(0));
+                }
+                return lambdaBody instanceof J.MethodInvocation && isRecipeSetter((J.MethodInvocation) lambdaBody) &&
+                       ((J.MethodInvocation) lambdaBody).getSelect() instanceof J.Identifier;
             }
 
             private boolean allSpecsAreIdentical(List<RecipeSpecInfo> specs) {
@@ -234,10 +260,7 @@ public class UseRewriteTestDefaults extends Recipe {
                 return true;
             }
 
-            private J.@Nullable MethodInvocation recipeSetByDefaults(J.MethodDeclaration defaults) {
-                if (defaults.getBody() == null) {
-                    return null;
-                }
+            private J.@Nullable MethodInvocation recipeSetUnconditionally(J body) {
                 List<J.MethodInvocation> recipeSetters = new JavaIsoVisitor<List<J.MethodInvocation>>() {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, List<J.MethodInvocation> setters) {
@@ -246,13 +269,13 @@ public class UseRewriteTestDefaults extends Recipe {
                         }
                         return super.visitMethodInvocation(method, setters);
                     }
-                }.reduce(defaults.getBody(), new ArrayList<>());
+                }.reduce(body, new ArrayList<>());
                 if (recipeSetters.size() != 1) {
                     return null;
                 }
                 J.MethodInvocation recipeSetter = recipeSetters.get(0);
                 // a recipe set conditionally may not be the one a test runs with
-                for (Statement statement : defaults.getBody().getStatements()) {
+                for (J statement : body instanceof J.Block ? ((J.Block) body).getStatements() : singletonList(body)) {
                     for (Expression e = statement instanceof J.MethodInvocation ? (J.MethodInvocation) statement : null;
                          e instanceof J.MethodInvocation; e = ((J.MethodInvocation) e).getSelect()) {
                         if (e == recipeSetter) {
