@@ -18,8 +18,6 @@ package org.openrewrite.java.recipes;
 import org.intellij.lang.annotations.Language;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
@@ -1371,12 +1369,8 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
             );
         }
 
-        @ParameterizedTest
-        @CsvSource(delimiter = '|', textBlock = """
-          void oldMethod()         | <T> void oldMethod(T t)
-          void oldMethod(String s) | <T> void oldMethod(T t, String s)
-          """)
-        void patternWithoutTypeVariableMatchingAnotherOverload(String supported, String deprecated) {
+        @Test
+        void patternOfTypeVariableMatchingAnotherOverload() {
             rewriteRun(
               java(
                 """
@@ -1386,15 +1380,15 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
                       public void newMethod(Object o, int n) {
                       }
 
-                      public %s {
+                      public void oldMethod(String s) {
                       }
 
                       @Deprecated
-                      public %s {
+                      public <T> void oldMethod(T t) {
                           newMethod(t, 0);
                       }
                   }
-                  """.formatted(supported, deprecated)
+                  """
               )
             );
         }

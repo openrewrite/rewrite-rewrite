@@ -157,12 +157,10 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
                 ann -> DEPRECATED_MATCHER.matches(ann) || TO_BE_REMOVED_MATCHER.matches(ann));
     }
 
-    // Patterns have a wildcard for an unknown type, so `foo(*)` also matches calls to `foo(String)`. They can leave out
-    // type variables, and `foo()` for a `foo(T)` then only matches calls to another overload.
+    // Patterns have a wildcard for a type variable or unknown type, so `foo(*)` also matches calls to `foo(String)`
     private static boolean matchesAnotherOverload(String methodPattern, JavaType.Method methodType) {
         MethodMatcher matcher = new MethodMatcher(methodPattern);
-        long matches = methodType.getDeclaringType().getMethods().stream().filter(matcher::matches).count();
-        return matches > (matcher.matches(methodType) ? 1 : 0);
+        return methodType.getDeclaringType().getMethods().stream().filter(matcher::matches).count() > 1;
     }
 
     private static @Nullable String buildCoordinates(SourceFile sourceFile, ExecutionContext ctx) {
