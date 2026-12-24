@@ -173,6 +173,152 @@ class ReplaceNullWithDoesNotExistTest implements RewriteTest {
     }
 
     @Test
+    void doNotCallInstanceMethodFromStaticContext() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.openrewrite.test.RewriteTest;
+              import org.openrewrite.test.SourceSpecs;
+
+              import static org.openrewrite.java.Assertions.java;
+
+              class Test implements RewriteTest {
+                  static final SourceSpecs FIELD = java(null, "class A {}");
+
+                  static SourceSpecs method() {
+                      return java(null, "class B {}");
+                  }
+
+                  static class Specs {
+                      SourceSpecs nested() {
+                          return java(null, "class C {}");
+                      }
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              import org.openrewrite.test.SourceSpecs;
+
+              import static org.openrewrite.java.Assertions.java;
+
+              class Helper {
+                  SourceSpecs method() {
+                      return java(null, "class D {}");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotCallInstanceMethodFromImplicitlyStaticContext() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.openrewrite.test.RewriteTest;
+              import org.openrewrite.test.SourceSpecs;
+
+              import static org.openrewrite.java.Assertions.java;
+
+              interface Test extends RewriteTest {
+                  SourceSpecs CONSTANT = java(null, "class A {}");
+
+                  enum NestedEnum {
+                      INSTANCE;
+
+                      SourceSpecs method() {
+                          return java(null, "class B {}");
+                      }
+                  }
+
+                  record NestedRecord(int i) {
+                      SourceSpecs method() {
+                          return java(null, "class C {}");
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void replaceInAnonymousRewriteTest() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.openrewrite.test.RewriteTest;
+
+              import static org.openrewrite.java.Assertions.java;
+
+              class Helper {
+                  static final RewriteTest TEST = new RewriteTest() {
+                      void test() {
+                          rewriteRun(java(null, "class A {}"));
+                      }
+                  };
+              }
+              """,
+            """
+              import org.openrewrite.test.RewriteTest;
+
+              import static org.openrewrite.java.Assertions.java;
+
+              class Helper {
+                  static final RewriteTest TEST = new RewriteTest() {
+                      void test() {
+                          rewriteRun(java(doesNotExist(), "class A {}"));
+                      }
+                  };
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void replaceInNestedTestClass() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.openrewrite.test.RewriteTest;
+
+              import static org.openrewrite.java.Assertions.java;
+
+              class Test implements RewriteTest {
+                  class Nested {
+                      void test() {
+                          rewriteRun(java(null, "class A {}"));
+                      }
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.test.RewriteTest;
+
+              import static org.openrewrite.java.Assertions.java;
+
+              class Test implements RewriteTest {
+                  class Nested {
+                      void test() {
+                          rewriteRun(java(doesNotExist(), "class A {}"));
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void doNotChangeNonNullArguments() {
         rewriteRun(
           java(

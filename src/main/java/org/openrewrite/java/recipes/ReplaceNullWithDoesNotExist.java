@@ -23,7 +23,7 @@ import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
-import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.*;
 
 public class ReplaceNullWithDoesNotExist extends Recipe {
 
@@ -44,7 +44,7 @@ public class ReplaceNullWithDoesNotExist extends Recipe {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation mi = super.visitMethodInvocation(method, ctx);
-                        if (ASSERTIONS_MATCHER.matches(mi)) {
+                        if (ASSERTIONS_MATCHER.matches(mi) && canCallDoesNotExist()) {
                             return mi.withArguments(ListUtils.map(method.getArguments(), (index, arg) -> {
                                 if (J.Literal.isLiteralValue(arg, null) && (index == 0 || index == 1)) {
                                     J.MethodInvocation doesNotExist = JavaTemplate.builder("doesNotExist()")
@@ -65,6 +65,32 @@ public class ReplaceNullWithDoesNotExist extends Recipe {
                             }));
                         }
                         return mi;
+                    }
+
+                    // `doesNotExist()` is an instance method of `RewriteTest`
+                    private boolean canCallDoesNotExist() {
+                        return isRewriteTest(getCursor()
+                                .dropParentUntil(p -> isRewriteTest(p) || isStatic(p) || p == Cursor.ROOT_VALUE)
+                                .getValue());
+                    }
+
+                    private boolean isRewriteTest(Object tree) {
+                        return (tree instanceof J.ClassDeclaration || tree instanceof J.NewClass && ((J.NewClass) tree).getBody() != null) &&
+                               TypeUtils.isAssignableTo("org.openrewrite.test.RewriteTest", ((TypedTree) tree).getType());
+                    }
+
+                    // Type flags also cover nested enums, records and interfaces, and interface constants, which are implicitly static
+                    private boolean isStatic(Object tree) {
+                        if (tree instanceof J.ClassDeclaration) {
+                            JavaType.FullyQualified type = ((J.ClassDeclaration) tree).getType();
+                            return type != null && type.hasFlags(Flag.Static);
+                        }
+                        if (tree instanceof J.VariableDeclarations.NamedVariable) {
+                            JavaType.Variable type = ((J.VariableDeclarations.NamedVariable) tree).getVariableType();
+                            return type != null && type.hasFlags(Flag.Static);
+                        }
+                        return tree instanceof J.MethodDeclaration && ((J.MethodDeclaration) tree).hasModifier(J.Modifier.Type.Static) ||
+                               tree instanceof J.Block && ((J.Block) tree).isStatic();
                     }
                 }
         );
