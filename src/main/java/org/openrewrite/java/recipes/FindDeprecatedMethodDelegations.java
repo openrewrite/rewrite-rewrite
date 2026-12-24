@@ -124,6 +124,9 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
                 }
 
                 String methodPattern = MethodMatcher.methodPattern(methodType);
+                if (matchesAnotherOverload(methodPattern, methodType)) {
+                    return md;
+                }
                 String replacement = printReplacement(delegate);
                 dataTable.insertRow(ctx, new DeprecatedMethodDelegations.Row(
                         methodPattern,
@@ -143,7 +146,8 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
                 return commentFree.printTrimmed(getCursor())
                         .replaceAll("\\s*\\n\\s*(?=[.)])", "")
                         .replaceAll("(?<=\\()\\s*\\n\\s*", "")
-                        .replaceAll("\\s*\\n\\s*", " ");
+                        .replaceAll("\\s*\\n\\s*", " ")
+                        .trim();
             }
         };
     }
@@ -151,6 +155,12 @@ public class FindDeprecatedMethodDelegations extends ScanningRecipe<FindDeprecat
     private static boolean isDeprecated(J.MethodDeclaration md) {
         return md.getLeadingAnnotations().stream().anyMatch(
                 ann -> DEPRECATED_MATCHER.matches(ann) || TO_BE_REMOVED_MATCHER.matches(ann));
+    }
+
+    // Patterns have a wildcard for a type variable or unknown type, so `foo(*)` also matches calls to `foo(String)`
+    private static boolean matchesAnotherOverload(String methodPattern, JavaType.Method methodType) {
+        MethodMatcher matcher = new MethodMatcher(methodPattern);
+        return methodType.getDeclaringType().getMethods().stream().filter(matcher::matches).count() > 1;
     }
 
     private static @Nullable String buildCoordinates(SourceFile sourceFile, ExecutionContext ctx) {
