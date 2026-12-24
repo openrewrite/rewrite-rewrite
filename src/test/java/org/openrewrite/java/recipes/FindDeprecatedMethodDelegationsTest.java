@@ -844,19 +844,19 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
 
         @Test
         void dependencyTheModuleDoesNotDeclare() {
-            List<Path> rewriteCore = JavaParser.dependenciesFromClasspath("rewrite-core");
+            List<Path> slf4j = JavaParser.dependenciesFromClasspath("slf4j-api");
             rewriteRun(
-              spec -> classpath("com.example:lib org.openrewrite:rewrite-core").accept(spec
-                .parser(JavaParser.fromJavaVersion().classpath(rewriteCore))
-                .beforeRecipe(addTypesToSourceSet("main", List.of(), rewriteCore))),
+              spec -> classpath("com.example:lib org.slf4j:slf4j-api").accept(spec
+                .parser(JavaParser.fromJavaVersion().classpath(slf4j))
+                .beforeRecipe(addTypesToSourceSet("main", List.of(), slf4j))),
               lib(
                 """
                   package com.example;
 
-                  import org.openrewrite.Tree;
+                  import org.slf4j.Logger;
 
                   public class Lib {
-                      public Lib(String name, Tree tree) {
+                      public Lib(String name, Logger logger) {
                       }
 
                       @Deprecated
