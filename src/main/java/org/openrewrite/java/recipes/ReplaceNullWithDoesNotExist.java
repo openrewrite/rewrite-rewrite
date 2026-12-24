@@ -24,6 +24,9 @@ import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesMethod;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.TypeUtils;
+
+import java.util.Iterator;
 
 public class ReplaceNullWithDoesNotExist extends Recipe {
 
@@ -44,7 +47,7 @@ public class ReplaceNullWithDoesNotExist extends Recipe {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation mi = super.visitMethodInvocation(method, ctx);
-                        if (ASSERTIONS_MATCHER.matches(mi)) {
+                        if (ASSERTIONS_MATCHER.matches(mi) && canCallDoesNotExist()) {
                             return mi.withArguments(ListUtils.map(method.getArguments(), (index, arg) -> {
                                 if (J.Literal.isLiteralValue(arg, null) && (index == 0 || index == 1)) {
                                     J.MethodInvocation doesNotExist = JavaTemplate.builder("doesNotExist()")
@@ -65,6 +68,27 @@ public class ReplaceNullWithDoesNotExist extends Recipe {
                             }));
                         }
                         return mi;
+                    }
+
+                    // `doesNotExist()` is an instance method of `RewriteTest`
+                    private boolean canCallDoesNotExist() {
+                        for (Iterator<Object> path = getCursor().getPath(J.class::isInstance); path.hasNext(); ) {
+                            Object enclosing = path.next();
+                            if (enclosing instanceof J.ClassDeclaration) {
+                                J.ClassDeclaration classDeclaration = (J.ClassDeclaration) enclosing;
+                                if (TypeUtils.isAssignableTo("org.openrewrite.test.RewriteTest", classDeclaration.getType())) {
+                                    return true;
+                                }
+                                if (classDeclaration.hasModifier(J.Modifier.Type.Static)) {
+                                    return false;
+                                }
+                            } else if (enclosing instanceof J.MethodDeclaration && ((J.MethodDeclaration) enclosing).hasModifier(J.Modifier.Type.Static) ||
+                                       enclosing instanceof J.VariableDeclarations && ((J.VariableDeclarations) enclosing).hasModifier(J.Modifier.Type.Static) ||
+                                       enclosing instanceof J.Block && ((J.Block) enclosing).isStatic()) {
+                                return false;
+                            }
+                        }
+                        return false;
                     }
                 }
         );
