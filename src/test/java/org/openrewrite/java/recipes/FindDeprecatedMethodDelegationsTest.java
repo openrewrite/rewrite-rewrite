@@ -23,6 +23,7 @@ import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.SourceSpecs;
+import org.openrewrite.test.TypeValidation;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -386,6 +387,46 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
                                       .append(a)
                                       .toString(),
                               b);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void blankLineBeforeDelegationStripped() {
+        rewriteRun(
+          spec -> spec.dataTable(DeprecatedMethodDelegations.Row.class, rows -> assertThat(rows)
+            .singleElement()
+            .extracting(DeprecatedMethodDelegations.Row::getReplacement)
+            .isEqualTo("this(a, null)")),
+          java(
+            """
+              package com.example;
+
+              public class Spaced {
+                  public Spaced(String a, String b) {
+                  }
+
+                  @Deprecated
+                  public Spaced(String a) {
+
+                      this(a, null);
+                  }
+              }
+              """,
+            """
+              package com.example;
+
+              public class Spaced {
+                  public Spaced(String a, String b) {
+                  }
+
+                  /*~~>*/@Deprecated
+                  public Spaced(String a) {
+
+                      this(a, null);
                   }
               }
               """
@@ -844,19 +885,19 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
 
         @Test
         void dependencyTheModuleDoesNotDeclare() {
-            List<Path> rewriteCore = JavaParser.dependenciesFromClasspath("rewrite-core");
+            List<Path> slf4j = JavaParser.dependenciesFromClasspath("slf4j-api");
             rewriteRun(
-              spec -> classpath("com.example:lib org.openrewrite:rewrite-core").accept(spec
-                .parser(JavaParser.fromJavaVersion().classpath(rewriteCore))
-                .beforeRecipe(addTypesToSourceSet("main", List.of(), rewriteCore))),
+              spec -> classpath("com.example:lib org.slf4j:slf4j-api").accept(spec
+                .parser(JavaParser.fromJavaVersion().classpath(slf4j))
+                .beforeRecipe(addTypesToSourceSet("main", List.of(), slf4j))),
               lib(
                 """
                   package com.example;
 
-                  import org.openrewrite.Tree;
+                  import org.slf4j.Logger;
 
                   public class Lib {
-                      public Lib(String name, Tree tree) {
+                      public Lib(String name, Logger logger) {
                       }
 
                       @Deprecated
@@ -1296,6 +1337,55 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
                       @Deprecated
                       public void oldMethod(String s) {
                           newMethod(s, s.isEmpty());
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void patternMatchingAnotherOverload() {
+            rewriteRun(
+              spec -> spec.typeValidationOptions(TypeValidation.none()),
+              java(
+                """
+                  package com.example;
+
+                  public class Overloaded {
+                      public void newMethod(Missing m, int n) {
+                      }
+
+                      public void oldMethod(String s) {
+                      }
+
+                      @Deprecated
+                      public void oldMethod(Missing m) {
+                          newMethod(m, 0);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void patternOfTypeVariableMatchingAnotherOverload() {
+            rewriteRun(
+              java(
+                """
+                  package com.example;
+
+                  public class Overloaded {
+                      public void newMethod(Object o, int n) {
+                      }
+
+                      public void oldMethod(String s) {
+                      }
+
+                      @Deprecated
+                      public <T> void oldMethod(T t) {
+                          newMethod(t, 0);
                       }
                   }
                   """
