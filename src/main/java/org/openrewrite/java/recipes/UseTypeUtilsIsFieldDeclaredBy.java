@@ -90,12 +90,12 @@ public class UseTypeUtilsIsFieldDeclaredBy extends Recipe {
         }
         // A local variable whose only value is the field type of a field access's name
         if (variable instanceof J.Identifier && ((J.Identifier) variable).getFieldType() != null &&
-            ((J.Identifier) variable).getFieldType().getOwner() instanceof JavaType.Method) {
+                ((J.Identifier) variable).getFieldType().getOwner() instanceof JavaType.Method) {
             J.MethodDeclaration enclosing = cursor.firstEnclosing(J.MethodDeclaration.class);
             if (enclosing != null && enclosing.getBody() != null) {
                 Assignments assignments = Assignments.of(enclosing, ((J.Identifier) variable).getSimpleName());
                 if (assignments.getReassignments().isEmpty() && assignments.getValues().size() == 1 &&
-                    fieldAccessOfName(assignments.getInitializer()) != null) {
+                        fieldAccessOfName(assignments.getInitializer()) != null) {
                     return variable;
                 }
             }
@@ -125,7 +125,7 @@ public class UseTypeUtilsIsFieldDeclaredBy extends Recipe {
         JavaType.FullyQualified typeUtils = isOfClassType.getDeclaringType();
         for (JavaType.Method m : typeUtils.getMethods()) {
             if ("isFieldDeclaredBy".equals(m.getName()) && m.getParameterTypes().size() == 2 &&
-                TypeUtils.isOfClassType(m.getParameterTypes().get(0), parameter)) {
+                    TypeUtils.isOfClassType(m.getParameterTypes().get(0), parameter)) {
                 return m;
             }
         }

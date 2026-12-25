@@ -65,13 +65,13 @@ public class UseJavaTemplateStaticApply extends Recipe {
 
                         // Match .apply() on the result of .build()
                         if (!APPLY_MATCHER.matches(mi) ||
-                            !(mi.getSelect() instanceof J.MethodInvocation)) {
+                                !(mi.getSelect() instanceof J.MethodInvocation)) {
                             return mi;
                         }
 
                         J.MethodInvocation buildCall = (J.MethodInvocation) mi.getSelect();
                         if (!BUILD_MATCHER.matches(buildCall) ||
-                            !(buildCall.getSelect() instanceof J.MethodInvocation)) {
+                                !(buildCall.getSelect() instanceof J.MethodInvocation)) {
                             return mi;
                         }
 

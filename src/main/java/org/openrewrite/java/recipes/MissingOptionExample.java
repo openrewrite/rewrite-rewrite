@@ -39,7 +39,7 @@ public class MissingOptionExample extends Recipe {
 
     @Getter
     final String description = "Find `@Option` annotations that are missing `example` values for documentation, " +
-                               "and add a TODO comment.";
+            "and add a TODO comment.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -72,9 +72,9 @@ public class MissingOptionExample extends Recipe {
 
     private static boolean isTrivialType(@Nullable JavaType type) {
         return !TypeUtils.isString(type) &&
-               (type instanceof JavaType.Primitive ||
-                type instanceof JavaType.FullyQualified &&
-                "java.lang".equals(((JavaType.FullyQualified) type).getPackageName()));
+                (type instanceof JavaType.Primitive ||
+                        type instanceof JavaType.FullyQualified &&
+                                "java.lang".equals(((JavaType.FullyQualified) type).getPackageName()));
     }
 
     private static boolean lacksExample(J.Annotation annotation) {

@@ -28,225 +28,225 @@ class ReorderTestMethodsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipes(new ReorderTestMethods())
-          .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
+                .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
     @DocumentExample
     @Test
     void reorderTestMethods() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              package org.openrewrite.java.cleanup;
+                //language=java
+                java(
+                        """
+                                package org.openrewrite.java.cleanup;
 
-              import org.junit.jupiter.api.AfterEach;
-              import org.junit.jupiter.api.BeforeEach;
-              import org.junit.jupiter.api.Test;
-              import org.openrewrite.DocumentExample;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.test.RecipeSpec;
-              import org.openrewrite.test.RewriteTest;
+                                import org.junit.jupiter.api.AfterEach;
+                                import org.junit.jupiter.api.BeforeEach;
+                                import org.junit.jupiter.api.Test;
+                                import org.openrewrite.DocumentExample;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.test.RecipeSpec;
+                                import org.openrewrite.test.RewriteTest;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class UnnecessaryParenthesesTest implements RewriteTest {
+                                class UnnecessaryParenthesesTest implements RewriteTest {
 
-                  private static void leadingHelperMethod() {
-                      // This method should not affect the ordering of test methods.
-                  }
+                                    private static void leadingHelperMethod() {
+                                        // This method should not affect the ordering of test methods.
+                                    }
 
-                  @Test
-                  void test2() {
-                      rewriteRun(
-                        java(
-                          \"""
-                            BEFORE
-                            \""",
-                          \"""
-                            AFTER
-                            \"""
-                        )
-                      );
-                  }
+                                    @Test
+                                    void test2() {
+                                        rewriteRun(
+                                          java(
+                                            \"""
+                                              BEFORE
+                                              \""",
+                                            \"""
+                                              AFTER
+                                              \"""
+                                          )
+                                        );
+                                    }
 
-                  @Override
-                  public void defaults(RecipeSpec spec) {
-                      spec.recipe(Recipe.noop());
-                  }
+                                    @Override
+                                    public void defaults(RecipeSpec spec) {
+                                        spec.recipe(Recipe.noop());
+                                    }
 
-                  @BeforeEach void foo(){}
+                                    @BeforeEach void foo(){}
 
-                  @AfterEach void bar(){}
+                                    @AfterEach void bar(){}
 
-                  @DocumentExample
-                  @Test
-                  void test1() {
-                      rewriteRun(
-                        java(
-                          \"""
-                            BEFORE
-                            \""",
-                          \"""
-                            AFTER
-                            \"""
-                        )
-                      );
-                  }
+                                    @DocumentExample
+                                    @Test
+                                    void test1() {
+                                        rewriteRun(
+                                          java(
+                                            \"""
+                                              BEFORE
+                                              \""",
+                                            \"""
+                                              AFTER
+                                              \"""
+                                          )
+                                        );
+                                    }
 
-                  private static void trailingHelperMethod() {
-                      // This method should not affect the ordering of test methods.
-                  }
-              }
-              """,
-            """
-              package org.openrewrite.java.cleanup;
+                                    private static void trailingHelperMethod() {
+                                        // This method should not affect the ordering of test methods.
+                                    }
+                                }
+                                """,
+                        """
+                                package org.openrewrite.java.cleanup;
 
-              import org.junit.jupiter.api.AfterEach;
-              import org.junit.jupiter.api.BeforeEach;
-              import org.junit.jupiter.api.Test;
-              import org.openrewrite.DocumentExample;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.test.RecipeSpec;
-              import org.openrewrite.test.RewriteTest;
+                                import org.junit.jupiter.api.AfterEach;
+                                import org.junit.jupiter.api.BeforeEach;
+                                import org.junit.jupiter.api.Test;
+                                import org.openrewrite.DocumentExample;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.test.RecipeSpec;
+                                import org.openrewrite.test.RewriteTest;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class UnnecessaryParenthesesTest implements RewriteTest {
+                                class UnnecessaryParenthesesTest implements RewriteTest {
 
-                  private static void leadingHelperMethod() {
-                      // This method should not affect the ordering of test methods.
-                  }
+                                    private static void leadingHelperMethod() {
+                                        // This method should not affect the ordering of test methods.
+                                    }
 
-                  @BeforeEach void foo(){}
+                                    @BeforeEach void foo(){}
 
-                  @AfterEach void bar(){}
+                                    @AfterEach void bar(){}
 
-                  @Override
-                  public void defaults(RecipeSpec spec) {
-                      spec.recipe(Recipe.noop());
-                  }
+                                    @Override
+                                    public void defaults(RecipeSpec spec) {
+                                        spec.recipe(Recipe.noop());
+                                    }
 
-                  @DocumentExample
-                  @Test
-                  void test1() {
-                      rewriteRun(
-                        java(
-                          \"""
-                            BEFORE
-                            \""",
-                          \"""
-                            AFTER
-                            \"""
-                        )
-                      );
-                  }
+                                    @DocumentExample
+                                    @Test
+                                    void test1() {
+                                        rewriteRun(
+                                          java(
+                                            \"""
+                                              BEFORE
+                                              \""",
+                                            \"""
+                                              AFTER
+                                              \"""
+                                          )
+                                        );
+                                    }
 
-                  @Test
-                  void test2() {
-                      rewriteRun(
-                        java(
-                          \"""
-                            BEFORE
-                            \""",
-                          \"""
-                            AFTER
-                            \"""
-                        )
-                      );
-                  }
+                                    @Test
+                                    void test2() {
+                                        rewriteRun(
+                                          java(
+                                            \"""
+                                              BEFORE
+                                              \""",
+                                            \"""
+                                              AFTER
+                                              \"""
+                                          )
+                                        );
+                                    }
 
-                  private static void trailingHelperMethod() {
-                      // This method should not affect the ordering of test methods.
-                  }
-              }
-              """
-          )
+                                    private static void trailingHelperMethod() {
+                                        // This method should not affect the ordering of test methods.
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepOverriddenMethodsAboveDocumentExample() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.junit.jupiter.api.Test;
-              import org.openrewrite.DocumentExample;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.test.RewriteTest;
-              import org.openrewrite.test.SourceSpec;
+                //language=java
+                java(
+                        """
+                                import org.junit.jupiter.api.Test;
+                                import org.openrewrite.DocumentExample;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.test.RewriteTest;
+                                import org.openrewrite.test.SourceSpec;
 
-              class SomeTest implements RewriteTest {
+                                class SomeTest implements RewriteTest {
 
-                  @Override
-                  public ExecutionContext defaultExecutionContext(SourceSpec<?>[] sourceSpecs) {
-                      return RewriteTest.super.defaultExecutionContext(sourceSpecs);
-                  }
+                                    @Override
+                                    public ExecutionContext defaultExecutionContext(SourceSpec<?>[] sourceSpecs) {
+                                        return RewriteTest.super.defaultExecutionContext(sourceSpecs);
+                                    }
 
-                  @DocumentExample
-                  @Test
-                  void first() {
-                  }
+                                    @DocumentExample
+                                    @Test
+                                    void first() {
+                                    }
 
-                  @Test
-                  void second() {
-                  }
-              }
-              """
-          )
+                                    @Test
+                                    void second() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotReorderNestedClassesWithoutDocumentExample() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.junit.jupiter.api.Test;
-              import org.openrewrite.DocumentExample;
-              import org.openrewrite.test.RewriteTest;
+                //language=java
+                java(
+                        """
+                                import org.junit.jupiter.api.Test;
+                                import org.openrewrite.DocumentExample;
+                                import org.openrewrite.test.RewriteTest;
 
-              class SomeTest implements RewriteTest {
+                                class SomeTest implements RewriteTest {
 
-                  @DocumentExample
-                  @Test
-                  void first() {
-                  }
+                                    @DocumentExample
+                                    @Test
+                                    void first() {
+                                    }
 
-                  static class Analysis extends Base {
+                                    static class Analysis extends Base {
 
-                      public Analysis(String name) {
-                          super(name);
-                      }
+                                        public Analysis(String name) {
+                                            super(name);
+                                        }
 
-                      @Override
-                      protected String initial() {
-                          return "";
-                      }
+                                        @Override
+                                        protected String initial() {
+                                            return "";
+                                        }
 
-                      private String transfer(String in) {
-                          return in;
-                      }
+                                        private String transfer(String in) {
+                                            return in;
+                                        }
 
-                      @Override
-                      protected String merge(String left, String right) {
-                          return left + right;
-                      }
-                  }
+                                        @Override
+                                        protected String merge(String left, String right) {
+                                            return left + right;
+                                        }
+                                    }
 
-                  static abstract class Base {
-                      Base(String name) {
-                      }
+                                    static abstract class Base {
+                                        Base(String name) {
+                                        }
 
-                      protected abstract String initial();
+                                        protected abstract String initial();
 
-                      protected abstract String merge(String left, String right);
-                  }
-              }
-              """
-          )
+                                        protected abstract String merge(String left, String right);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

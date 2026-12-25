@@ -33,123 +33,123 @@ class RemoveToBeRemovedTest implements RewriteTest {
     @Test
     void removeMethodDeclarationPastDate() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.ToBeRemoved;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.ToBeRemoved;
 
-              class A {
-                  void keep() {}
+                                class A {
+                                    void keep() {}
 
-                  @ToBeRemoved(after = "2020-01-01")
-                  void remove() {}
-              }
-              """,
-            """
-              class A {
-                  void keep() {}
-              }
-              """
-          )
+                                    @ToBeRemoved(after = "2020-01-01")
+                                    void remove() {}
+                                }
+                                """,
+                        """
+                                class A {
+                                    void keep() {}
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainMethodInvocationStatement() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.ToBeRemoved;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.ToBeRemoved;
 
-              class A {
-                  @ToBeRemoved(after = "2020-01-01")
-                  void deprecated() {}
+                                class A {
+                                    @ToBeRemoved(after = "2020-01-01")
+                                    void deprecated() {}
 
-                  void caller() {
-                      System.out.println("before");
-                      deprecated(); // Retained; replacement or removal should be manual
-                      System.out.println("after");
-                  }
-              }
-              """,
-            """
-              class A {
+                                    void caller() {
+                                        System.out.println("before");
+                                        deprecated(); // Retained; replacement or removal should be manual
+                                        System.out.println("after");
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
 
-                  void caller() {
-                      System.out.println("before");
-                      deprecated(); // Retained; replacement or removal should be manual
-                      System.out.println("after");
-                  }
-              }
-              """
-          )
+                                    void caller() {
+                                        System.out.println("before");
+                                        deprecated(); // Retained; replacement or removal should be manual
+                                        System.out.println("after");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotRemoveMethodWithFutureDate() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.ToBeRemoved;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.ToBeRemoved;
 
-              class A {
-                  @ToBeRemoved(after = "2099-12-31")
-                  void notYet() {}
-              }
-              """
-          )
+                                class A {
+                                    @ToBeRemoved(after = "2099-12-31")
+                                    void notYet() {}
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeConstructorPastDate() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.ToBeRemoved;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.ToBeRemoved;
 
-              class A {
-                  A(String s) {}
+                                class A {
+                                    A(String s) {}
 
-                  @ToBeRemoved(after = "2020-01-01")
-                  A(String s, int i) {}
-              }
-              """,
-            """
-              class A {
-                  A(String s) {}
-              }
-              """
-          )
+                                    @ToBeRemoved(after = "2020-01-01")
+                                    A(String s, int i) {}
+                                }
+                                """,
+                        """
+                                class A {
+                                    A(String s) {}
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeMethodWithReason() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.ToBeRemoved;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.ToBeRemoved;
 
-              class A {
-                  @ToBeRemoved(after = "2020-01-01", reason = "no longer needed")
-                  void old() {}
+                                class A {
+                                    @ToBeRemoved(after = "2020-01-01", reason = "no longer needed")
+                                    void old() {}
 
-                  void current() {}
-              }
-              """,
-            """
-              class A {
+                                    void current() {}
+                                }
+                                """,
+                        """
+                                class A {
 
-                  void current() {}
-              }
-              """
-          )
+                                    void current() {}
+                                }
+                                """
+                )
         );
     }
 }

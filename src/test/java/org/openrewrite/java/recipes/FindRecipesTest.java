@@ -37,211 +37,211 @@ class FindRecipesTest implements RewriteTest {
     @Test
     void findRecipes() {
         rewriteRun(
-          spec -> spec
-            .dataTable(RewriteRecipeSource.Row.class, rows -> {
-                assertThat(rows).hasSize(1);
-                RewriteRecipeSource.Row row = rows.getFirst();
-                assertThat(row.getDisplayName()).isEqualTo("My recipe");
-                assertThat(row.getDescription()).isEqualTo("This is my recipe.");
-                assertThat(row.getOptions()).isEqualTo("[{\"name\":\"methodPattern\",\"displayName\":\"Method pattern\",\"description\":\"A method pattern that is used to find matching method declarations/invocations.\",\"example\":\"org.mockito.Matchers anyVararg()\"},{\"name\":\"newAccessLevel\",\"displayName\":\"New access level\",\"description\":\"New method access level to apply to the method, like \\\"public\\\".\",\"example\":\"public\",\"valid\":[\"private\",\"protected\",\"package\",\"public\"],\"required\":false}]");
-            }),
-          java(
-            """
-              import org.openrewrite.Option;
-              import org.openrewrite.internal.lang.NonNullApi;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.internal.lang.Nullable;
+                spec -> spec
+                        .dataTable(RewriteRecipeSource.Row.class, rows -> {
+                            assertThat(rows).hasSize(1);
+                            RewriteRecipeSource.Row row = rows.getFirst();
+                            assertThat(row.getDisplayName()).isEqualTo("My recipe");
+                            assertThat(row.getDescription()).isEqualTo("This is my recipe.");
+                            assertThat(row.getOptions()).isEqualTo("[{\"name\":\"methodPattern\",\"displayName\":\"Method pattern\",\"description\":\"A method pattern that is used to find matching method declarations/invocations.\",\"example\":\"org.mockito.Matchers anyVararg()\"},{\"name\":\"newAccessLevel\",\"displayName\":\"New access level\",\"description\":\"New method access level to apply to the method, like \\\"public\\\".\",\"example\":\"public\",\"valid\":[\"private\",\"protected\",\"package\",\"public\"],\"required\":false}]");
+                        }),
+                java(
+                        """
+                                import org.openrewrite.Option;
+                                import org.openrewrite.internal.lang.NonNullApi;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.internal.lang.Nullable;
 
-              @NonNullApi
-              class MyRecipe extends Recipe {
-                @Option(displayName = "Method pattern",
-                        description = "A method pattern that is used to find matching method declarations/invocations.",
-                        example = "org.mockito.Matchers anyVararg()")
-                String methodPattern;
+                                @NonNullApi
+                                class MyRecipe extends Recipe {
+                                  @Option(displayName = "Method pattern",
+                                          description = "A method pattern that is used to find matching method declarations/invocations.",
+                                          example = "org.mockito.Matchers anyVararg()")
+                                  String methodPattern;
 
-                @Option(displayName = "New access level",
-                        description = "New method access level to apply to the method, like \\"public\\".",
-                        example = "public",
-                        valid = {"private", "protected", "package", "public"},
-                        required = false)
-                String newAccessLevel;
+                                  @Option(displayName = "New access level",
+                                          description = "New method access level to apply to the method, like \\"public\\".",
+                                          example = "public",
+                                          valid = {"private", "protected", "package", "public"},
+                                          required = false)
+                                  String newAccessLevel;
 
-                @Override
-                public String getDisplayName() {
-                    return "My recipe";
-                }
+                                  @Override
+                                  public String getDisplayName() {
+                                      return "My recipe";
+                                  }
 
-                @Override
-                public String getDescription() {
-                    return "This is my recipe.";
-                }
-              }
-              """,
-            """
-              import org.openrewrite.Option;
-              import org.openrewrite.internal.lang.NonNullApi;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.internal.lang.Nullable;
+                                  @Override
+                                  public String getDescription() {
+                                      return "This is my recipe.";
+                                  }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Option;
+                                import org.openrewrite.internal.lang.NonNullApi;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.internal.lang.Nullable;
 
-              @NonNullApi
-              class /*~~>*/MyRecipe extends Recipe {
-                @Option(displayName = "Method pattern",
-                        description = "A method pattern that is used to find matching method declarations/invocations.",
-                        example = "org.mockito.Matchers anyVararg()")
-                String methodPattern;
+                                @NonNullApi
+                                class /*~~>*/MyRecipe extends Recipe {
+                                  @Option(displayName = "Method pattern",
+                                          description = "A method pattern that is used to find matching method declarations/invocations.",
+                                          example = "org.mockito.Matchers anyVararg()")
+                                  String methodPattern;
 
-                @Option(displayName = "New access level",
-                        description = "New method access level to apply to the method, like \\"public\\".",
-                        example = "public",
-                        valid = {"private", "protected", "package", "public"},
-                        required = false)
-                String newAccessLevel;
+                                  @Option(displayName = "New access level",
+                                          description = "New method access level to apply to the method, like \\"public\\".",
+                                          example = "public",
+                                          valid = {"private", "protected", "package", "public"},
+                                          required = false)
+                                  String newAccessLevel;
 
-                @Override
-                public String getDisplayName() {
-                    return "My recipe";
-                }
+                                  @Override
+                                  public String getDisplayName() {
+                                      return "My recipe";
+                                  }
 
-                @Override
-                public String getDescription() {
-                    return "This is my recipe.";
-                }
-              }
-              """
-          )
+                                  @Override
+                                  public String getDescription() {
+                                      return "This is my recipe.";
+                                  }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void returnInLambda() {
         rewriteRun(
-          java(
-            """
-              import java.util.function.UnaryOperator;
+                java(
+                        """
+                                import java.util.function.UnaryOperator;
 
-              class SomeTest {
-                  private final UnaryOperator<String> notEmpty = actual -> {
-                      //noinspection CodeBlock2Expr
-                      return actual + "\\n";
-                  };
-              }
-              """
-          )
+                                class SomeTest {
+                                    private final UnaryOperator<String> notEmpty = actual -> {
+                                        //noinspection CodeBlock2Expr
+                                        return actual + "\\n";
+                                    };
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void findRefasterRecipe() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
-              """
-                package org.openrewrite.java.template;
-                import java.lang.annotation.ElementType;
-                import java.lang.annotation.Target;
-                @Target(ElementType.TYPE)
-                public @interface RecipeDescriptor {
-                    String name();
-                    String description();
-                }
-                """
-            ))
-            .dataTable(RewriteRecipeSource.Row.class, rows -> {
-                assertThat(rows).hasSize(1);
-                RewriteRecipeSource.Row row = rows.getFirst();
-                assertThat(row.getDisplayName()).isEqualTo("Some refaster rule");
-                assertThat(row.getDescription()).isEqualTo("This is a refaster rule.");
-            }),
-          java(
-            """
-              import org.openrewrite.java.template.RecipeDescriptor;
+                spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
+                        """
+                                package org.openrewrite.java.template;
+                                import java.lang.annotation.ElementType;
+                                import java.lang.annotation.Target;
+                                @Target(ElementType.TYPE)
+                                public @interface RecipeDescriptor {
+                                    String name();
+                                    String description();
+                                }
+                                """
+                ))
+                        .dataTable(RewriteRecipeSource.Row.class, rows -> {
+                            assertThat(rows).hasSize(1);
+                            RewriteRecipeSource.Row row = rows.getFirst();
+                            assertThat(row.getDisplayName()).isEqualTo("Some refaster rule");
+                            assertThat(row.getDescription()).isEqualTo("This is a refaster rule.");
+                        }),
+                java(
+                        """
+                                import org.openrewrite.java.template.RecipeDescriptor;
 
-              @RecipeDescriptor(
-                  name = "Some refaster rule",
-                  description = "This is a refaster rule."
-              )
-              class SomeRefasterRule {
-              }
-              """,
-            """
-              import org.openrewrite.java.template.RecipeDescriptor;
+                                @RecipeDescriptor(
+                                    name = "Some refaster rule",
+                                    description = "This is a refaster rule."
+                                )
+                                class SomeRefasterRule {
+                                }
+                                """,
+                        """
+                                import org.openrewrite.java.template.RecipeDescriptor;
 
-              /*~~>*/@RecipeDescriptor(
-                  name = "Some refaster rule",
-                  description = "This is a refaster rule."
-              )
-              class SomeRefasterRule {
-              }
-              """
-          )
+                                /*~~>*/@RecipeDescriptor(
+                                    name = "Some refaster rule",
+                                    description = "This is a refaster rule."
+                                )
+                                class SomeRefasterRule {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void findYamlRecipe() {
         rewriteRun(
-          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
-              """
-                package org.openrewrite.java.template;
-                import java.lang.annotation.ElementType;
-                import java.lang.annotation.Target;
-                @Target(ElementType.TYPE)
-                public @interface RecipeDescriptor {
-                    String name();
-                    String description();
-                }
-                """
-            ))
-            .dataTable(RewriteRecipeSource.Row.class, rows -> {
-                assertThat(rows).hasSize(2);
-                assertThat(rows.getFirst().getDisplayName()).isEqualTo("Migrates to Apache Commons Lang 3.x");
-                assertThat(rows.getFirst().getSourceCode()).startsWith(
-                  "---\ntype: specs.openrewrite.org/v1beta/recipe\nname: org.openrewrite.apache.commons.lang.UpgradeApacheCommonsLang_2_3");
-                assertThat(rows.get(1).getDisplayName()).isEqualTo("Migrates to Apache POI 3.17");
-                assertThat(rows.get(1).getSourceCode()).startsWith(
-                  "---\ntype: specs.openrewrite.org/v1beta/recipe\nname: org.openrewrite.apache.poi.UpgradeApachePoi_3_17");
-            }),
-          yaml(
-            """
-              # Apache Commons Lang
-              ---
-              type: specs.openrewrite.org/v1beta/recipe
-              name: org.openrewrite.apache.commons.lang.UpgradeApacheCommonsLang_2_3
-              displayName: Migrates to Apache Commons Lang 3.x
-              description: >-
-                Migrate applications to the latest Apache Commons Lang 3.x release. This recipe modifies\s
-                application's build files, and changes the package as per [the migration release notes](https://commons.apache.org/proper/commons-lang/article3_0.html).
-              tags:
-                - apache
-                - commons
-                - lang
-              recipeList:
-                - org.openrewrite.java.dependencies.ChangeDependency:
-                    oldGroupId: commons-lang
-                    oldArtifactId: commons-lang
-                    newGroupId: org.apache.commons
-                    newArtifactId: commons-lang3
-                    newVersion: 3.x
-                - org.openrewrite.java.ChangePackage:
-                    oldPackageName: org.apache.commons.lang
-                    newPackageName: org.apache.commons.lang3
-              ---
-              type: specs.openrewrite.org/v1beta/recipe
-              name: org.openrewrite.apache.poi.UpgradeApachePoi_3_17
-              displayName: Migrates to Apache POI 3.17
-              description: Migrates to the last Apache POI 3.x release. This recipe modifies build files and makes changes to deprecated/preferred APIs that have changed between versions.
-              tags:
-                - apache
-                - poi
-              recipeList:
-                - org.openrewrite.java.dependencies.ChangeDependency:
-                    oldGroupId: poi
-                    oldArtifactId: poi
-                    newGroupId: org.apache.poi
-                    newArtifactId: poi
-                    newVersion: 3.x
-              """,
-            spec -> spec.path("rewrite.yml").after(after -> assertThat(after).contains("~~>").actual())
-          )
+                spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
+                        """
+                                package org.openrewrite.java.template;
+                                import java.lang.annotation.ElementType;
+                                import java.lang.annotation.Target;
+                                @Target(ElementType.TYPE)
+                                public @interface RecipeDescriptor {
+                                    String name();
+                                    String description();
+                                }
+                                """
+                ))
+                        .dataTable(RewriteRecipeSource.Row.class, rows -> {
+                            assertThat(rows).hasSize(2);
+                            assertThat(rows.getFirst().getDisplayName()).isEqualTo("Migrates to Apache Commons Lang 3.x");
+                            assertThat(rows.getFirst().getSourceCode()).startsWith(
+                                    "---\ntype: specs.openrewrite.org/v1beta/recipe\nname: org.openrewrite.apache.commons.lang.UpgradeApacheCommonsLang_2_3");
+                            assertThat(rows.get(1).getDisplayName()).isEqualTo("Migrates to Apache POI 3.17");
+                            assertThat(rows.get(1).getSourceCode()).startsWith(
+                                    "---\ntype: specs.openrewrite.org/v1beta/recipe\nname: org.openrewrite.apache.poi.UpgradeApachePoi_3_17");
+                        }),
+                yaml(
+                        """
+                                # Apache Commons Lang
+                                ---
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: org.openrewrite.apache.commons.lang.UpgradeApacheCommonsLang_2_3
+                                displayName: Migrates to Apache Commons Lang 3.x
+                                description: >-
+                                  Migrate applications to the latest Apache Commons Lang 3.x release. This recipe modifies\s
+                                  application's build files, and changes the package as per [the migration release notes](https://commons.apache.org/proper/commons-lang/article3_0.html).
+                                tags:
+                                  - apache
+                                  - commons
+                                  - lang
+                                recipeList:
+                                  - org.openrewrite.java.dependencies.ChangeDependency:
+                                      oldGroupId: commons-lang
+                                      oldArtifactId: commons-lang
+                                      newGroupId: org.apache.commons
+                                      newArtifactId: commons-lang3
+                                      newVersion: 3.x
+                                  - org.openrewrite.java.ChangePackage:
+                                      oldPackageName: org.apache.commons.lang
+                                      newPackageName: org.apache.commons.lang3
+                                ---
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: org.openrewrite.apache.poi.UpgradeApachePoi_3_17
+                                displayName: Migrates to Apache POI 3.17
+                                description: Migrates to the last Apache POI 3.x release. This recipe modifies build files and makes changes to deprecated/preferred APIs that have changed between versions.
+                                tags:
+                                  - apache
+                                  - poi
+                                recipeList:
+                                  - org.openrewrite.java.dependencies.ChangeDependency:
+                                      oldGroupId: poi
+                                      oldArtifactId: poi
+                                      newGroupId: org.apache.poi
+                                      newArtifactId: poi
+                                      newVersion: 3.x
+                                """,
+                        spec -> spec.path("rewrite.yml").after(after -> assertThat(after).contains("~~>").actual())
+                )
         );
     }
 }

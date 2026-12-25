@@ -29,110 +29,110 @@ class ExecutionContextParameterNameTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(new ExecutionContextParameterName(null))
-          .parser(JavaParser.fromJavaVersion()
-            //language=java
-            .dependsOn(
-              """
-                package org.openrewrite;
-                public class Recipe {}
-                """,
-              """
-                package org.openrewrite;
-                public class Visitor {}
-                """,
-              """
-                package org.openrewrite;
-                public class TreeVisitor extends Visitor {}
-                """,
-              """
-                package org.openrewrite;
-                public class ExecutionContext {}
-                """
-            ));
+                .recipe(new ExecutionContextParameterName(null))
+                .parser(JavaParser.fromJavaVersion()
+                        //language=java
+                        .dependsOn(
+                                """
+                                        package org.openrewrite;
+                                        public class Recipe {}
+                                        """,
+                                """
+                                        package org.openrewrite;
+                                        public class Visitor {}
+                                        """,
+                                """
+                                        package org.openrewrite;
+                                        public class TreeVisitor extends Visitor {}
+                                        """,
+                                """
+                                        package org.openrewrite;
+                                        public class ExecutionContext {}
+                                        """
+                        ));
     }
 
     @DocumentExample
     @Test
     void recipe() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.*;
-              class SampleRecipe extends Recipe {
-                  public void test(ExecutionContext executionContext) {}
-              }
-              """,
-            """
-              import org.openrewrite.*;
-              class SampleRecipe extends Recipe {
-                  public void test(ExecutionContext ctx) {}
-              }
-              """
-          )
+                java(
+                        """
+                                import org.openrewrite.*;
+                                class SampleRecipe extends Recipe {
+                                    public void test(ExecutionContext executionContext) {}
+                                }
+                                """,
+                        """
+                                import org.openrewrite.*;
+                                class SampleRecipe extends Recipe {
+                                    public void test(ExecutionContext ctx) {}
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void visitor() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.*;
-              class SampleVisitor extends Visitor {
-                  public void test(ExecutionContext executionContext) {}
-              }
-              """,
-            """
-              import org.openrewrite.*;
-              class SampleVisitor extends Visitor {
-                  public void test(ExecutionContext ctx) {}
-              }
-              """
-          )
+                java(
+                        """
+                                import org.openrewrite.*;
+                                class SampleVisitor extends Visitor {
+                                    public void test(ExecutionContext executionContext) {}
+                                }
+                                """,
+                        """
+                                import org.openrewrite.*;
+                                class SampleVisitor extends Visitor {
+                                    public void test(ExecutionContext ctx) {}
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void treeVisitor() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.*;
-              class SampleTreeVisitor extends TreeVisitor {
-                  public void test(ExecutionContext executionContext) {}
-              }
-              """,
-            """
-              import org.openrewrite.*;
-              class SampleTreeVisitor extends TreeVisitor {
-                  public void test(ExecutionContext ctx) {}
-              }
-              """
-          )
+                java(
+                        """
+                                import org.openrewrite.*;
+                                class SampleTreeVisitor extends TreeVisitor {
+                                    public void test(ExecutionContext executionContext) {}
+                                }
+                                """,
+                        """
+                                import org.openrewrite.*;
+                                class SampleTreeVisitor extends TreeVisitor {
+                                    public void test(ExecutionContext ctx) {}
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void overrideVariableNameForCheckstyle() {
         rewriteRun(
-          spec -> spec.recipe(new ExecutionContextParameterName("executionContext")),
-          java(
-            """
-              import org.openrewrite.*;
-              class SampleRecipe extends TreeVisitor {
-                  void test(ExecutionContext ctx) {
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.*;
-              class SampleRecipe extends TreeVisitor {
-                  void test(ExecutionContext executionContext) {
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new ExecutionContextParameterName("executionContext")),
+                java(
+                        """
+                                import org.openrewrite.*;
+                                class SampleRecipe extends TreeVisitor {
+                                    void test(ExecutionContext ctx) {
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.*;
+                                class SampleRecipe extends TreeVisitor {
+                                    void test(ExecutionContext executionContext) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -142,52 +142,52 @@ class ExecutionContextParameterNameTest implements RewriteTest {
         @Test
         void tolerateNumericalSuffixForNestedClasses() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.*;
-                  class SampleRecipe extends TreeVisitor {
-                      void test(ExecutionContext ctx) {
-                          class TreeVisitor1 extends TreeVisitor {
-                              void test(ExecutionContext ctx1) {
-                              }
-                          }
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    import org.openrewrite.*;
+                                    class SampleRecipe extends TreeVisitor {
+                                        void test(ExecutionContext ctx) {
+                                            class TreeVisitor1 extends TreeVisitor {
+                                                void test(ExecutionContext ctx1) {
+                                                }
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRenameWhenItWouldShadowOuterScope() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.*;
-                  class SampleRecipe extends Recipe {
-                      public void test(ExecutionContext ctx) {
-                          new Visitor() {
-                              public void visit(ExecutionContext c) {
-                              }
-                          };
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    import org.openrewrite.*;
+                                    class SampleRecipe extends Recipe {
+                                        public void test(ExecutionContext ctx) {
+                                            new Visitor() {
+                                                public void visit(ExecutionContext c) {
+                                                }
+                                            };
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotRenameDelegateParameter() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.*;
-                  class SampleRecipe extends Recipe {
-                      public void test(ExecutionContext delegate) {}
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    import org.openrewrite.*;
+                                    class SampleRecipe extends Recipe {
+                                        public void test(ExecutionContext delegate) {}
+                                    }
+                                    """
+                    )
             );
         }
     }

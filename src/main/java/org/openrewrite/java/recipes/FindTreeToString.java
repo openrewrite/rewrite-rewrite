@@ -127,7 +127,7 @@ public class FindTreeToString extends Recipe {
                     public J.MemberReference visitMemberReference(J.MemberReference memberRef, ExecutionContext ctx) {
                         J.MemberReference m = super.visitMemberReference(memberRef, ctx);
                         if ("toString".equals(m.getReference().getSimpleName()) && isTree(m.getContaining()) ||
-                            convertsFunctionInput(m)) {
+                                convertsFunctionInput(m)) {
                             return SearchResult.found(m, MESSAGE);
                         }
                         return m;
@@ -160,7 +160,7 @@ public class FindTreeToString extends Recipe {
             public JS.CompilationUnit visitJsCompilationUnit(JS.CompilationUnit cu, ExecutionContext ctx) {
                 String path = cu.getSourcePath().toString().replace('\\', '/');
                 if (path.matches("(?:.*/)?(?:test|tests|__tests__)/.*") ||
-                    path.matches(".*\\.(?:test|spec)\\.[cm]?[jt]sx?")) {
+                        path.matches(".*\\.(?:test|spec)\\.[cm]?[jt]sx?")) {
                     return cu;
                 }
                 return super.visitJsCompilationUnit(cu, ctx);
@@ -173,12 +173,12 @@ public class FindTreeToString extends Recipe {
                     return SearchResult.found(m, JS_PRINT_MESSAGE);
                 }
                 if ("toString".equals(m.getSimpleName()) && m.getSelect() != null &&
-                    (m.getArguments().isEmpty() || m.getArguments().size() == 1 && m.getArguments().get(0) instanceof J.Empty) &&
-                    isJavaScriptTree(m.getSelect().getType())) {
+                        (m.getArguments().isEmpty() || m.getArguments().size() == 1 && m.getArguments().get(0) instanceof J.Empty) &&
+                        isJavaScriptTree(m.getSelect().getType())) {
                     return SearchResult.found(m, JS_MESSAGE);
                 }
                 if (m.getSelect() == null && "String".equals(m.getSimpleName()) &&
-                    m.getMethodType() != null && TypeUtils.isOfClassType(m.getMethodType().getDeclaringType(), "String")) {
+                        m.getMethodType() != null && TypeUtils.isOfClassType(m.getMethodType().getDeclaringType(), "String")) {
                     return m.withArguments(ListUtils.map(m.getArguments(), FindTreeToString::markJavaScriptTree));
                 }
                 return m;
@@ -223,18 +223,18 @@ public class FindTreeToString extends Recipe {
         if (value instanceof J.Binary) {
             J.Binary binary = (J.Binary) value;
             return (binary.getOperator() == J.Binary.Type.Equal || binary.getOperator() == J.Binary.Type.NotEqual) &&
-                   isPrintedJavaScriptTree(binary.getLeft()) && isPrintedJavaScriptTree(binary.getRight());
+                    isPrintedJavaScriptTree(binary.getLeft()) && isPrintedJavaScriptTree(binary.getRight());
         }
         if (value instanceof JS.Binary) {
             JS.Binary binary = (JS.Binary) value;
             return (binary.getOperator() == JS.Binary.Type.IdentityEquals || binary.getOperator() == JS.Binary.Type.IdentityNotEquals) &&
-                   isPrintedJavaScriptTree(binary.getLeft()) && isPrintedJavaScriptTree(binary.getRight());
+                    isPrintedJavaScriptTree(binary.getLeft()) && isPrintedJavaScriptTree(binary.getRight());
         }
         if (value instanceof J.MethodInvocation) {
             J.MethodInvocation method = (J.MethodInvocation) value;
             if ("startsWith".equals(method.getSimpleName()) && method.getSelect() != null &&
-                isPrintedJavaScriptTree(method.getSelect()) && !method.getArguments().isEmpty() &&
-                isPrintedJavaScriptTree(method.getArguments().get(0))) {
+                    isPrintedJavaScriptTree(method.getSelect()) && !method.getArguments().isEmpty() &&
+                    isPrintedJavaScriptTree(method.getArguments().get(0))) {
                 return true;
             }
             if ("test".equals(method.getSimpleName()) && method.getSelect() instanceof J.Literal) {
@@ -260,12 +260,12 @@ public class FindTreeToString extends Recipe {
         }
         J.MethodInvocation method = (J.MethodInvocation) e;
         if (!"print".equals(method.getSimpleName()) || method.getMethodType() == null ||
-            method.getArguments().isEmpty() || !isJavaScriptTree(method.getArguments().get(0).getType())) {
+                method.getArguments().isEmpty() || !isJavaScriptTree(method.getArguments().get(0).getType())) {
             return false;
         }
         JavaType declaringType = method.getMethodType().getDeclaringType();
         return TypeUtils.isAssignableTo("@openrewrite/rewrite.TreePrinter", declaringType) ||
-               TypeUtils.isOfClassType(declaringType, "@openrewrite/rewrite.TreePrinters");
+                TypeUtils.isOfClassType(declaringType, "@openrewrite/rewrite.TreePrinters");
     }
 
     private static Expression markJavaScriptTree(Expression expression) {
@@ -281,7 +281,7 @@ public class FindTreeToString extends Recipe {
         }
         JavaType.Parameterized parameterized = TypeUtils.asParameterized(type);
         if (parameterized != null && (TypeUtils.isOfClassType(parameterized, "Array") ||
-                                      TypeUtils.isOfClassType(parameterized, "ReadonlyArray"))) {
+                TypeUtils.isOfClassType(parameterized, "ReadonlyArray"))) {
             return parameterized.getTypeParameters().stream().anyMatch(FindTreeToString::isJavaScriptTree);
         }
         return false;
@@ -297,7 +297,7 @@ public class FindTreeToString extends Recipe {
         }
         JavaType.Parameterized function = TypeUtils.asParameterized(memberRef.getType());
         return function != null && !function.getTypeParameters().isEmpty() &&
-               isTreeOrTrees(function.getTypeParameters().get(0));
+                isTreeOrTrees(function.getTypeParameters().get(0));
     }
 
     private static boolean isTree(Expression expression) {
@@ -310,8 +310,8 @@ public class FindTreeToString extends Recipe {
         }
         JavaType.Parameterized parameterized = TypeUtils.asParameterized(type);
         if (parameterized != null && (TypeUtils.isAssignableTo("java.util.Collection", parameterized) ||
-                                      TypeUtils.isAssignableTo("java.util.Map", parameterized) ||
-                                      TypeUtils.isAssignableTo("java.util.Optional", parameterized))) {
+                TypeUtils.isAssignableTo("java.util.Map", parameterized) ||
+                TypeUtils.isAssignableTo("java.util.Optional", parameterized))) {
             for (JavaType typeParameter : parameterized.getTypeParameters()) {
                 if (isTreeOrTrees(typeParameter)) {
                     return true;

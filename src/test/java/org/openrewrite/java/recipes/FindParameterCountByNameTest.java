@@ -28,65 +28,65 @@ class FindParameterCountByNameTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(new FindParameterCountByName())
-          .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
+                .recipe(new FindParameterCountByName())
+                .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
     @DocumentExample
     @Test
     void findParameterCountByName() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.java.tree.JavaType;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.java.tree.JavaType;
 
-              class Overloads {
-                  boolean noArgs(JavaType.Method constructor) {
-                      return constructor.getParameterNames().isEmpty();
-                  }
+                                class Overloads {
+                                    boolean noArgs(JavaType.Method constructor) {
+                                        return constructor.getParameterNames().isEmpty();
+                                    }
 
-                  boolean sameArity(JavaType.Method method, JavaType.Method candidate) {
-                      return candidate.getParameterNames().size() == method.getParameterTypes().size();
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.java.tree.JavaType;
+                                    boolean sameArity(JavaType.Method method, JavaType.Method candidate) {
+                                        return candidate.getParameterNames().size() == method.getParameterTypes().size();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.java.tree.JavaType;
 
-              class Overloads {
-                  boolean noArgs(JavaType.Method constructor) {
-                      return /*~~(Count parameters with `getParameterTypes()`. A method type can record fewer parameter names than it has parameters)~~>*/constructor.getParameterNames().isEmpty();
-                  }
+                                class Overloads {
+                                    boolean noArgs(JavaType.Method constructor) {
+                                        return /*~~(Count parameters with `getParameterTypes()`. A method type can record fewer parameter names than it has parameters)~~>*/constructor.getParameterNames().isEmpty();
+                                    }
 
-                  boolean sameArity(JavaType.Method method, JavaType.Method candidate) {
-                      return /*~~(Count parameters with `getParameterTypes()`. A method type can record fewer parameter names than it has parameters)~~>*/candidate.getParameterNames().size() == method.getParameterTypes().size();
-                  }
-              }
-              """
-          )
+                                    boolean sameArity(JavaType.Method method, JavaType.Method candidate) {
+                                        return /*~~(Count parameters with `getParameterTypes()`. A method type can record fewer parameter names than it has parameters)~~>*/candidate.getParameterNames().size() == method.getParameterTypes().size();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void namesUsedAsNames() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.internal.ListUtils;
-              import org.openrewrite.java.tree.JavaType;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.internal.ListUtils;
+                                import org.openrewrite.java.tree.JavaType;
 
-              import java.util.List;
+                                import java.util.List;
 
-              class Names {
-                  List<String> names(JavaType.Method method) {
-                      String first = method.getParameterNames().get(0);
-                      return ListUtils.concat(method.getParameterNames(), first + method.getParameterTypes().size());
-                  }
-              }
-              """
-          )
+                                class Names {
+                                    List<String> names(JavaType.Method method) {
+                                        String first = method.getParameterNames().get(0);
+                                        return ListUtils.concat(method.getParameterNames(), first + method.getParameterTypes().size());
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

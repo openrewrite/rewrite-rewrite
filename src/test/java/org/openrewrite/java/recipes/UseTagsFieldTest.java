@@ -34,294 +34,294 @@ class UseTagsFieldTest implements RewriteTest {
     @Test
     void replaceSetOfCall() {
         rewriteRun(
-          java(
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              import java.util.Set;
+                                import java.util.Set;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public Set<String> getTags() {
-                      return Set.of("tag1", "tag2");
-                  }
+                                    @Override
+                                    public Set<String> getTags() {
+                                        return Set.of("tag1", "tag2");
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """,
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              import java.util.Set;
+                                import java.util.Set;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  Set<String> tags = Set.of("tag1", "tag2");
+                                    Set<String> tags = Set.of("tag1", "tag2");
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceCollectionsUnmodifiableSet() {
         rewriteRun(
-          java(
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              import java.util.Collections;
-              import java.util.HashSet;
-              import java.util.Set;
+                                import java.util.Collections;
+                                import java.util.HashSet;
+                                import java.util.Set;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public Set<String> getTags() {
-                      return Collections.unmodifiableSet(new HashSet<>(super.getTags()));
-                  }
+                                    @Override
+                                    public Set<String> getTags() {
+                                        return Collections.unmodifiableSet(new HashSet<>(super.getTags()));
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """,
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              import java.util.Collections;
-              import java.util.HashSet;
-              import java.util.Set;
+                                import java.util.Collections;
+                                import java.util.HashSet;
+                                import java.util.Set;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  Set<String> tags = Collections.unmodifiableSet(new HashSet<>(super.getTags()));
+                                    Set<String> tags = Collections.unmodifiableSet(new HashSet<>(super.getTags()));
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void notAnnotatedWithLombokValue() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              import java.util.Set;
+                                import java.util.Set;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public Set<String> getTags() {
-                      return Set.of("tag1", "tag2");
-                  }
+                                    @Override
+                                    public Set<String> getTags() {
+                                        return Set.of("tag1", "tag2");
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """,
-            """
-              import lombok.Getter;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.Getter;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              import java.util.Set;
+                                import java.util.Set;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Getter
-                  final Set<String> tags = Set.of("tag1", "tag2");
+                                    @Getter
+                                    final Set<String> tags = Set.of("tag1", "tag2");
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainInitializerFormatting() {
         rewriteRun(
-          java(
-            """
-              import lombok.Value;
-              import org.openrewrite.Recipe;
+                java(
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.Recipe;
 
-              import java.util.Arrays;
-              import java.util.HashSet;
-              import java.util.Set;
+                                import java.util.Arrays;
+                                import java.util.HashSet;
+                                import java.util.Set;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  String displayName = "My Recipe";
-                  String description = "My description.";
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    String displayName = "My Recipe";
+                                    String description = "My description.";
 
-                  @Override
-                  public Set<String> getTags() {
-                      return new HashSet<>( Arrays.asList( "tag1", "tag2" ) );
-                  }
-              }
-              """,
-            """
-              import lombok.Value;
-              import org.openrewrite.Recipe;
+                                    @Override
+                                    public Set<String> getTags() {
+                                        return new HashSet<>( Arrays.asList( "tag1", "tag2" ) );
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.Recipe;
 
-              import java.util.Arrays;
-              import java.util.HashSet;
-              import java.util.Set;
+                                import java.util.Arrays;
+                                import java.util.HashSet;
+                                import java.util.Set;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  String displayName = "My Recipe";
-                  String description = "My description.";
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    String displayName = "My Recipe";
+                                    String description = "My description.";
 
-                  Set<String> tags = new HashSet<>( Arrays.asList( "tag1", "tag2" ) );
-              }
-              """
-          )
+                                    Set<String> tags = new HashSet<>( Arrays.asList( "tag1", "tag2" ) );
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainSetImportWhenInitializerDoesNotReferenceSet() {
         rewriteRun(
-          spec -> spec.recipes(new UseTagsField(), new RemoveUnusedImports()),
-          java(
-            """
-              import lombok.EqualsAndHashCode;
-              import lombok.Value;
-              import org.openrewrite.Recipe;
+                spec -> spec.recipes(new UseTagsField(), new RemoveUnusedImports()),
+                java(
+                        """
+                                import lombok.EqualsAndHashCode;
+                                import lombok.Value;
+                                import org.openrewrite.Recipe;
 
-              import java.util.Arrays;
-              import java.util.HashSet;
-              import java.util.Set;
+                                import java.util.Arrays;
+                                import java.util.HashSet;
+                                import java.util.Set;
 
-              @EqualsAndHashCode(callSuper = false)
-              @Value
-              public class MyRecipe extends Recipe {
-                  String displayName = "My Recipe";
-                  String description = "My description.";
+                                @EqualsAndHashCode(callSuper = false)
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    String displayName = "My Recipe";
+                                    String description = "My description.";
 
-                  @Override
-                  public Set<String> getTags() {
-                      return new HashSet<>(Arrays.asList("liberty", "websphere"));
-                  }
-              }
-              """,
-            """
-              import lombok.EqualsAndHashCode;
-              import lombok.Value;
-              import org.openrewrite.Recipe;
+                                    @Override
+                                    public Set<String> getTags() {
+                                        return new HashSet<>(Arrays.asList("liberty", "websphere"));
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.EqualsAndHashCode;
+                                import lombok.Value;
+                                import org.openrewrite.Recipe;
 
-              import java.util.Arrays;
-              import java.util.HashSet;
-              import java.util.Set;
+                                import java.util.Arrays;
+                                import java.util.HashSet;
+                                import java.util.Set;
 
-              @EqualsAndHashCode(callSuper = false)
-              @Value
-              public class MyRecipe extends Recipe {
-                  String displayName = "My Recipe";
-                  String description = "My description.";
+                                @EqualsAndHashCode(callSuper = false)
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    String displayName = "My Recipe";
+                                    String description = "My description.";
 
-                  Set<String> tags = new HashSet<>(Arrays.asList("liberty", "websphere"));
-              }
-              """
-          )
+                                    Set<String> tags = new HashSet<>(Arrays.asList("liberty", "websphere"));
+                                }
+                                """
+                )
         );
     }
 
@@ -330,83 +330,83 @@ class UseTagsFieldTest implements RewriteTest {
         @Test
         void methodWithMultipleStatements() {
             rewriteRun(
-              java(
-                """
-                  import lombok.Value;
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
+                    java(
+                            """
+                                    import lombok.Value;
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
 
-                  import java.util.HashSet;
-                  import java.util.Set;
+                                    import java.util.HashSet;
+                                    import java.util.Set;
 
-                  @Value
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My Recipe";
-                      }
+                                    @Value
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My Recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public Set<String> getTags() {
-                          Set<String> tags = new HashSet<>(super.getTags());
-                          tags.add("my-tag");
-                          return tags;
-                      }
+                                        @Override
+                                        public Set<String> getTags() {
+                                            Set<String> tags = new HashSet<>(super.getTags());
+                                            tags.add("my-tag");
+                                            return tags;
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return TreeVisitor.noop();
-                      }
-                  }
-                  """
-              )
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return TreeVisitor.noop();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void notRecipeClass() {
             rewriteRun(
-              java(
-                """
-                  import lombok.Value;
+                    java(
+                            """
+                                    import lombok.Value;
 
-                  import java.util.Set;
+                                    import java.util.Set;
 
-                  @Value
-                  public class MyClass {
-                      public Set<String> getTags() {
-                          return Set.of("tag1", "tag2");
-                      }
-                  }
-                  """
-              )
+                                    @Value
+                                    public class MyClass {
+                                        public Set<String> getTags() {
+                                            return Set.of("tag1", "tag2");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldAlreadyExists() {
             rewriteRun(
-              java(
-                """
-                  import lombok.Value;
-                  import org.openrewrite.Recipe;
+                    java(
+                            """
+                                    import lombok.Value;
+                                    import org.openrewrite.Recipe;
 
-                  import java.util.Set;
+                                    import java.util.Set;
 
-                  @Value
-                  public class MyRecipe extends Recipe {
-                      String displayName = "My Recipe";
-                      String description = "My description.";
-                      Set<String> tags = Set.of("tag1", "tag2");
-                  }
-                  """
-              )
+                                    @Value
+                                    public class MyRecipe extends Recipe {
+                                        String displayName = "My Recipe";
+                                        String description = "My description.";
+                                        Set<String> tags = Set.of("tag1", "tag2");
+                                    }
+                                    """
+                    )
             );
         }
     }

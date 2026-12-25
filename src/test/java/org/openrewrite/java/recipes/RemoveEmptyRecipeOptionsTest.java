@@ -34,78 +34,78 @@ class RemoveEmptyRecipeOptionsTest implements RewriteTest {
     @Test
     void removeTrailingColon() {
         rewriteRun(
-          yaml(
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              displayName: My recipe
-              description: Does something useful.
-              recipeList:
-                - org.openrewrite.java.OrderImports:
-                - org.openrewrite.java.ChangeType:
-                    oldFullyQualifiedTypeName: com.example.Foo
-                    newFullyQualifiedTypeName: com.example.Bar
-                - org.openrewrite.java.RemoveUnusedImports:
-              """,
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              displayName: My recipe
-              description: Does something useful.
-              recipeList:
-                - org.openrewrite.java.OrderImports
-                - org.openrewrite.java.ChangeType:
-                    oldFullyQualifiedTypeName: com.example.Foo
-                    newFullyQualifiedTypeName: com.example.Bar
-                - org.openrewrite.java.RemoveUnusedImports
-              """
-          )
+                yaml(
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                displayName: My recipe
+                                description: Does something useful.
+                                recipeList:
+                                  - org.openrewrite.java.OrderImports:
+                                  - org.openrewrite.java.ChangeType:
+                                      oldFullyQualifiedTypeName: com.example.Foo
+                                      newFullyQualifiedTypeName: com.example.Bar
+                                  - org.openrewrite.java.RemoveUnusedImports:
+                                """,
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                displayName: My recipe
+                                description: Does something useful.
+                                recipeList:
+                                  - org.openrewrite.java.OrderImports
+                                  - org.openrewrite.java.ChangeType:
+                                      oldFullyQualifiedTypeName: com.example.Foo
+                                      newFullyQualifiedTypeName: com.example.Bar
+                                  - org.openrewrite.java.RemoveUnusedImports
+                                """
+                )
         );
     }
 
     @Test
     void emptyFlowMappingInPreconditions() {
         rewriteRun(
-          yaml(
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              preconditions:
-                - org.openrewrite.Singleton: {}
-              recipeList:
-                - org.openrewrite.java.OrderImports
-              """,
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              preconditions:
-                - org.openrewrite.Singleton
-              recipeList:
-                - org.openrewrite.java.OrderImports
-              """
-          )
+                yaml(
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                preconditions:
+                                  - org.openrewrite.Singleton: {}
+                                recipeList:
+                                  - org.openrewrite.java.OrderImports
+                                """,
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                preconditions:
+                                  - org.openrewrite.Singleton
+                                recipeList:
+                                  - org.openrewrite.java.OrderImports
+                                """
+                )
         );
     }
 
     @Test
     void keepTrailingComment() {
         rewriteRun(
-          yaml(
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              recipeList:
-                - org.openrewrite.java.OrderImports: # sort imports
-                - org.openrewrite.java.RemoveUnusedImports
-              """,
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              recipeList:
-                - org.openrewrite.java.OrderImports # sort imports
-                - org.openrewrite.java.RemoveUnusedImports
-              """
-          )
+                yaml(
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                recipeList:
+                                  - org.openrewrite.java.OrderImports: # sort imports
+                                  - org.openrewrite.java.RemoveUnusedImports
+                                """,
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                recipeList:
+                                  - org.openrewrite.java.OrderImports # sort imports
+                                  - org.openrewrite.java.RemoveUnusedImports
+                                """
+                )
         );
     }
 
@@ -115,32 +115,32 @@ class RemoveEmptyRecipeOptionsTest implements RewriteTest {
         @Test
         void withOptions() {
             rewriteRun(
-              yaml(
-                """
-                  type: specs.openrewrite.org/v1beta/recipe
-                  name: com.example.MyRecipe
-                  recipeList:
-                    - org.openrewrite.java.OrderImports
-                    - org.openrewrite.java.RemoveUnusedImports:
-                        detectAmbiguousImports: true
-                  """
-              )
+                    yaml(
+                            """
+                                    type: specs.openrewrite.org/v1beta/recipe
+                                    name: com.example.MyRecipe
+                                    recipeList:
+                                      - org.openrewrite.java.OrderImports
+                                      - org.openrewrite.java.RemoveUnusedImports:
+                                          detectAmbiguousImports: true
+                                    """
+                    )
             );
         }
 
         @Test
         void notRecipeDocument() {
             rewriteRun(
-              yaml(
-                """
-                  type: specs.openrewrite.org/v1beta/style
-                  name: com.example.MyStyle
-                  styleConfigs:
-                    - org.openrewrite.java.style.ImportLayoutStyle:
-                  recipeList:
-                    - org.openrewrite.java.OrderImports:
-                  """
-              )
+                    yaml(
+                            """
+                                    type: specs.openrewrite.org/v1beta/style
+                                    name: com.example.MyStyle
+                                    styleConfigs:
+                                      - org.openrewrite.java.style.ImportLayoutStyle:
+                                    recipeList:
+                                      - org.openrewrite.java.OrderImports:
+                                    """
+                    )
             );
         }
     }

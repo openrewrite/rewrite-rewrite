@@ -44,13 +44,13 @@ public class RecipeEqualsAndHashCodeCallSuper extends Recipe {
                     @Override
                     public J.Annotation visitAnnotation(J.Annotation annotation, ExecutionContext ctx) {
                         if (TypeUtils.isOfClassType(annotation.getType(), "lombok.EqualsAndHashCode") &&
-                            getCursor().getParentTreeCursor().getValue() instanceof J.ClassDeclaration) {
+                                getCursor().getParentTreeCursor().getValue() instanceof J.ClassDeclaration) {
                             return (J.Annotation) new JavaIsoVisitor<ExecutionContext>() {
                                 @Override
                                 public J.Assignment visitAssignment(J.Assignment assignment, ExecutionContext ctx) {
                                     if (assignment.getVariable() instanceof J.Identifier &&
-                                        "callSuper".equals(((J.Identifier) assignment.getVariable()).getSimpleName()) &&
-                                        J.Literal.isLiteralValue(assignment.getAssignment(), true)) {
+                                            "callSuper".equals(((J.Identifier) assignment.getVariable()).getSimpleName()) &&
+                                            J.Literal.isLiteralValue(assignment.getAssignment(), true)) {
                                         return assignment.withAssignment(((J.Literal) assignment.getAssignment())
                                                 .withValue(false).withValueSource("false"));
                                     }

@@ -28,133 +28,133 @@ class RecipeClassesShouldBePublicTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()))
-          .recipe(new RecipeClassesShouldBePublic());
+                .recipe(new RecipeClassesShouldBePublic());
     }
 
     @DocumentExample
     @Test
     void packagePrivateRecipeClassShouldBePublic() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description";
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description";
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description";
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void privateRecipeClassShouldBePublic() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              private class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                private class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description";
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description";
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description";
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void finalRecipeClassShouldBePublic() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              final class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                final class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description";
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description";
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              public final class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                public final class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description";
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -164,76 +164,76 @@ class RecipeClassesShouldBePublicTest implements RewriteTest {
         @Test
         void noChangeAlreadyPublic() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
 
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My Recipe";
-                      }
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My Recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description";
-                      }
-                  }
-                  """
-              )
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description";
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeNestedRecipeClass() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
 
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My Recipe";
-                      }
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My Recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description";
+                                        }
 
-                      static class InnerRecipe extends Recipe {
-                          @Override
-                          public String getDisplayName() {
-                              return "Inner Recipe";
-                          }
+                                        static class InnerRecipe extends Recipe {
+                                            @Override
+                                            public String getDisplayName() {
+                                                return "Inner Recipe";
+                                            }
 
-                          @Override
-                          public String getDescription() {
-                              return "Inner description";
-                          }
-                      }
-                  }
-                  """
-              )
+                                            @Override
+                                            public String getDescription() {
+                                                return "Inner description";
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeNotRecipe() {
             rewriteRun(
-              java(
-                """
-                  class MyClass {
-                      void myMethod() {
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    class MyClass {
+                                        void myMethod() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

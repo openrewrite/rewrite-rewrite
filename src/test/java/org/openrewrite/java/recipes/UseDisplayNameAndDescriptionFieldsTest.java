@@ -33,323 +33,323 @@ class UseDisplayNameAndDescriptionFieldsTest implements RewriteTest {
     @Test
     void replaceSimpleStringLiteralMethods() {
         rewriteRun(
-          java(
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """,
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  String displayName = "My Recipe";
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    String displayName = "My Recipe";
 
-                  String description = "My description.";
+                                    String description = "My description.";
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceStringConcatenation() {
         rewriteRun(
-          java(
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My" + (" ") + "Recipe";
-                  }
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My" + (" ") + "Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "First line. " +
-                              "Second line.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "First line. " +
+                                                "Second line.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """,
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  String displayName = "My" + (" ") + "Recipe";
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    String displayName = "My" + (" ") + "Recipe";
 
-                  String description = "First line. " +
-                          "Second line.";
+                                    String description = "First line. " +
+                                            "Second line.";
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceOnlyDisplayName() {
         rewriteRun(
-          java(
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return someMethod();
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return someMethod();
+                                    }
 
-                  private String someMethod() {
-                      return "description";
-                  }
+                                    private String someMethod() {
+                                        return "description";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """,
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  String displayName = "My Recipe";
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    String displayName = "My Recipe";
 
-                  @Override
-                  public String getDescription() {
-                      return someMethod();
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return someMethod();
+                                    }
 
-                  private String someMethod() {
-                      return "description";
-                  }
+                                    private String someMethod() {
+                                        return "description";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceOnlyDescription() {
         rewriteRun(
-          java(
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return computeName();
-                  }
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return computeName();
+                                    }
 
-                  private String computeName() {
-                      return "My Recipe";
-                  }
+                                    private String computeName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """,
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return computeName();
-                  }
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return computeName();
+                                    }
 
-                  private String computeName() {
-                      return "My Recipe";
-                  }
+                                    private String computeName() {
+                                        return "My Recipe";
+                                    }
 
-                  String description = "My description.";
+                                    String description = "My description.";
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void handleEscapedCharacters() {
         rewriteRun(
-          java(
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My \\"Recipe\\"";
-                  }
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My \\"Recipe\\"";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "Line 1\\nLine 2";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "Line 1\\nLine 2";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """,
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  String displayName = "My \\"Recipe\\"";
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    String displayName = "My \\"Recipe\\"";
 
-                  String description = "Line 1\\nLine 2";
+                                    String description = "Line 1\\nLine 2";
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void notAnnotatedWithLombokValue() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """,
-            """
-              import lombok.Getter;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.Getter;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              public class MyRecipe extends Recipe {
-                  @Getter
-                  final String displayName = "My Recipe";
+                                public class MyRecipe extends Recipe {
+                                    @Getter
+                                    final String displayName = "My Recipe";
 
-                  @Getter
-                  final String description = "My description.";
+                                    @Getter
+                                    final String description = "My description.";
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -358,228 +358,228 @@ class UseDisplayNameAndDescriptionFieldsTest implements RewriteTest {
         @Test
         void methodCallsOtherMethods() {
             rewriteRun(
-              java(
-                """
-                  import lombok.Value;
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
+                    java(
+                            """
+                                    import lombok.Value;
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
 
-                  @Value
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return computeName();
-                      }
+                                    @Value
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return computeName();
+                                        }
 
-                      private String computeName() {
-                          return "My Recipe";
-                      }
+                                        private String computeName() {
+                                            return "My Recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return computeDescription();
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return computeDescription();
+                                        }
 
-                      private String computeDescription() {
-                          return "My description.";
-                      }
+                                        private String computeDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return TreeVisitor.noop();
-                      }
-                  }
-                  """
-              )
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return TreeVisitor.noop();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void notRecipeClass() {
             rewriteRun(
-              java(
-                """
-                  import lombok.Value;
+                    java(
+                            """
+                                    import lombok.Value;
 
-                  @Value
-                  public class MyClass {
-                      public String getDisplayName() {
-                          return "My Name";
-                      }
+                                    @Value
+                                    public class MyClass {
+                                        public String getDisplayName() {
+                                            return "My Name";
+                                        }
 
-                      public String getDescription() {
-                          return "My description.";
-                      }
-                  }
-                  """
-              )
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldsAlreadyExist() {
             rewriteRun(
-              java(
-                """
-                  import lombok.Value;
-                  import org.openrewrite.Recipe;
+                    java(
+                            """
+                                    import lombok.Value;
+                                    import org.openrewrite.Recipe;
 
-                  @Value
-                  public class MyRecipe extends Recipe {
-                      String displayName = "My Recipe";
-                      String description = "My description.";
-                  }
-                  """
-              )
+                                    @Value
+                                    public class MyRecipe extends Recipe {
+                                        String displayName = "My Recipe";
+                                        String description = "My description.";
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void optionNamedDescription() {
             rewriteRun(
-              java(
-                """
-                  import lombok.Value;
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Option;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
+                    java(
+                            """
+                                    import lombok.Value;
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Option;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
 
-                  @Value
-                  public class MyRecipe extends Recipe {
-                      @Option(displayName = "Description", description = "The label description.")
-                      String description;
+                                    @Value
+                                    public class MyRecipe extends Recipe {
+                                        @Option(displayName = "Description", description = "The label description.")
+                                        String description;
 
-                      @Override
-                      public String getDisplayName() {
-                          return "My Recipe";
-                      }
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My Recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return TreeVisitor.noop();
-                      }
-                  }
-                  """
-              )
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return TreeVisitor.noop();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void optionNamedDisplayName() {
             rewriteRun(
-              java(
-                """
-                  import lombok.Value;
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Option;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
+                    java(
+                            """
+                                    import lombok.Value;
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Option;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
 
-                  @Value
-                  public class MyRecipe extends Recipe {
-                      @Option(displayName = "Display name", description = "The label display name.")
-                      String displayName;
+                                    @Value
+                                    public class MyRecipe extends Recipe {
+                                        @Option(displayName = "Display name", description = "The label display name.")
+                                        String displayName;
 
-                      @Override
-                      public String getDisplayName() {
-                          return "My Recipe";
-                      }
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My Recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return TreeVisitor.noop();
-                      }
-                  }
-                  """
-              )
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return TreeVisitor.noop();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void inheritedFieldNamedDescription() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.Recipe;
+                    java(
+                            """
+                                    import org.openrewrite.Recipe;
 
-                  public abstract class BaseRecipe extends Recipe {
-                      protected String description;
-                  }
-                  """
-              ),
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.TreeVisitor;
+                                    public abstract class BaseRecipe extends Recipe {
+                                        protected String description;
+                                    }
+                                    """
+                    ),
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.TreeVisitor;
 
-                  public class MyRecipe extends BaseRecipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My Recipe";
-                      }
+                                    public class MyRecipe extends BaseRecipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My Recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return TreeVisitor.noop();
-                      }
-                  }
-                  """
-              )
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return TreeVisitor.noop();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void inheritedFieldNamedDisplayName() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.Recipe;
+                    java(
+                            """
+                                    import org.openrewrite.Recipe;
 
-                  public abstract class BaseRecipe extends Recipe {
-                      protected String displayName;
-                  }
-                  """
-              ),
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.TreeVisitor;
+                                    public abstract class BaseRecipe extends Recipe {
+                                        protected String displayName;
+                                    }
+                                    """
+                    ),
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.TreeVisitor;
 
-                  public class MyRecipe extends BaseRecipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My Recipe";
-                      }
+                                    public class MyRecipe extends BaseRecipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My Recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return TreeVisitor.noop();
-                      }
-                  }
-                  """
-              )
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return TreeVisitor.noop();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

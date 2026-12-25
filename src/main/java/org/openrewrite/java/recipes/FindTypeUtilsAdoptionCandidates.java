@@ -62,18 +62,18 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
                         if (isFieldOwnerCheck(method) && UseTypeUtilsIsFieldDeclaredBy.provableField(method, getCursor()) == null) {
                             return found(m, "Field owner check", "TypeUtils.isFieldDeclaredBy(variable or expression, fqn)",
                                     "`isFieldDeclaredBy` is false for local variables and parameters, whose owner is a method, and matches the class exactly. " +
-                                    "Confirm the variable is a field and the check means \"declared by exactly this class\".", ctx);
+                                            "Confirm the variable is a field and the check means \"declared by exactly this class\".", ctx);
                         }
                         if (FIND_OVERRIDDEN_METHOD.matches(method) && isClimbing(method, getCursor())) {
                             return found(m, "Climbing findOverriddenMethod", "TypeUtils.findOverriddenMethods(method)",
                                     "`findOverriddenMethods` returns every overridden method across superclasses and interfaces, nearest first, " +
-                                    "where one call at a time follows a single path. Confirm the loop wants all of them.", ctx);
+                                            "where one call at a time follows a single path. Confirm the loop wants all of them.", ctx);
                         }
                         RenameThenRetype rename = RenameThenRetype.of(method);
                         if (rename != null && !isRedundant(method, getCursor())) {
                             return found(m, "Rename then retype", "withName(name.withSimpleName(s).withType(t)) alone",
                                     "`withName` sets the method type that the name carries, or renames the current one. " +
-                                    "Drop `withMethodType` where the type is the renamed method type, never null.", ctx);
+                                            "Drop `withMethodType` where the type is the renamed method type, never null.", ctx);
                         }
                         if (isRetypeThenStaleRename(method)) {
                             return found(m, "Retype then rename", "withName(..).withMethodType(t), or a name that carries t",
@@ -88,7 +88,7 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
                         if (method.getBody() != null && walksSupertypesLookingUpMethods(method)) {
                             return found(md, "Supertype walk that looks up methods", "TypeUtils.findOverriddenMethods(method)",
                                     "Only a walk that collects the methods a method overrides is replaceable. " +
-                                    "`findOverriddenMethods` visits each supertype once and applies `findOverriddenMethod`'s visibility rules.", ctx);
+                                            "`findOverriddenMethods` visits each supertype once and applies `findOverriddenMethod`'s visibility rules.", ctx);
                         }
                         return md;
                     }
@@ -158,7 +158,7 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
             @Override
             public J.Assignment visitAssignment(J.Assignment assignment, AtomicBoolean found) {
                 if (assignment.getVariable() instanceof J.Identifier &&
-                    name.equals(((J.Identifier) assignment.getVariable()).getSimpleName())) {
+                        name.equals(((J.Identifier) assignment.getVariable()).getSimpleName())) {
                     found.set(true);
                 }
                 return super.visitAssignment(assignment, found);
@@ -179,8 +179,8 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
         }
         Expression select = method.getSelect();
         return select instanceof J.MethodInvocation &&
-               (INVOCATION_WITH_METHOD_TYPE.matches((J.MethodInvocation) select) ||
-                DECLARATION_WITH_METHOD_TYPE.matches((J.MethodInvocation) select));
+                (INVOCATION_WITH_METHOD_TYPE.matches((J.MethodInvocation) select) ||
+                        DECLARATION_WITH_METHOD_TYPE.matches((J.MethodInvocation) select));
     }
 
     /**
@@ -218,11 +218,11 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
         for (Cursor c = cursor.getParent(); c != null; c = c.getParent()) {
             Object value = c.getValue();
             if (value instanceof J.MethodInvocation && self != null &&
-                TypeUtils.isOfType(((J.MethodInvocation) value).getMethodType(), self)) {
+                    TypeUtils.isOfType(((J.MethodInvocation) value).getMethodType(), self)) {
                 return true;
             }
             if (value instanceof J.ForEachLoop.Control ||
-                value instanceof J.Assignment && cursor.firstEnclosing(Loop.class) != null) {
+                    value instanceof J.Assignment && cursor.firstEnclosing(Loop.class) != null) {
                 return true;
             }
             if (value instanceof Statement && !(value instanceof J.MethodInvocation) && !(value instanceof J.Assignment)) {

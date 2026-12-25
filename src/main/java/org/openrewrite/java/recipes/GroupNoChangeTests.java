@@ -55,9 +55,9 @@ public class GroupNoChangeTests extends Recipe {
             "^(add|change|convert|delete|fix|insert|migrate|move|remove|rename|replace|simplif(?:y|ie)|update|upgrade|use)(e?s)?([A-Z_0-9].*)?$");
     private static final Pattern NO_CHANGE_SUGGESTING_NAME = Pattern.compile(
             "(^|[a-z0-9_])(Not|No|Nothing|Never|Dont|Doesnt|Keep|Keeps|Retain|Retains|Preserve|Preserves|Ignore|Ignores|Ignored|" +
-            "Skip|Skips|Skipped|Leave|Leaves|Unchanged|Already|Noop|Untouched)([A-Z_0-9]|$)|" +
-            "^(not|no|nothing|never|dont|doesNot|doNot|keep|keeps|retain|retains|preserve|preserves|ignore|ignores|ignored|" +
-            "skip|skips|skipped|leave|leaves|unchanged|already|noop|untouched)([A-Z_0-9]|$)");
+                    "Skip|Skips|Skipped|Leave|Leaves|Unchanged|Already|Noop|Untouched)([A-Z_0-9]|$)|" +
+                    "^(not|no|nothing|never|dont|doesNot|doNot|keep|keeps|retain|retains|preserve|preserves|ignore|ignores|ignored|" +
+                    "skip|skips|skipped|leave|leaves|unchanged|already|noop|untouched)([A-Z_0-9]|$)");
 
     @Getter
     final String displayName = "Group no-change tests in a `@Nested class NoChange`";
@@ -75,8 +75,8 @@ public class GroupNoChangeTests extends Recipe {
             @Override
             public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
                 if (!(getCursor().getParentTreeCursor().getValue() instanceof J.CompilationUnit) ||
-                    classDecl.getKind() != J.ClassDeclaration.Kind.Type.Class ||
-                    classDecl.hasModifier(J.Modifier.Type.Abstract)) {
+                        classDecl.getKind() != J.ClassDeclaration.Kind.Type.Class ||
+                        classDecl.hasModifier(J.Modifier.Type.Abstract)) {
                     return classDecl;
                 }
 
@@ -248,9 +248,9 @@ public class GroupNoChangeTests extends Recipe {
         J.MethodInvocation invocation = (J.MethodInvocation) sourceSpecs;
         JavaType.Method methodType = invocation.getMethodType();
         if (methodType == null ||
-            !TypeUtils.isAssignableTo(SOURCE_SPECS_FQN, methodType.getReturnType()) ||
-            !isSourceSpecFactory(methodType.getDeclaringType()) ||
-            methodType.getParameterTypes().isEmpty()) {
+                !TypeUtils.isAssignableTo(SOURCE_SPECS_FQN, methodType.getReturnType()) ||
+                !isSourceSpecFactory(methodType.getDeclaringType()) ||
+                methodType.getParameterTypes().isEmpty()) {
             return Expectation.UNKNOWN;
         }
 
@@ -272,7 +272,7 @@ public class GroupNoChangeTests extends Recipe {
             } else if (TypeUtils.isString(parameterType)) {
                 strings++;
             } else if (TypeUtils.isOfClassType(parameterType, "java.util.function.UnaryOperator") ||
-                       TypeUtils.isOfClassType(parameterType, "java.util.function.Function")) {
+                    TypeUtils.isOfClassType(parameterType, "java.util.function.Function")) {
                 return Expectation.CHANGE;
             }
         }
@@ -307,7 +307,7 @@ public class GroupNoChangeTests extends Recipe {
             @Override
             public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean found) {
                 if (CHANGE_ASSERTIONS.contains(method.getSimpleName()) ||
-                    method.getSelect() == null && OBJECT_METHODS.contains(method.getSimpleName())) {
+                        method.getSelect() == null && OBJECT_METHODS.contains(method.getSimpleName())) {
                     found.set(true);
                     return method;
                 }

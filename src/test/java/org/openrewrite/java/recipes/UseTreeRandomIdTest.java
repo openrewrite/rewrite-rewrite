@@ -27,88 +27,88 @@ class UseTreeRandomIdTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new UseTreeRandomId())
-          .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
+                .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
     @DocumentExample
     @Test
     void replacesUUIDRandomId() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-              import org.openrewrite.marker.Markers;
-              import org.openrewrite.java.tree.Space;
+                java(
+                        """
+                                import org.openrewrite.java.tree.J;
+                                import org.openrewrite.java.tree.JavaType;
+                                import org.openrewrite.marker.Markers;
+                                import org.openrewrite.java.tree.Space;
 
-              import java.util.UUID;
-              import static java.util.UUID.randomUUID;
+                                import java.util.UUID;
+                                import static java.util.UUID.randomUUID;
 
-              class Foo {
-                  void bar() {
-                      J.Literal literal1 = new J.Literal(UUID.randomUUID(), Space.EMPTY, Markers.EMPTY, null, null, null, JavaType.Primitive.Boolean);
-                      J.Literal literal2 = new J.Literal(randomUUID(), Space.EMPTY, Markers.EMPTY, null, null, null, JavaType.Primitive.Boolean);
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.Tree;
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-              import org.openrewrite.marker.Markers;
-              import org.openrewrite.java.tree.Space;
+                                class Foo {
+                                    void bar() {
+                                        J.Literal literal1 = new J.Literal(UUID.randomUUID(), Space.EMPTY, Markers.EMPTY, null, null, null, JavaType.Primitive.Boolean);
+                                        J.Literal literal2 = new J.Literal(randomUUID(), Space.EMPTY, Markers.EMPTY, null, null, null, JavaType.Primitive.Boolean);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Tree;
+                                import org.openrewrite.java.tree.J;
+                                import org.openrewrite.java.tree.JavaType;
+                                import org.openrewrite.marker.Markers;
+                                import org.openrewrite.java.tree.Space;
 
-              class Foo {
-                  void bar() {
-                      J.Literal literal1 = new J.Literal(Tree.randomId(), Space.EMPTY, Markers.EMPTY, null, null, null, JavaType.Primitive.Boolean);
-                      J.Literal literal2 = new J.Literal(Tree.randomId(), Space.EMPTY, Markers.EMPTY, null, null, null, JavaType.Primitive.Boolean);
-                  }
-              }
-              """
-          )
+                                class Foo {
+                                    void bar() {
+                                        J.Literal literal1 = new J.Literal(Tree.randomId(), Space.EMPTY, Markers.EMPTY, null, null, null, JavaType.Primitive.Boolean);
+                                        J.Literal literal2 = new J.Literal(Tree.randomId(), Space.EMPTY, Markers.EMPTY, null, null, null, JavaType.Primitive.Boolean);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotReplaceRegularUse() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-              import org.openrewrite.marker.Markers;
-              import org.openrewrite.java.tree.Space;
+                java(
+                        """
+                                import org.openrewrite.java.tree.J;
+                                import org.openrewrite.java.tree.JavaType;
+                                import org.openrewrite.marker.Markers;
+                                import org.openrewrite.java.tree.Space;
 
-              import java.util.UUID;
+                                import java.util.UUID;
 
-              class Foo {
-                  Foo(UUID uuid) {}
+                                class Foo {
+                                    Foo(UUID uuid) {}
 
-                  void bar() {
-                      J.Literal literal1 = new J.Literal(UUID.randomUUID(), Space.EMPTY, Markers.EMPTY, null, null, null, JavaType.Primitive.Boolean);
-                      Foo untouched = new Foo(UUID.randomUUID());
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.Tree;
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-              import org.openrewrite.marker.Markers;
-              import org.openrewrite.java.tree.Space;
+                                    void bar() {
+                                        J.Literal literal1 = new J.Literal(UUID.randomUUID(), Space.EMPTY, Markers.EMPTY, null, null, null, JavaType.Primitive.Boolean);
+                                        Foo untouched = new Foo(UUID.randomUUID());
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Tree;
+                                import org.openrewrite.java.tree.J;
+                                import org.openrewrite.java.tree.JavaType;
+                                import org.openrewrite.marker.Markers;
+                                import org.openrewrite.java.tree.Space;
 
-              import java.util.UUID;
+                                import java.util.UUID;
 
-              class Foo {
-                  Foo(UUID uuid) {}
+                                class Foo {
+                                    Foo(UUID uuid) {}
 
-                  void bar() {
-                      J.Literal literal1 = new J.Literal(Tree.randomId(), Space.EMPTY, Markers.EMPTY, null, null, null, JavaType.Primitive.Boolean);
-                      Foo untouched = new Foo(UUID.randomUUID());
-                  }
-              }
-              """
-          )
+                                    void bar() {
+                                        J.Literal literal1 = new J.Literal(Tree.randomId(), Space.EMPTY, Markers.EMPTY, null, null, null, JavaType.Primitive.Boolean);
+                                        Foo untouched = new Foo(UUID.randomUUID());
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

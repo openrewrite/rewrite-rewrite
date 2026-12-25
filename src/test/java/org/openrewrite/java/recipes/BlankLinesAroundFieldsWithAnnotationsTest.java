@@ -33,31 +33,31 @@ class BlankLinesAroundFieldsWithAnnotationsTest implements RewriteTest {
     @Test
     void spaceBetweenFields() {
         rewriteRun(
-          java(
-            """
-              class Test {
-                  @Deprecated
-                  int a;
-                  int b;
-                  @Deprecated
-                  int c;
-                  int d;
-              }
-              """,
-            """
-              class Test {
-                  @Deprecated
-                  int a;
+                java(
+                        """
+                                class Test {
+                                    @Deprecated
+                                    int a;
+                                    int b;
+                                    @Deprecated
+                                    int c;
+                                    int d;
+                                }
+                                """,
+                        """
+                                class Test {
+                                    @Deprecated
+                                    int a;
 
-                  int b;
+                                    int b;
 
-                  @Deprecated
-                  int c;
+                                    @Deprecated
+                                    int c;
 
-                  int d;
-              }
-              """
-          )
+                                    int d;
+                                }
+                                """
+                )
         );
     }
 
@@ -66,23 +66,23 @@ class BlankLinesAroundFieldsWithAnnotationsTest implements RewriteTest {
         // When there's a trailing comment on the previous line but no blank line,
         // we skip modification to avoid corrupting the comment placement.
         rewriteRun(
-          java(
-            """
-              class Test {
-                  private static final String VALUE = "LOGGER"; // trailing comment
-                  @Deprecated
-                  String displayName = "Migrate from Plexus";
-              }
-              """,
-            """
-              class Test {
-                  private static final String VALUE = "LOGGER"; // trailing comment
+                java(
+                        """
+                                class Test {
+                                    private static final String VALUE = "LOGGER"; // trailing comment
+                                    @Deprecated
+                                    String displayName = "Migrate from Plexus";
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private static final String VALUE = "LOGGER"; // trailing comment
 
-                  @Deprecated
-                  String displayName = "Migrate from Plexus";
-              }
-              """
-          )
+                                    @Deprecated
+                                    String displayName = "Migrate from Plexus";
+                                }
+                                """
+                )
         );
     }
 
@@ -91,41 +91,41 @@ class BlankLinesAroundFieldsWithAnnotationsTest implements RewriteTest {
         // When there's a trailing comment on the previous line but no blank line,
         // we skip modification to avoid corrupting the comment placement.
         rewriteRun(
-          java(
-            """
-              class Test {
-                  private static final String VALUE = "LOGGER";
-                  // leading comment
-                  @Deprecated
-                  String displayName = "Migrate from Plexus";
-              }
-              """,
-            """
-              class Test {
-                  private static final String VALUE = "LOGGER";
+                java(
+                        """
+                                class Test {
+                                    private static final String VALUE = "LOGGER";
+                                    // leading comment
+                                    @Deprecated
+                                    String displayName = "Migrate from Plexus";
+                                }
+                                """,
+                        """
+                                class Test {
+                                    private static final String VALUE = "LOGGER";
 
-                  // leading comment
-                  @Deprecated
-                  String displayName = "Migrate from Plexus";
-              }
-              """
-          )
+                                    // leading comment
+                                    @Deprecated
+                                    String displayName = "Migrate from Plexus";
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preserveExistingBlankLineWithTrailingComment() {
         rewriteRun(
-          java(
-            """
-              class Test {
-                  private static final String LOGGER_VARIABLE_NAME = "LOGGER"; // Already newline after comment
+                java(
+                        """
+                                class Test {
+                                    private static final String LOGGER_VARIABLE_NAME = "LOGGER"; // Already newline after comment
 
-                  @Deprecated
-                  String displayName = "Migrate from Plexus";
-              }
-              """
-          )
+                                    @Deprecated
+                                    String displayName = "Migrate from Plexus";
+                                }
+                                """
+                )
         );
     }
 }

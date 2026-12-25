@@ -28,84 +28,84 @@ class RecipeEqualsAndHashCodeCallSuperTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new RecipeEqualsAndHashCodeCallSuper())
-          .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
+                .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
     @DocumentExample
     @Test
     void recipeEqualsAndHashCodeCallSuper() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.Recipe;
-              import lombok.EqualsAndHashCode;
-              import lombok.Value;
+                java(
+                        """
+                                import org.openrewrite.Recipe;
+                                import lombok.EqualsAndHashCode;
+                                import lombok.Value;
 
-              @Value
-              @EqualsAndHashCode(callSuper = true)
-              class MyRecipe extends Recipe {
-              }
-              """,
-            """
-              import org.openrewrite.Recipe;
-              import lombok.EqualsAndHashCode;
-              import lombok.Value;
+                                @Value
+                                @EqualsAndHashCode(callSuper = true)
+                                class MyRecipe extends Recipe {
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Recipe;
+                                import lombok.EqualsAndHashCode;
+                                import lombok.Value;
 
-              @Value
-              @EqualsAndHashCode(callSuper = false)
-              class MyRecipe extends Recipe {
-              }
-              """
-          )
+                                @Value
+                                @EqualsAndHashCode(callSuper = false)
+                                class MyRecipe extends Recipe {
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainExclude() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.Recipe;
-              import lombok.EqualsAndHashCode;
-              import lombok.Value;
+                java(
+                        """
+                                import org.openrewrite.Recipe;
+                                import lombok.EqualsAndHashCode;
+                                import lombok.Value;
 
-              @Value
-              @EqualsAndHashCode(callSuper = true, exclude = "messages")
-              class MyRecipe extends Recipe {
-                  String messages;
-              }
-              """,
-            """
-              import org.openrewrite.Recipe;
-              import lombok.EqualsAndHashCode;
-              import lombok.Value;
+                                @Value
+                                @EqualsAndHashCode(callSuper = true, exclude = "messages")
+                                class MyRecipe extends Recipe {
+                                    String messages;
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Recipe;
+                                import lombok.EqualsAndHashCode;
+                                import lombok.Value;
 
-              @Value
-              @EqualsAndHashCode(callSuper = false, exclude = "messages")
-              class MyRecipe extends Recipe {
-                  String messages;
-              }
-              """
-          )
+                                @Value
+                                @EqualsAndHashCode(callSuper = false, exclude = "messages")
+                                class MyRecipe extends Recipe {
+                                    String messages;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void skipFalse() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.Recipe;
-              import lombok.EqualsAndHashCode;
-              import lombok.Value;
+                java(
+                        """
+                                import org.openrewrite.Recipe;
+                                import lombok.EqualsAndHashCode;
+                                import lombok.Value;
 
-              @Value
-              @EqualsAndHashCode(callSuper = false, exclude = "messages")
-              class MyRecipe extends Recipe {
-                  String messages;
-              }
-              """
-          )
+                                @Value
+                                @EqualsAndHashCode(callSuper = false, exclude = "messages")
+                                class MyRecipe extends Recipe {
+                                    String messages;
+                                }
+                                """
+                )
         );
     }
 }

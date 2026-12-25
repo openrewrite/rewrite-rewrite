@@ -33,137 +33,137 @@ class SingleDocumentExampleTest implements RewriteTest {
     @Test
     void onlyKeepFirstExample() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.junit.jupiter.api.Test;
-              import org.openrewrite.DocumentExample;
-              import org.openrewrite.test.RewriteTest;
+                //language=java
+                java(
+                        """
+                                import org.junit.jupiter.api.Test;
+                                import org.openrewrite.DocumentExample;
+                                import org.openrewrite.test.RewriteTest;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class UnnecessaryParenthesesTest implements RewriteTest {
-                  @DocumentExample
-                  @Test
-                  void test1() {
-                      rewriteRun(
-                        java(
-                          \"""
-                            BEFORE
-                            \""",
-                          \"""
-                            AFTER
-                            \"""
-                        )
-                      );
-                  }
+                                class UnnecessaryParenthesesTest implements RewriteTest {
+                                    @DocumentExample
+                                    @Test
+                                    void test1() {
+                                        rewriteRun(
+                                          java(
+                                            \"""
+                                              BEFORE
+                                              \""",
+                                            \"""
+                                              AFTER
+                                              \"""
+                                          )
+                                        );
+                                    }
 
-                  @DocumentExample
-                  @Test
-                  void test2() {
-                      rewriteRun(
-                        java(
-                          \"""
-                            BEFORE
-                            \""",
-                          \"""
-                            AFTER
-                            \"""
-                        )
-                      );
-                  }
-              }
-              """,
-            """
-              import org.junit.jupiter.api.Test;
-              import org.openrewrite.DocumentExample;
-              import org.openrewrite.test.RewriteTest;
+                                    @DocumentExample
+                                    @Test
+                                    void test2() {
+                                        rewriteRun(
+                                          java(
+                                            \"""
+                                              BEFORE
+                                              \""",
+                                            \"""
+                                              AFTER
+                                              \"""
+                                          )
+                                        );
+                                    }
+                                }
+                                """,
+                        """
+                                import org.junit.jupiter.api.Test;
+                                import org.openrewrite.DocumentExample;
+                                import org.openrewrite.test.RewriteTest;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class UnnecessaryParenthesesTest implements RewriteTest {
-                  @DocumentExample
-                  @Test
-                  void test1() {
-                      rewriteRun(
-                        java(
-                          \"""
-                            BEFORE
-                            \""",
-                          \"""
-                            AFTER
-                            \"""
-                        )
-                      );
-                  }
+                                class UnnecessaryParenthesesTest implements RewriteTest {
+                                    @DocumentExample
+                                    @Test
+                                    void test1() {
+                                        rewriteRun(
+                                          java(
+                                            \"""
+                                              BEFORE
+                                              \""",
+                                            \"""
+                                              AFTER
+                                              \"""
+                                          )
+                                        );
+                                    }
 
-                  @Test
-                  void test2() {
-                      rewriteRun(
-                        java(
-                          \"""
-                            BEFORE
-                            \""",
-                          \"""
-                            AFTER
-                            \"""
-                        )
-                      );
-                  }
-              }
-              """
-          )
+                                    @Test
+                                    void test2() {
+                                        rewriteRun(
+                                          java(
+                                            \"""
+                                              BEFORE
+                                              \""",
+                                            \"""
+                                              AFTER
+                                              \"""
+                                          )
+                                        );
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removeFromParamterizedTest() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.DocumentExample;
-              import org.openrewrite.test.RewriteTest;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.DocumentExample;
+                                import org.openrewrite.test.RewriteTest;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class UnnecessaryParenthesesTest implements RewriteTest {
-                  @DocumentExample
-                  void test1(String input) {
-                      rewriteRun(
-                        java(
-                          \"""
-                            BEFORE: %s
-                            \""".formatted(input),
-                          \"""
-                            AFTER: %s
-                            \""".formatted(input)
-                        )
-                      );
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.test.RewriteTest;
+                                class UnnecessaryParenthesesTest implements RewriteTest {
+                                    @DocumentExample
+                                    void test1(String input) {
+                                        rewriteRun(
+                                          java(
+                                            \"""
+                                              BEFORE: %s
+                                              \""".formatted(input),
+                                            \"""
+                                              AFTER: %s
+                                              \""".formatted(input)
+                                          )
+                                        );
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RewriteTest;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class UnnecessaryParenthesesTest implements RewriteTest {
-                  void test1(String input) {
-                      rewriteRun(
-                        java(
-                          \"""
-                            BEFORE: %s
-                            \""".formatted(input),
-                          \"""
-                            AFTER: %s
-                            \""".formatted(input)
-                        )
-                      );
-                  }
-              }
-              """
-          )
+                                class UnnecessaryParenthesesTest implements RewriteTest {
+                                    void test1(String input) {
+                                        rewriteRun(
+                                          java(
+                                            \"""
+                                              BEFORE: %s
+                                              \""".formatted(input),
+                                            \"""
+                                              AFTER: %s
+                                              \""".formatted(input)
+                                          )
+                                        );
+                                    }
+                                }
+                                """
+                )
         );
     }
 

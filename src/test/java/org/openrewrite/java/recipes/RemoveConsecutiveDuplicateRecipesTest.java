@@ -34,106 +34,106 @@ class RemoveConsecutiveDuplicateRecipesTest implements RewriteTest {
     @Test
     void removeRepeatedEntryWithOptions() {
         rewriteRun(
-          yaml(
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              displayName: My recipe
-              description: Does something useful.
-              recipeList:
-                - org.openrewrite.maven.UpgradePluginVersion:
-                    groupId: org.springframework.boot
-                    artifactId: spring-boot-maven-plugin
-                    newVersion: 4.0.x
-                - org.openrewrite.maven.UpgradePluginVersion:
-                    groupId: org.springframework.boot
-                    artifactId: spring-boot-maven-plugin
-                    newVersion: 4.0.x
-                - org.openrewrite.java.OrderImports
-              """,
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              displayName: My recipe
-              description: Does something useful.
-              recipeList:
-                - org.openrewrite.maven.UpgradePluginVersion:
-                    groupId: org.springframework.boot
-                    artifactId: spring-boot-maven-plugin
-                    newVersion: 4.0.x
-                - org.openrewrite.java.OrderImports
-              """
-          )
+                yaml(
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                displayName: My recipe
+                                description: Does something useful.
+                                recipeList:
+                                  - org.openrewrite.maven.UpgradePluginVersion:
+                                      groupId: org.springframework.boot
+                                      artifactId: spring-boot-maven-plugin
+                                      newVersion: 4.0.x
+                                  - org.openrewrite.maven.UpgradePluginVersion:
+                                      groupId: org.springframework.boot
+                                      artifactId: spring-boot-maven-plugin
+                                      newVersion: 4.0.x
+                                  - org.openrewrite.java.OrderImports
+                                """,
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                displayName: My recipe
+                                description: Does something useful.
+                                recipeList:
+                                  - org.openrewrite.maven.UpgradePluginVersion:
+                                      groupId: org.springframework.boot
+                                      artifactId: spring-boot-maven-plugin
+                                      newVersion: 4.0.x
+                                  - org.openrewrite.java.OrderImports
+                                """
+                )
         );
     }
 
     @Test
     void removeRepeatedRecipeNames() {
         rewriteRun(
-          yaml(
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              preconditions:
-                - org.openrewrite.Singleton
-                - org.openrewrite.Singleton
-              recipeList:
-                - org.openrewrite.java.OrderImports
-                - org.openrewrite.java.OrderImports
-                - org.openrewrite.java.OrderImports
-                - org.openrewrite.java.RemoveUnusedImports
-              """,
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              preconditions:
-                - org.openrewrite.Singleton
-              recipeList:
-                - org.openrewrite.java.OrderImports
-                - org.openrewrite.java.RemoveUnusedImports
-              """
-          )
+                yaml(
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                preconditions:
+                                  - org.openrewrite.Singleton
+                                  - org.openrewrite.Singleton
+                                recipeList:
+                                  - org.openrewrite.java.OrderImports
+                                  - org.openrewrite.java.OrderImports
+                                  - org.openrewrite.java.OrderImports
+                                  - org.openrewrite.java.RemoveUnusedImports
+                                """,
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                preconditions:
+                                  - org.openrewrite.Singleton
+                                recipeList:
+                                  - org.openrewrite.java.OrderImports
+                                  - org.openrewrite.java.RemoveUnusedImports
+                                """
+                )
         );
     }
 
     @Test
     void removeRepeatedEntryEndingInBlockScalar() {
         rewriteRun(
-          yaml(
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              recipeList:
-                - org.openrewrite.text.CreateTextFile:
-                    relativeFileName: Jenkinsfile
-                    fileContents: |
-                      pipeline {
-                      }
-                - org.openrewrite.text.CreateTextFile:
-                    relativeFileName: Jenkinsfile
-                    fileContents: |
-                      pipeline {
-                      }
+                yaml(
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                recipeList:
+                                  - org.openrewrite.text.CreateTextFile:
+                                      relativeFileName: Jenkinsfile
+                                      fileContents: |
+                                        pipeline {
+                                        }
+                                  - org.openrewrite.text.CreateTextFile:
+                                      relativeFileName: Jenkinsfile
+                                      fileContents: |
+                                        pipeline {
+                                        }
 
-              ---
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.Other
-              """,
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              recipeList:
-                - org.openrewrite.text.CreateTextFile:
-                    relativeFileName: Jenkinsfile
-                    fileContents: |
-                      pipeline {
-                      }
+                                ---
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.Other
+                                """,
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                recipeList:
+                                  - org.openrewrite.text.CreateTextFile:
+                                      relativeFileName: Jenkinsfile
+                                      fileContents: |
+                                        pipeline {
+                                        }
 
-              ---
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.Other
-              """
-          )
+                                ---
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.Other
+                                """
+                )
         );
     }
 
@@ -143,88 +143,88 @@ class RemoveConsecutiveDuplicateRecipesTest implements RewriteTest {
         @Test
         void differentOptions() {
             rewriteRun(
-              yaml(
-                """
-                  type: specs.openrewrite.org/v1beta/recipe
-                  name: com.example.MyRecipe
-                  recipeList:
-                    - org.openrewrite.java.ChangePackage:
-                        oldPackageName: com.example.foo
-                        newPackageName: com.example.bar
-                    - org.openrewrite.java.ChangePackage:
-                        oldPackageName: com.example.foo
-                        newPackageName: com.example.baz
-                  """
-              )
+                    yaml(
+                            """
+                                    type: specs.openrewrite.org/v1beta/recipe
+                                    name: com.example.MyRecipe
+                                    recipeList:
+                                      - org.openrewrite.java.ChangePackage:
+                                          oldPackageName: com.example.foo
+                                          newPackageName: com.example.bar
+                                      - org.openrewrite.java.ChangePackage:
+                                          oldPackageName: com.example.foo
+                                          newPackageName: com.example.baz
+                                    """
+                    )
             );
         }
 
         @Test
         void repeatedAfterOtherRecipe() {
             rewriteRun(
-              yaml(
-                """
-                  type: specs.openrewrite.org/v1beta/recipe
-                  name: com.example.MyRecipe
-                  recipeList:
-                    - org.openrewrite.java.OrderImports
-                    - org.openrewrite.java.ChangeType:
-                        oldFullyQualifiedTypeName: com.example.Foo
-                        newFullyQualifiedTypeName: com.example.Bar
-                    - org.openrewrite.java.OrderImports
-                  """
-              )
+                    yaml(
+                            """
+                                    type: specs.openrewrite.org/v1beta/recipe
+                                    name: com.example.MyRecipe
+                                    recipeList:
+                                      - org.openrewrite.java.OrderImports
+                                      - org.openrewrite.java.ChangeType:
+                                          oldFullyQualifiedTypeName: com.example.Foo
+                                          newFullyQualifiedTypeName: com.example.Bar
+                                      - org.openrewrite.java.OrderImports
+                                    """
+                    )
             );
         }
 
         @Test
         void separatedByComment() {
             rewriteRun(
-              yaml(
-                """
-                  type: specs.openrewrite.org/v1beta/recipe
-                  name: com.example.MyRecipe
-                  recipeList:
-                    - org.openrewrite.java.OrderImports
-                    # Once more, with feeling
-                    - org.openrewrite.java.OrderImports
-                  """
-              )
+                    yaml(
+                            """
+                                    type: specs.openrewrite.org/v1beta/recipe
+                                    name: com.example.MyRecipe
+                                    recipeList:
+                                      - org.openrewrite.java.OrderImports
+                                      # Once more, with feeling
+                                      - org.openrewrite.java.OrderImports
+                                    """
+                    )
             );
         }
 
         @Test
         void repeatedPassesExplainedByCommentAbove() {
             rewriteRun(
-              yaml(
-                """
-                  type: specs.openrewrite.org/v1beta/recipe
-                  name: com.example.MyRecipe
-                  recipeList:
-                    - org.openrewrite.java.OrderImports
+                    yaml(
+                            """
+                                    type: specs.openrewrite.org/v1beta/recipe
+                                    name: com.example.MyRecipe
+                                    recipeList:
+                                      - org.openrewrite.java.OrderImports
 
-                    # Each pass migrates the matchers that the pass before it unwrapped from matchers nesting them
-                    - org.openrewrite.java.testing.hamcrest.MigrateHamcrestMatchersToAssertJ
-                    - org.openrewrite.java.testing.hamcrest.MigrateHamcrestMatchersToAssertJ
-                    - org.openrewrite.java.testing.hamcrest.MigrateHamcrestMatchersToAssertJ
-                    - org.openrewrite.java.RemoveUnusedImports
-                  """
-              )
+                                      # Each pass migrates the matchers that the pass before it unwrapped from matchers nesting them
+                                      - org.openrewrite.java.testing.hamcrest.MigrateHamcrestMatchersToAssertJ
+                                      - org.openrewrite.java.testing.hamcrest.MigrateHamcrestMatchersToAssertJ
+                                      - org.openrewrite.java.testing.hamcrest.MigrateHamcrestMatchersToAssertJ
+                                      - org.openrewrite.java.RemoveUnusedImports
+                                    """
+                    )
             );
         }
 
         @Test
         void notRecipeDocument() {
             rewriteRun(
-              yaml(
-                """
-                  type: specs.openrewrite.org/v1beta/style
-                  name: com.example.MyStyle
-                  recipeList:
-                    - org.openrewrite.java.OrderImports
-                    - org.openrewrite.java.OrderImports
-                  """
-              )
+                    yaml(
+                            """
+                                    type: specs.openrewrite.org/v1beta/style
+                                    name: com.example.MyStyle
+                                    recipeList:
+                                      - org.openrewrite.java.OrderImports
+                                      - org.openrewrite.java.OrderImports
+                                    """
+                    )
             );
         }
     }

@@ -28,57 +28,57 @@ class RewriteTestClassesShouldNotBePublicTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()))
-          .recipe(new RewriteTestClassesShouldNotBePublic());
+                .recipe(new RewriteTestClassesShouldNotBePublic());
     }
 
     @DocumentExample
     @Test
     void rewriteTestThatOverridesDefaults() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RecipeSpec;
-              import org.openrewrite.test.RewriteTest;
+                java(
+                        """
+                                import org.openrewrite.test.RecipeSpec;
+                                import org.openrewrite.test.RewriteTest;
 
-              // org.openrewrite.java.testing.cleanup.TestsShouldNotBePublicTest skips classes that override defaults()
-              public class ATest implements RewriteTest {
-                  @Override
-                  public void defaults(RecipeSpec spec) {
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.test.RecipeSpec;
-              import org.openrewrite.test.RewriteTest;
+                                // org.openrewrite.java.testing.cleanup.TestsShouldNotBePublicTest skips classes that override defaults()
+                                public class ATest implements RewriteTest {
+                                    @Override
+                                    public void defaults(RecipeSpec spec) {
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RecipeSpec;
+                                import org.openrewrite.test.RewriteTest;
 
-              // org.openrewrite.java.testing.cleanup.TestsShouldNotBePublicTest skips classes that override defaults()
-              class ATest implements RewriteTest {
-                  @Override
-                  public void defaults(RecipeSpec spec) {
-                  }
-              }
-              """
-          )
+                                // org.openrewrite.java.testing.cleanup.TestsShouldNotBePublicTest skips classes that override defaults()
+                                class ATest implements RewriteTest {
+                                    @Override
+                                    public void defaults(RecipeSpec spec) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void rewriteTestClassesNotPublic() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
 
-              public class ATest implements RewriteTest {
-              }
-              """,
-            """
-              import org.openrewrite.test.RewriteTest;
+                                public class ATest implements RewriteTest {
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RewriteTest;
 
-              class ATest implements RewriteTest {
-              }
-              """
-          )
+                                class ATest implements RewriteTest {
+                                }
+                                """
+                )
         );
     }
 
@@ -88,58 +88,58 @@ class RewriteTestClassesShouldNotBePublicTest implements RewriteTest {
         @Test
         void noChangePublicStaticMethod() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.test.RewriteTest;
+                    java(
+                            """
+                                    import org.openrewrite.test.RewriteTest;
 
-                  public class ATest implements RewriteTest {
-                      public static void helper() {}
-                  }
-                  """
-              )
+                                    public class ATest implements RewriteTest {
+                                        public static void helper() {}
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangePublicStaticField() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.test.RewriteTest;
+                    java(
+                            """
+                                    import org.openrewrite.test.RewriteTest;
 
-                  public class ATest implements RewriteTest {
-                      public static String helper = "helper";
-                  }
-                  """
-              )
+                                    public class ATest implements RewriteTest {
+                                        public static String helper = "helper";
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeNotPublic() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.test.RewriteTest;
+                    java(
+                            """
+                                    import org.openrewrite.test.RewriteTest;
 
-                  class ATest implements RewriteTest {
-                  }
-                  """
-              )
+                                    class ATest implements RewriteTest {
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeNotRewriteTest() {
             rewriteRun(
-              java(
-                """
-                  public class ATest {
-                      void testMethod() {
-                      }
-                  }
-                  """
-              )
+                    java(
+                            """
+                                    public class ATest {
+                                        void testMethod() {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

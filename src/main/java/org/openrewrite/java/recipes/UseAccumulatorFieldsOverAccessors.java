@@ -208,7 +208,7 @@ public class UseAccumulatorFieldsOverAccessors extends Recipe {
     private static boolean configures(J.VariableDeclarations field, String accessorAnnotation) {
         for (J.Annotation annotation : field.getLeadingAnnotations()) {
             if (TypeUtils.isOfClassType(annotation.getType(), accessorAnnotation) &&
-                annotation.getArguments() != null && !(annotation.getArguments().get(0) instanceof J.Empty)) {
+                    annotation.getArguments() != null && !(annotation.getArguments().get(0) instanceof J.Empty)) {
                 return true;
             }
         }

@@ -32,105 +32,105 @@ class RemoveNlsRewriteAnnotationsTest implements RewriteTest {
     @Test
     void removeFromRecipeClass() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.NlsRewrite;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.NlsRewrite;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public @NlsRewrite.DisplayName String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public @NlsRewrite.DisplayName String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public @NlsRewrite.Description String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public @NlsRewrite.Description String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doesNotRemoveFromRewriteCorePackage() {
         rewriteRun(
-          java(
-            """
-              package org.openrewrite;
+                java(
+                        """
+                                package org.openrewrite;
 
-              public class SomeRecipe extends Recipe {
-                  @Override
-                  public @NlsRewrite.DisplayName String getDisplayName() {
-                      return "Some Recipe";
-                  }
+                                public class SomeRecipe extends Recipe {
+                                    @Override
+                                    public @NlsRewrite.DisplayName String getDisplayName() {
+                                        return "Some Recipe";
+                                    }
 
-                  @Override
-                  public @NlsRewrite.Description String getDescription() {
-                      return "Some description.";
-                  }
+                                    @Override
+                                    public @NlsRewrite.Description String getDescription() {
+                                        return "Some description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doesNotRemoveFromNonRecipeClass() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.NlsRewrite;
-              import org.openrewrite.Recipe;
+                java(
+                        """
+                                import org.openrewrite.NlsRewrite;
+                                import org.openrewrite.Recipe;
 
-              public class DevCenter {
-                  private Recipe recipe;
+                                public class DevCenter {
+                                    private Recipe recipe;
 
-                  public @NlsRewrite.DisplayName String getDisplayName() {
-                      return "Dev Center";
-                  }
+                                    public @NlsRewrite.DisplayName String getDisplayName() {
+                                        return "Dev Center";
+                                    }
 
-                  public @NlsRewrite.Description String getDescription() {
-                      return "A dev center.";
-                  }
-              }
-              """
-          )
+                                    public @NlsRewrite.Description String getDescription() {
+                                        return "A dev center.";
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

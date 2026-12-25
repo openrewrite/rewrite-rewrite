@@ -201,7 +201,7 @@ public class SimplifyRecipeSpecCycles extends Recipe {
     private static boolean isSpecLambda(J.Lambda lambda) {
         List<J> parameters = lambda.getParameters().getParameters();
         return parameters.size() == 1 && parameters.get(0) instanceof J.VariableDeclarations &&
-               TypeUtils.isOfClassType(((J.VariableDeclarations) parameters.get(0)).getVariables().get(0).getType(), RECIPE_SPEC);
+                TypeUtils.isOfClassType(((J.VariableDeclarations) parameters.get(0)).getVariables().get(0).getType(), RECIPE_SPEC);
     }
 
     private static boolean isIdentityLambda(Expression arg) {
@@ -219,8 +219,8 @@ public class SimplifyRecipeSpecCycles extends Recipe {
 
     private static boolean isEmptyDefaults(Statement statement) {
         return statement instanceof J.MethodDeclaration && isDefaults((J.MethodDeclaration) statement) &&
-               ((J.MethodDeclaration) statement).getBody() != null &&
-               ((J.MethodDeclaration) statement).getBody().getStatements().isEmpty();
+                ((J.MethodDeclaration) statement).getBody() != null &&
+                ((J.MethodDeclaration) statement).getBody().getStatements().isEmpty();
     }
 
     private static @Nullable Integer literal(J.MethodInvocation invocation) {

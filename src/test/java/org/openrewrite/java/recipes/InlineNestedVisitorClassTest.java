@@ -30,468 +30,468 @@ class InlineNestedVisitorClassTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new InlineNestedVisitorClass())
-          .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
+                .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
     @DocumentExample
     @Test
     void inlineNestedVisitorClass() {
         rewriteRun(
-          // the inlined anonymous visitor keeps the type of the nested class it replaces
-          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                // the inlined anonymous visitor keeps the type of the nested class it replaces
+                spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return new MyRecipeVisitor();
-                  }
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return new MyRecipeVisitor();
+                                    }
 
-                  private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      @Override
-                      public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                          if (literal.getValue() == null) {
-                              return literal;
-                          }
-                          return super.visitLiteral(literal, ctx);
-                      }
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                                    private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        @Override
+                                        public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
+                                            if (literal.getValue() == null) {
+                                                return literal;
+                                            }
+                                            return super.visitLiteral(literal, ctx);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return new JavaIsoVisitor<ExecutionContext>() {
-                          @Override
-                          public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                              if (literal.getValue() == null) {
-                                  return literal;
-                              }
-                              return super.visitLiteral(literal, ctx);
-                          }
-                      };
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return new JavaIsoVisitor<ExecutionContext>() {
+                                            @Override
+                                            public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
+                                                if (literal.getValue() == null) {
+                                                    return literal;
+                                                }
+                                                return super.visitLiteral(literal, ctx);
+                                            }
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void inlineVisitorWithInstanceFields() {
         rewriteRun(
-          // the inlined anonymous visitor keeps the type of the nested class it replaces
-          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                // the inlined anonymous visitor keeps the type of the nested class it replaces
+                spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return new MyRecipeVisitor();
-                  }
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return new MyRecipeVisitor();
+                                    }
 
-                  private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      int literals;
+                                    private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        int literals;
 
-                      @Override
-                      public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                          literals++;
-                          return literal;
-                      }
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                                        @Override
+                                        public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
+                                            literals++;
+                                            return literal;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return new JavaIsoVisitor<ExecutionContext>() {
-                          int literals;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return new JavaIsoVisitor<ExecutionContext>() {
+                                            int literals;
 
-                          @Override
-                          public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                              literals++;
-                              return literal;
-                          }
-                      };
-                  }
-              }
-              """
-          )
+                                            @Override
+                                            public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
+                                                literals++;
+                                                return literal;
+                                            }
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void shiftMultiLineCommentsAlongWithTheCode() {
         rewriteRun(
-          // the inlined anonymous visitor keeps the type of the nested class it replaces
-          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                // the inlined anonymous visitor keeps the type of the nested class it replaces
+                spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return new MyRecipeVisitor();
-                  }
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return new MyRecipeVisitor();
+                                    }
 
-                  private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      /**
-                       * Skips literals that are already null.
-                       *
-                       * @param literal the literal to check
-                       */
-                      @Override
-                      public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                          /*
-                           * Nothing to do here.
-                           */
-                          return literal;
-                      }
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                                    private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        /**
+                                         * Skips literals that are already null.
+                                         *
+                                         * @param literal the literal to check
+                                         */
+                                        @Override
+                                        public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
+                                            /*
+                                             * Nothing to do here.
+                                             */
+                                            return literal;
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return new JavaIsoVisitor<ExecutionContext>() {
-                          /**
-                           * Skips literals that are already null.
-                           *
-                           * @param literal the literal to check
-                           */
-                          @Override
-                          public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                              /*
-                               * Nothing to do here.
-                               */
-                              return literal;
-                          }
-                      };
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return new JavaIsoVisitor<ExecutionContext>() {
+                                            /**
+                                             * Skips literals that are already null.
+                                             *
+                                             * @param literal the literal to check
+                                             */
+                                            @Override
+                                            public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
+                                                /*
+                                                 * Nothing to do here.
+                                                 */
+                                                return literal;
+                                            }
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void hoistConstantsOntoTheRecipeClass() {
         rewriteRun(
-          // the inlined anonymous visitor keeps the type of the nested class it replaces
-          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.MethodMatcher;
-              import org.openrewrite.java.tree.J;
+                // the inlined anonymous visitor keeps the type of the nested class it replaces
+                spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.MethodMatcher;
+                                import org.openrewrite.java.tree.J;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return new MyRecipeVisitor();
-                  }
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return new MyRecipeVisitor();
+                                    }
 
-                  private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
 
-                      private static final MethodMatcher ADD = new MethodMatcher("java.util.List add(..)");
-                      private static final MethodMatcher REMOVE = new MethodMatcher("java.util.List remove(..)");
+                                        private static final MethodMatcher ADD = new MethodMatcher("java.util.List add(..)");
+                                        private static final MethodMatcher REMOVE = new MethodMatcher("java.util.List remove(..)");
 
-                      @Override
-                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                          if (ADD.matches(method) || REMOVE.matches(method)) {
-                              return method;
-                          }
-                          return super.visitMethodInvocation(method, ctx);
-                      }
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.MethodMatcher;
-              import org.openrewrite.java.tree.J;
+                                        @Override
+                                        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                            if (ADD.matches(method) || REMOVE.matches(method)) {
+                                                return method;
+                                            }
+                                            return super.visitMethodInvocation(method, ctx);
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.MethodMatcher;
+                                import org.openrewrite.java.tree.J;
 
-              public class MyRecipe extends Recipe {
-                  private static final MethodMatcher ADD = new MethodMatcher("java.util.List add(..)");
-                  private static final MethodMatcher REMOVE = new MethodMatcher("java.util.List remove(..)");
+                                public class MyRecipe extends Recipe {
+                                    private static final MethodMatcher ADD = new MethodMatcher("java.util.List add(..)");
+                                    private static final MethodMatcher REMOVE = new MethodMatcher("java.util.List remove(..)");
 
-                  @Override
-                  public String getDisplayName() {
-                      return "My recipe";
-                  }
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return new JavaIsoVisitor<ExecutionContext>() {
-                          @Override
-                          public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                              if (ADD.matches(method) || REMOVE.matches(method)) {
-                                  return method;
-                              }
-                              return super.visitMethodInvocation(method, ctx);
-                          }
-                      };
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return new JavaIsoVisitor<ExecutionContext>() {
+                                            @Override
+                                            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                                if (ADD.matches(method) || REMOVE.matches(method)) {
+                                                    return method;
+                                                }
+                                                return super.visitMethodInvocation(method, ctx);
+                                            }
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void hoistConstantsAfterTheFieldsTheyReferTo() {
         rewriteRun(
-          // the inlined anonymous visitor keeps the type of the nested class it replaces
-          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.MethodMatcher;
+                // the inlined anonymous visitor keeps the type of the nested class it replaces
+                spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.MethodMatcher;
 
-              public class MyRecipe extends Recipe {
-                  private static final String TYPE = "java.util.List";
+                                public class MyRecipe extends Recipe {
+                                    private static final String TYPE = "java.util.List";
 
-                  @Override
-                  public String getDisplayName() {
-                      return "My recipe";
-                  }
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return new MyRecipeVisitor();
-                  }
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return new MyRecipeVisitor();
+                                    }
 
-                  private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      private static final MethodMatcher ADD = new MethodMatcher(TYPE + " add(..)");
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.MethodMatcher;
+                                    private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        private static final MethodMatcher ADD = new MethodMatcher(TYPE + " add(..)");
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.MethodMatcher;
 
-              public class MyRecipe extends Recipe {
-                  private static final String TYPE = "java.util.List";
+                                public class MyRecipe extends Recipe {
+                                    private static final String TYPE = "java.util.List";
 
-                  private static final MethodMatcher ADD = new MethodMatcher(TYPE + " add(..)");
+                                    private static final MethodMatcher ADD = new MethodMatcher(TYPE + " add(..)");
 
-                  @Override
-                  public String getDisplayName() {
-                      return "My recipe";
-                  }
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return new JavaIsoVisitor<ExecutionContext>() {
-                      };
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return new JavaIsoVisitor<ExecutionContext>() {
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void hoistConstantsAfterAFieldDeclaredLast() {
         rewriteRun(
-          // the inlined anonymous visitor keeps the type of the nested class it replaces
-          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.MethodMatcher;
+                // the inlined anonymous visitor keeps the type of the nested class it replaces
+                spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.MethodMatcher;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return new MyRecipeVisitor();
-                  }
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return new MyRecipeVisitor();
+                                    }
 
-                  private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      private static final MethodMatcher ADD = new MethodMatcher(TYPE + " add(..)");
-                  }
+                                    private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        private static final MethodMatcher ADD = new MethodMatcher(TYPE + " add(..)");
+                                    }
 
-                  private static final String TYPE = "java.util.List";
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.MethodMatcher;
+                                    private static final String TYPE = "java.util.List";
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.MethodMatcher;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return new JavaIsoVisitor<ExecutionContext>() {
-                      };
-                  }
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return new JavaIsoVisitor<ExecutionContext>() {
+                                        };
+                                    }
 
-                  private static final String TYPE = "java.util.List";
+                                    private static final String TYPE = "java.util.List";
 
-                  private static final MethodMatcher ADD = new MethodMatcher(TYPE + " add(..)");
-              }
-              """
-          )
+                                    private static final MethodMatcher ADD = new MethodMatcher(TYPE + " add(..)");
+                                }
+                                """
+                )
         );
     }
 
@@ -501,330 +501,330 @@ class InlineNestedVisitorClassTest implements RewriteTest {
         @Test
         void doNotInlineWhenReferencedMoreThanOnce() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
-                  import org.openrewrite.java.JavaIsoVisitor;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
+                                    import org.openrewrite.java.JavaIsoVisitor;
 
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My recipe";
-                      }
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return new MyRecipeVisitor();
-                      }
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return new MyRecipeVisitor();
+                                        }
 
-                      static TreeVisitor<?, ExecutionContext> another() {
-                          return new MyRecipeVisitor();
-                      }
+                                        static TreeVisitor<?, ExecutionContext> another() {
+                                            return new MyRecipeVisitor();
+                                        }
 
-                      private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      }
-                  }
-                  """
-              )
+                                        private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotInlineWhenPreconditionWraps() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Preconditions;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.search.UsesType;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Preconditions;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.search.UsesType;
 
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My recipe";
-                      }
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return Preconditions.check(new UsesType<>("java.util.List", true), new MyRecipeVisitor());
-                      }
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return Preconditions.check(new UsesType<>("java.util.List", true), new MyRecipeVisitor());
+                                        }
 
-                      private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      }
-                  }
-                  """
-              )
+                                        private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotInlineWhenNotPrivate() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
-                  import org.openrewrite.java.JavaIsoVisitor;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
+                                    import org.openrewrite.java.JavaIsoVisitor;
 
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My recipe";
-                      }
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return new MyRecipeVisitor();
-                      }
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return new MyRecipeVisitor();
+                                        }
 
-                      static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      }
-                  }
-                  """
-              )
+                                        static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotHoistConstantsThatCollideWithAnExistingField() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.MethodMatcher;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.MethodMatcher;
 
-                  public class MyRecipe extends Recipe {
-                      private static final String ADD = "add";
+                                    public class MyRecipe extends Recipe {
+                                        private static final String ADD = "add";
 
-                      @Override
-                      public String getDisplayName() {
-                          return "My recipe";
-                      }
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return new MyRecipeVisitor();
-                      }
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return new MyRecipeVisitor();
+                                        }
 
-                      private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                          private static final MethodMatcher ADD = new MethodMatcher("java.util.List add(..)");
-                      }
-                  }
-                  """
-              )
+                                        private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                            private static final MethodMatcher ADD = new MethodMatcher("java.util.List add(..)");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotInlineWhenStaticMethodDeclared() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.tree.J;
 
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My recipe";
-                      }
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return new MyRecipeVisitor();
-                      }
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return new MyRecipeVisitor();
+                                        }
 
-                      private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                          private static boolean isNull(J.Literal literal) {
-                              return literal.getValue() == null;
-                          }
-                      }
-                  }
-                  """
-              )
+                                        private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                            private static boolean isNull(J.Literal literal) {
+                                                return literal.getValue() == null;
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotInlineWhenStaticMembersDeclared() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.MethodMatcher;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.MethodMatcher;
 
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My recipe";
-                      }
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return new MyRecipeVisitor();
-                      }
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return new MyRecipeVisitor();
+                                        }
 
-                      private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                          static MethodMatcher matcher = new MethodMatcher("java.util.List add(..)");
-                      }
-                  }
-                  """
-              )
+                                        private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                            static MethodMatcher matcher = new MethodMatcher("java.util.List add(..)");
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotInlineWhenConstructorDeclared() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
-                  import org.openrewrite.java.JavaIsoVisitor;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
+                                    import org.openrewrite.java.JavaIsoVisitor;
 
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My recipe";
-                      }
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return new MyRecipeVisitor();
-                      }
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return new MyRecipeVisitor();
+                                        }
 
-                      private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                          MyRecipeVisitor() {
-                          }
-                      }
-                  }
-                  """
-              )
+                                        private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                            MyRecipeVisitor() {
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotInlineDocumentedVisitor() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
-                  import org.openrewrite.java.JavaIsoVisitor;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
+                                    import org.openrewrite.java.JavaIsoVisitor;
 
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My recipe";
-                      }
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return new MyRecipeVisitor();
-                      }
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return new MyRecipeVisitor();
+                                        }
 
-                      /**
-                       * Worth keeping around.
-                       */
-                      private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      }
-                  }
-                  """
-              )
+                                        /**
+                                         * Worth keeping around.
+                                         */
+                                        private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotInlineVisitorThatAlsoImplementsAnInterface() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
-                  import org.openrewrite.java.JavaIsoVisitor;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
+                                    import org.openrewrite.java.JavaIsoVisitor;
 
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My recipe";
-                      }
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return new MyRecipeVisitor();
-                      }
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return new MyRecipeVisitor();
+                                        }
 
-                      private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> implements Runnable {
-                          @Override
-                          public void run() {
-                          }
-                      }
-                  }
-                  """
-              )
+                                        private static class MyRecipeVisitor extends JavaIsoVisitor<ExecutionContext> implements Runnable {
+                                            @Override
+                                            public void run() {
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

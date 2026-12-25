@@ -88,7 +88,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
         JRightPadded<Expression> removedSelect = ((J.MethodInvocation) original.getSelect()).getPadding().getSelect();
         JRightPadded<Expression> select = visited.getPadding().getSelect();
         if (removedSelect == null || select == null || select.getElement().getId() != removedSelect.getElement().getId() ||
-            !select.getAfter().isEmpty()) {
+                !select.getAfter().isEmpty()) {
             return visited;
         }
         return visited.getPadding().withSelect(select.withAfter(removedSelect.getAfter()));
@@ -130,7 +130,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
             }
             String name = call.getSimpleName();
             return !"withName".equals(name) && !"withMethodType".equals(name) && !"withType".equals(name) &&
-                   !"withDeclaringType".equals(name) && !"withId".equals(name);
+                    !"withDeclaringType".equals(name) && !"withId".equals(name);
         }
     }
 
@@ -224,12 +224,12 @@ public class RemoveRedundantWithMethodType extends Recipe {
             return true;
         }
         if (assignments.getReassignments().isEmpty() && assignments.getInitializer() != null &&
-            isNullSafeRename(assignments.getInitializer(), rename.getReceiver(), newName) &&
-            receiverIsUnchangedBefore(rename.getReceiver(), enclosing, cursor)) {
+                isNullSafeRename(assignments.getInitializer(), rename.getReceiver(), newName) &&
+                receiverIsUnchangedBefore(rename.getReceiver(), enclosing, cursor)) {
             return true;
         }
         return startsAsMethodTypeOfReceiver(assignments, rename.getReceiver(), (J.Identifier) type, newName, enclosing, cursor) ||
-               ReachingValue.renames((J.Identifier) type, rename.getReceiver(), newName, cursor);
+                ReachingValue.renames((J.Identifier) type, rename.getReceiver(), newName, cursor);
     }
 
     /**
@@ -259,11 +259,11 @@ public class RemoveRedundantWithMethodType extends Recipe {
                 return false;
             }
             if (reaching.renamedUnderNullCheck == null &&
-                renamesMethodTypeOfReceiver(reaching.value, receiver, newName, rename.firstEnclosing(J.MethodDeclaration.class), rename)) {
+                    renamesMethodTypeOfReceiver(reaching.value, receiver, newName, rename.firstEnclosing(J.MethodDeclaration.class), rename)) {
                 return true;
             }
             boolean receiverUnchanged = receiver instanceof J.Identifier && isLocalVariable((J.Identifier) receiver) &&
-                                        !reaching.receiverAssigned;
+                    !reaching.receiverAssigned;
             if (!receiverUnchanged) {
                 return false;
             }
@@ -271,7 +271,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
                 return isNullSafeRename(reaching.value, receiver, newName);
             }
             return isMethodTypeOf(reaching.value, receiver) &&
-                   RemoveRedundantWithMethodType.renames(reaching.renamedUnderNullCheck, newName);
+                    RemoveRedundantWithMethodType.renames(reaching.renamedUnderNullCheck, newName);
         }
 
         private static @Nullable ReachingValue of(String variable, Expression receiver, Cursor rename) {
@@ -328,9 +328,9 @@ public class RemoveRedundantWithMethodType extends Recipe {
                     // Leaving a loop body: another iteration could have changed either since the value was set
                     Object parent = c.getParentTreeCursor().getValue();
                     if (parent instanceof J.WhileLoop || parent instanceof J.DoWhileLoop ||
-                        parent instanceof J.ForLoop || parent instanceof J.ForEachLoop) {
+                            parent instanceof J.ForLoop || parent instanceof J.ForEachLoop) {
                         if (assignsOutside((J) parent, variable, null) ||
-                            receiverName != null && assignsOutside((J) parent, receiverName, renameTree)) {
+                                receiverName != null && assignsOutside((J) parent, receiverName, renameTree)) {
                             return null;
                         }
                     }
@@ -357,7 +357,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
             }
             J.Binary check = (J.Binary) condition;
             if (!(isNamedVariable(check.getLeft(), variable) && isNullLiteral(check.getRight()) ||
-                  isNamedVariable(check.getRight(), variable) && isNullLiteral(check.getLeft()))) {
+                    isNamedVariable(check.getRight(), variable) && isNullLiteral(check.getLeft()))) {
                 return null;
             }
             List<Statement> body = iff.getThenPart() instanceof J.Block ?
@@ -389,7 +389,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
                 @Override
                 public J.Assignment visitAssignment(J.Assignment assignment, Integer p) {
                     if (isNamedVariable(assignment.getVariable(), variable) &&
-                        (except == null || !contains(assignment.getAssignment(), except))) {
+                            (except == null || !contains(assignment.getAssignment(), except))) {
                         assigns.set(true);
                     }
                     return super.visitAssignment(assignment, p);
@@ -421,12 +421,12 @@ public class RemoveRedundantWithMethodType extends Recipe {
     private static boolean startsAsMethodTypeOfReceiver(Assignments assignments, Expression receiver, J.Identifier type,
                                                         Expression newName, J.MethodDeclaration enclosing, Cursor cursor) {
         if (!(receiver instanceof J.Identifier) || assignments.getInitializer() == null ||
-            assignments.getReassignments().isEmpty()) {
+                assignments.getReassignments().isEmpty()) {
             return false;
         }
         Expression initializer = assignments.getInitializer();
         if (!(initializer instanceof J.MethodInvocation) || !isGetMethodType((J.MethodInvocation) initializer) ||
-            !SemanticallyEqual.areEqual(((J.MethodInvocation) initializer).getSelect(), receiver)) {
+                !SemanticallyEqual.areEqual(((J.MethodInvocation) initializer).getSelect(), receiver)) {
             return false;
         }
         for (Cursor reassignment : assignments.getReassignments()) {
@@ -480,7 +480,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
             return enclosing == null || !(base instanceof J.Identifier) || receiverIsUnchangedBefore(base, enclosing, cursor);
         }
         if (!(root instanceof J.Identifier) || !isLocalVariable((J.Identifier) root) || enclosing == null ||
-            enclosing.getBody() == null) {
+                enclosing.getBody() == null) {
             return false;
         }
         // It starts as the receiver's method type and is only ever renamed or otherwise changed through its own withers,
@@ -520,7 +520,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
         J.Binary condition = (J.Binary) ternary.getCondition();
         Expression checked = isNullLiteral(condition.getRight()) ? condition.getLeft() : condition.getRight();
         if (condition.getOperator() != J.Binary.Type.Equal || !isMethodTypeOf(checked, receiver) ||
-            !renames(ternary.getFalsePart(), newName)) {
+                !renames(ternary.getFalsePart(), newName)) {
             return false;
         }
         Expression root = ternary.getFalsePart();
@@ -532,7 +532,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
 
     private static boolean isMethodTypeOf(@Nullable Expression e, Expression receiver) {
         return e instanceof J.MethodInvocation && isGetMethodType((J.MethodInvocation) e) &&
-               SemanticallyEqual.areEqual(((J.MethodInvocation) e).getSelect(), receiver);
+                SemanticallyEqual.areEqual(((J.MethodInvocation) e).getSelect(), receiver);
     }
 
     /**
@@ -579,7 +579,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
         }
         J.Binary b = (J.Binary) condition;
         return isNamed(b.getLeft(), variable) && isNullLiteral(b.getRight()) ||
-               isNamed(b.getRight(), variable) && isNullLiteral(b.getLeft());
+                isNamed(b.getRight(), variable) && isNullLiteral(b.getLeft());
     }
 
     private static boolean isNamed(Expression e, J.Identifier variable) {
@@ -635,7 +635,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
             }
             for (Expression argument : call.getArguments()) {
                 if (!(argument instanceof J.Empty) && !(argument instanceof J.Literal) &&
-                    !(argument instanceof J.Identifier) && !(argument instanceof J.FieldAccess)) {
+                        !(argument instanceof J.Identifier) && !(argument instanceof J.FieldAccess)) {
                     return false;
                 }
             }
@@ -679,7 +679,7 @@ public class RemoveRedundantWithMethodType extends Recipe {
                 @Override
                 public J.Assignment visitAssignment(J.Assignment assignment, Integer p) {
                     if (assignment.getVariable() instanceof J.Identifier &&
-                        ((J.Identifier) assignment.getVariable()).getSimpleName().equals(name)) {
+                            ((J.Identifier) assignment.getVariable()).getSimpleName().equals(name)) {
                         reassignments.add(getCursor());
                         values.add(assignment.getAssignment());
                         if (getCursor().firstEnclosing(J.Lambda.class) != null) {
