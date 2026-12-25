@@ -28,125 +28,125 @@ class SourceSpecTextBlockIndentationTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new SourceSpecTextBlockIndentation())
-          .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
+                .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
     @DocumentExample
     @Test
     void minimalIndentation() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.test.SourceSpecs.text;
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.test.SourceSpecs.text;
 
-              class MyRecipeTest implements RewriteTest {
-                  void test() {
-                    rewriteRun(
-                       text(
-                         \"""
-                             class Test {
-              \s
+                                class MyRecipeTest implements RewriteTest {
+                                    void test() {
+                                      rewriteRun(
+                                         text(
+                                           \"""
+                                               class Test {
                                 \s
-                                 void test() {
-                                     System.out.println("Hello, world!");
-                                 }
-                             }
-                           \"""
-                       )
-                    );
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.test.SourceSpecs.text;
+                                                  \s
+                                                   void test() {
+                                                       System.out.println("Hello, world!");
+                                                   }
+                                               }
+                                             \"""
+                                         )
+                                      );
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.test.SourceSpecs.text;
 
-              class MyRecipeTest implements RewriteTest {
-                  void test() {
-                    rewriteRun(
-                       text(
-                         \"""
-                           class Test {
-              \s
-                              \s
-                               void test() {
-                                   System.out.println("Hello, world!");
-                               }
-                           }
-                           \"""
-                       )
-                    );
-                  }
-              }
-              """
-          )
+                                class MyRecipeTest implements RewriteTest {
+                                    void test() {
+                                      rewriteRun(
+                                         text(
+                                           \"""
+                                             class Test {
+                                \s
+                                                \s
+                                                 void test() {
+                                                     System.out.println("Hello, world!");
+                                                 }
+                                             }
+                                             \"""
+                                         )
+                                      );
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeWhenAlreadyMinimallyIndented() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.test.SourceSpecs.text;
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.test.SourceSpecs.text;
 
-              class MyRecipeTest implements RewriteTest {
-                  void test() {
-                    rewriteRun(
-                       text(
-                         \"""
-                           class Test {
-                               void test() {
-                                   System.out.println("Hello, world!");
-                               }
-                           }
-                           \"""
-                       )
-                    );
-                  }
-              }
-              """
-          )
+                                class MyRecipeTest implements RewriteTest {
+                                    void test() {
+                                      rewriteRun(
+                                         text(
+                                           \"""
+                                             class Test {
+                                                 void test() {
+                                                     System.out.println("Hello, world!");
+                                                 }
+                                             }
+                                             \"""
+                                         )
+                                      );
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepColumnsOfFixedFormatSources() {
         rewriteRun(
-          java(
-            """
-              package org.openrewrite.mainframe.assembler;
+                java(
+                        """
+                                package org.openrewrite.mainframe.assembler;
 
-              import org.openrewrite.test.SourceSpecs;
+                                import org.openrewrite.test.SourceSpecs;
 
-              public class Assertions {
-                  public static SourceSpecs assembler(String before) {
-                      return SourceSpecs.text(before);
-                  }
-              }
-              """
-          ),
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.mainframe.assembler.Assertions.assembler;
+                                public class Assertions {
+                                    public static SourceSpecs assembler(String before) {
+                                        return SourceSpecs.text(before);
+                                    }
+                                }
+                                """
+                ),
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.mainframe.assembler.Assertions.assembler;
 
-              class MyRecipeTest implements RewriteTest {
-                  void test() {
-                    rewriteRun(
-                       assembler(
-                         \"""
-                                  SR    15,15                   ZERO R15 BEFORE RETURN
-                                  BR    14
-                         \"""
-                       )
-                    );
-                  }
-              }
-              """
-          )
+                                class MyRecipeTest implements RewriteTest {
+                                    void test() {
+                                      rewriteRun(
+                                         assembler(
+                                           \"""
+                                                    SR    15,15                   ZERO R15 BEFORE RETURN
+                                                    BR    14
+                                           \"""
+                                         )
+                                      );
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

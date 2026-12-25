@@ -33,132 +33,132 @@ class UseEstimatedEffortPerOccurrenceFieldTest implements RewriteTest {
     @Test
     void replaceDurationOfMinutes() {
         rewriteRun(
-          java(
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              import java.time.Duration;
+                                import java.time.Duration;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public Duration getEstimatedEffortPerOccurrence() {
-                      return Duration.ofMinutes(5);
-                  }
+                                    @Override
+                                    public Duration getEstimatedEffortPerOccurrence() {
+                                        return Duration.ofMinutes(5);
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """,
-            """
-              import lombok.Value;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.Value;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              import java.time.Duration;
+                                import java.time.Duration;
 
-              @Value
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                @Value
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  Duration estimatedEffortPerOccurrence = Duration.ofMinutes(5);
+                                    Duration estimatedEffortPerOccurrence = Duration.ofMinutes(5);
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void notAnnotatedWithLombokValue() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              import java.time.Duration;
+                                import java.time.Duration;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Override
-                  public Duration getEstimatedEffortPerOccurrence() {
-                      return Duration.ofMinutes(5);
-                  }
+                                    @Override
+                                    public Duration getEstimatedEffortPerOccurrence() {
+                                        return Duration.ofMinutes(5);
+                                    }
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """,
-            """
-              import lombok.Getter;
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.Recipe;
-              import org.openrewrite.TreeVisitor;
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """,
+                        """
+                                import lombok.Getter;
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.TreeVisitor;
 
-              import java.time.Duration;
+                                import java.time.Duration;
 
-              public class MyRecipe extends Recipe {
-                  @Override
-                  public String getDisplayName() {
-                      return "My Recipe";
-                  }
+                                public class MyRecipe extends Recipe {
+                                    @Override
+                                    public String getDisplayName() {
+                                        return "My Recipe";
+                                    }
 
-                  @Override
-                  public String getDescription() {
-                      return "My description.";
-                  }
+                                    @Override
+                                    public String getDescription() {
+                                        return "My description.";
+                                    }
 
-                  @Getter
-                  final Duration estimatedEffortPerOccurrence = Duration.ofMinutes(5);
+                                    @Getter
+                                    final Duration estimatedEffortPerOccurrence = Duration.ofMinutes(5);
 
-                  @Override
-                  public TreeVisitor<?, ExecutionContext> getVisitor() {
-                      return TreeVisitor.noop();
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                        return TreeVisitor.noop();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -167,161 +167,161 @@ class UseEstimatedEffortPerOccurrenceFieldTest implements RewriteTest {
         @Test
         void methodWithMultipleStatements() {
             rewriteRun(
-              java(
-                """
-                  import lombok.Value;
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
+                    java(
+                            """
+                                    import lombok.Value;
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
 
-                  import java.time.Duration;
+                                    import java.time.Duration;
 
-                  @Value
-                  public class MyRecipe extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "My Recipe";
-                      }
+                                    @Value
+                                    public class MyRecipe extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "My Recipe";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "My description.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "My description.";
+                                        }
 
-                      @Override
-                      public Duration getEstimatedEffortPerOccurrence() {
-                          Duration base = Duration.ofMinutes(5);
-                          return base.plusMinutes(1);
-                      }
+                                        @Override
+                                        public Duration getEstimatedEffortPerOccurrence() {
+                                            Duration base = Duration.ofMinutes(5);
+                                            return base.plusMinutes(1);
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return TreeVisitor.noop();
-                      }
-                  }
-                  """
-              )
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return TreeVisitor.noop();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void returnsWhatAnInstanceFieldHolds() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
 
-                  import java.time.Duration;
+                                    import java.time.Duration;
 
-                  public class Delegating extends Recipe {
-                      private final Recipe delegate;
+                                    public class Delegating extends Recipe {
+                                        private final Recipe delegate;
 
-                      Delegating(Recipe delegate) {
-                          this.delegate = delegate;
-                      }
+                                        Delegating(Recipe delegate) {
+                                            this.delegate = delegate;
+                                        }
 
-                      @Override
-                      public String getDisplayName() {
-                          return delegate.getDisplayName();
-                      }
+                                        @Override
+                                        public String getDisplayName() {
+                                            return delegate.getDisplayName();
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return delegate.getDescription();
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return delegate.getDescription();
+                                        }
 
-                      @Override
-                      public Duration getEstimatedEffortPerOccurrence() {
-                          return delegate.getEstimatedEffortPerOccurrence();
-                      }
+                                        @Override
+                                        public Duration getEstimatedEffortPerOccurrence() {
+                                            return delegate.getEstimatedEffortPerOccurrence();
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return delegate.getVisitor();
-                      }
-                  }
-                  """
-              )
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return delegate.getVisitor();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void callsAnInstanceMethod() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Recipe;
-                  import org.openrewrite.TreeVisitor;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Recipe;
+                                    import org.openrewrite.TreeVisitor;
 
-                  import java.time.Duration;
+                                    import java.time.Duration;
 
-                  public class Computed extends Recipe {
-                      @Override
-                      public String getDisplayName() {
-                          return "Computed";
-                      }
+                                    public class Computed extends Recipe {
+                                        @Override
+                                        public String getDisplayName() {
+                                            return "Computed";
+                                        }
 
-                      @Override
-                      public String getDescription() {
-                          return "Computed.";
-                      }
+                                        @Override
+                                        public String getDescription() {
+                                            return "Computed.";
+                                        }
 
-                      @Override
-                      public Duration getEstimatedEffortPerOccurrence() {
-                          return Duration.ofMinutes(getRecipeList().size());
-                      }
+                                        @Override
+                                        public Duration getEstimatedEffortPerOccurrence() {
+                                            return Duration.ofMinutes(getRecipeList().size());
+                                        }
 
-                      @Override
-                      public TreeVisitor<?, ExecutionContext> getVisitor() {
-                          return TreeVisitor.noop();
-                      }
-                  }
-                  """
-              )
+                                        @Override
+                                        public TreeVisitor<?, ExecutionContext> getVisitor() {
+                                            return TreeVisitor.noop();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void notRecipeClass() {
             rewriteRun(
-              java(
-                """
-                  import lombok.Value;
+                    java(
+                            """
+                                    import lombok.Value;
 
-                  import java.time.Duration;
+                                    import java.time.Duration;
 
-                  @Value
-                  public class MyClass {
-                      public Duration getEstimatedEffortPerOccurrence() {
-                          return Duration.ofMinutes(5);
-                      }
-                  }
-                  """
-              )
+                                    @Value
+                                    public class MyClass {
+                                        public Duration getEstimatedEffortPerOccurrence() {
+                                            return Duration.ofMinutes(5);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void fieldAlreadyExists() {
             rewriteRun(
-              java(
-                """
-                  import lombok.Value;
-                  import org.openrewrite.Recipe;
+                    java(
+                            """
+                                    import lombok.Value;
+                                    import org.openrewrite.Recipe;
 
-                  import java.time.Duration;
+                                    import java.time.Duration;
 
-                  @Value
-                  public class MyRecipe extends Recipe {
-                      String displayName = "My Recipe";
-                      String description = "My description.";
-                      Duration estimatedEffortPerOccurrence = Duration.ofMinutes(5);
-                  }
-                  """
-              )
+                                    @Value
+                                    public class MyRecipe extends Recipe {
+                                        String displayName = "My Recipe";
+                                        String description = "My description.";
+                                        Duration estimatedEffortPerOccurrence = Duration.ofMinutes(5);
+                                    }
+                                    """
+                    )
             );
         }
     }

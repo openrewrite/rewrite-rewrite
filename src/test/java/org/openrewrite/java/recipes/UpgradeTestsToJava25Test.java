@@ -38,60 +38,60 @@ class UpgradeTestsToJava25Test implements RewriteTest {
     @Test
     void upgradeJavaTestSources() {
         rewriteRun(
-          srcTestJava(
-            //language=java
-            version(java(
-              """
-                class Answer {
-                    Integer answer = new Integer(42);
-                }
-                """,
-              """
-                class Answer {
-                    Integer answer = Integer.valueOf(42);
-                }
-                """
-            ), 17)
-          )
+                srcTestJava(
+                        //language=java
+                        version(java(
+                                """
+                                        class Answer {
+                                            Integer answer = new Integer(42);
+                                        }
+                                        """,
+                                """
+                                        class Answer {
+                                            Integer answer = Integer.valueOf(42);
+                                        }
+                                        """
+                        ), 17)
+                )
         );
     }
 
     @Test
     void keepBuildFixturesInTestResources() {
         rewriteRun(
-          srcTestResources(
-            //language=groovy
-            buildGradle(
-              """
-                plugins {
-                    id 'java'
-                }
+                srcTestResources(
+                        //language=groovy
+                        buildGradle(
+                                """
+                                        plugins {
+                                            id 'java'
+                                        }
 
-                java {
-                    toolchain {
-                        languageVersion = JavaLanguageVersion.of(11)
-                    }
-                }
-                """,
-              spec -> spec.path("fixture/build.gradle")
-            ),
-            //language=kotlin
-            buildGradleKts(
-              """
-                plugins {
-                    java
-                    id("com.github.johnrengelman.shadow") version "6.1.0"
-                }
+                                        java {
+                                            toolchain {
+                                                languageVersion = JavaLanguageVersion.of(11)
+                                            }
+                                        }
+                                        """,
+                                spec -> spec.path("fixture/build.gradle")
+                        ),
+                        //language=kotlin
+                        buildGradleKts(
+                                """
+                                        plugins {
+                                            java
+                                            id("com.github.johnrengelman.shadow") version "6.1.0"
+                                        }
 
-                java {
-                    toolchain {
-                        languageVersion.set(JavaLanguageVersion.of(11))
-                    }
-                }
-                """,
-              spec -> spec.path("shadow/build.gradle.kts")
-            )
-          )
+                                        java {
+                                            toolchain {
+                                                languageVersion.set(JavaLanguageVersion.of(11))
+                                            }
+                                        }
+                                        """,
+                                spec -> spec.path("shadow/build.gradle.kts")
+                        )
+                )
         );
     }
 }

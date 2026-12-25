@@ -29,80 +29,80 @@ class UseBuildscriptMavenRepositoriesTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new UseBuildscriptMavenRepositories())
-          .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
+                .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
     @DocumentExample
     @Test
     void pluginRepositories() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.gradle.marker.GradleProject;
-              import org.openrewrite.maven.tree.MavenRepository;
+                java(
+                        """
+                                import org.openrewrite.gradle.marker.GradleProject;
+                                import org.openrewrite.maven.tree.MavenRepository;
 
-              import java.util.List;
+                                import java.util.List;
 
-              class Repositories {
-                  List<MavenRepository> pluginRepositories(GradleProject gradleProject) {
-                      return gradleProject.getMavenPluginRepositories();
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.gradle.marker.GradleProject;
-              import org.openrewrite.maven.tree.MavenRepository;
+                                class Repositories {
+                                    List<MavenRepository> pluginRepositories(GradleProject gradleProject) {
+                                        return gradleProject.getMavenPluginRepositories();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.gradle.marker.GradleProject;
+                                import org.openrewrite.maven.tree.MavenRepository;
 
-              import java.util.List;
+                                import java.util.List;
 
-              class Repositories {
-                  List<MavenRepository> pluginRepositories(GradleProject gradleProject) {
-                      return gradleProject.getBuildscript().getMavenRepositories();
-                  }
-              }
-              """
-          )
+                                class Repositories {
+                                    List<MavenRepository> pluginRepositories(GradleProject gradleProject) {
+                                        return gradleProject.getBuildscript().getMavenRepositories();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void chainedSelect() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.gradle.marker.GradleProject;
-              import org.openrewrite.maven.tree.MavenRepository;
+                java(
+                        """
+                                import org.openrewrite.gradle.marker.GradleProject;
+                                import org.openrewrite.maven.tree.MavenRepository;
 
-              import java.util.ArrayList;
-              import java.util.List;
-              import java.util.Optional;
+                                import java.util.ArrayList;
+                                import java.util.List;
+                                import java.util.Optional;
 
-              class Repositories {
-                  List<MavenRepository> allRepositories(Optional<GradleProject> gradleProject) {
-                      List<MavenRepository> repositories = new ArrayList<>(gradleProject.get().getMavenRepositories());
-                      repositories.addAll(gradleProject.get()
-                              .getMavenPluginRepositories());
-                      return repositories;
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.gradle.marker.GradleProject;
-              import org.openrewrite.maven.tree.MavenRepository;
+                                class Repositories {
+                                    List<MavenRepository> allRepositories(Optional<GradleProject> gradleProject) {
+                                        List<MavenRepository> repositories = new ArrayList<>(gradleProject.get().getMavenRepositories());
+                                        repositories.addAll(gradleProject.get()
+                                                .getMavenPluginRepositories());
+                                        return repositories;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.gradle.marker.GradleProject;
+                                import org.openrewrite.maven.tree.MavenRepository;
 
-              import java.util.ArrayList;
-              import java.util.List;
-              import java.util.Optional;
+                                import java.util.ArrayList;
+                                import java.util.List;
+                                import java.util.Optional;
 
-              class Repositories {
-                  List<MavenRepository> allRepositories(Optional<GradleProject> gradleProject) {
-                      List<MavenRepository> repositories = new ArrayList<>(gradleProject.get().getMavenRepositories());
-                      repositories.addAll(gradleProject.get().getBuildscript().getMavenRepositories());
-                      return repositories;
-                  }
-              }
-              """
-          )
+                                class Repositories {
+                                    List<MavenRepository> allRepositories(Optional<GradleProject> gradleProject) {
+                                        List<MavenRepository> repositories = new ArrayList<>(gradleProject.get().getMavenRepositories());
+                                        repositories.addAll(gradleProject.get().getBuildscript().getMavenRepositories());
+                                        return repositories;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -112,20 +112,20 @@ class UseBuildscriptMavenRepositoriesTest implements RewriteTest {
         @Test
         void projectRepositories() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.gradle.marker.GradleProject;
-                  import org.openrewrite.maven.tree.MavenRepository;
+                    java(
+                            """
+                                    import org.openrewrite.gradle.marker.GradleProject;
+                                    import org.openrewrite.maven.tree.MavenRepository;
 
-                  import java.util.List;
+                                    import java.util.List;
 
-                  class Repositories {
-                      List<MavenRepository> repositories(GradleProject gradleProject) {
-                          return gradleProject.getMavenRepositories();
-                      }
-                  }
-                  """
-              )
+                                    class Repositories {
+                                        List<MavenRepository> repositories(GradleProject gradleProject) {
+                                            return gradleProject.getMavenRepositories();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

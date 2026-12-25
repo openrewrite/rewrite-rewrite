@@ -76,7 +76,7 @@ public class ReplaceNullWithDoesNotExist extends Recipe {
 
                     private boolean isRewriteTest(Object tree) {
                         return (tree instanceof J.ClassDeclaration || tree instanceof J.NewClass && ((J.NewClass) tree).getBody() != null) &&
-                               TypeUtils.isAssignableTo("org.openrewrite.test.RewriteTest", ((TypedTree) tree).getType());
+                                TypeUtils.isAssignableTo("org.openrewrite.test.RewriteTest", ((TypedTree) tree).getType());
                     }
 
                     // Type flags also cover nested enums, records and interfaces, and interface constants, which are implicitly static
@@ -90,7 +90,7 @@ public class ReplaceNullWithDoesNotExist extends Recipe {
                             return type != null && type.hasFlags(Flag.Static);
                         }
                         return tree instanceof J.MethodDeclaration && ((J.MethodDeclaration) tree).hasModifier(J.Modifier.Type.Static) ||
-                               tree instanceof J.Block && ((J.Block) tree).isStatic();
+                                tree instanceof J.Block && ((J.Block) tree).isStatic();
                     }
                 }
         );

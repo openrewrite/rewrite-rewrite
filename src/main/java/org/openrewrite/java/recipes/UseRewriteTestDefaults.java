@@ -127,8 +127,8 @@ public class UseRewriteTestDefaults extends Recipe {
 
             private boolean canInheritDefaults(RecipeSpecInfo spec, RecipeSpecInfo defaults) {
                 return areSpecsIdentical(defaults, spec) ||
-                       defaults.lambda != null && onlySetsRecipe(defaults.lambda.getBody()) &&
-                       spec.lambda != null && recipeSetUnconditionally(spec.lambda.getBody()) != null;
+                        defaults.lambda != null && onlySetsRecipe(defaults.lambda.getBody()) &&
+                                spec.lambda != null && recipeSetUnconditionally(spec.lambda.getBody()) != null;
             }
 
             private boolean onlySetsRecipe(J lambdaBody) {
@@ -137,7 +137,7 @@ public class UseRewriteTestDefaults extends Recipe {
                     return statements.size() == 1 && onlySetsRecipe(statements.get(0));
                 }
                 return lambdaBody instanceof J.MethodInvocation && isRecipeSetter((J.MethodInvocation) lambdaBody) &&
-                       ((J.MethodInvocation) lambdaBody).getSelect() instanceof J.Identifier;
+                        ((J.MethodInvocation) lambdaBody).getSelect() instanceof J.Identifier;
             }
 
             private boolean allSpecsAreIdentical(List<RecipeSpecInfo> specs) {
@@ -174,10 +174,10 @@ public class UseRewriteTestDefaults extends Recipe {
                 if (specInfo.lambda != null) {
                     maybeAddImport("org.openrewrite.test.RecipeSpec", false);
                     return JavaTemplate.builder(
-                                    "@Override\n" +
-                                            "public void defaults(RecipeSpec spec) {\n" +
-                                            "    #{any()}\n" +
-                                            "}")
+                            "@Override\n" +
+                                    "public void defaults(RecipeSpec spec) {\n" +
+                                    "    #{any()}\n" +
+                                    "}")
                             .imports("org.openrewrite.test.RecipeSpec")
                             .javaParser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()))
                             .build()
@@ -190,10 +190,10 @@ public class UseRewriteTestDefaults extends Recipe {
                     maybeAddImport("org.openrewrite.test.RecipeSpec", false);
                     String simpleName = specInfo.methodRef.getReference().getSimpleName();
                     return JavaTemplate.builder(
-                                    "@Override\n" +
-                                            "public void defaults(RecipeSpec spec) {\n    " +
-                                            simpleName + "(spec);\n" +
-                                            "}")
+                            "@Override\n" +
+                                    "public void defaults(RecipeSpec spec) {\n    " +
+                                    simpleName + "(spec);\n" +
+                                    "}")
                             .contextSensitive()
                             .imports("org.openrewrite.test.RecipeSpec")
                             .javaParser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()))
@@ -221,7 +221,7 @@ public class UseRewriteTestDefaults extends Recipe {
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation mi = super.visitMethodInvocation(method, ctx);
                         if (rewriteRunMatcher.matches(mi) && !mi.getArguments().isEmpty() &&
-                            (mi.getArguments().get(0) instanceof J.Lambda || mi.getArguments().get(0) instanceof J.MemberReference)) {
+                                (mi.getArguments().get(0) instanceof J.Lambda || mi.getArguments().get(0) instanceof J.MemberReference)) {
                             return withoutSpec(mi);
                         }
                         return mi;
@@ -306,7 +306,7 @@ public class UseRewriteTestDefaults extends Recipe {
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                         J.MethodInvocation mi = super.visitMethodInvocation(method, ctx);
                         if (!rewriteRunMatcher.matches(mi) || mi.getArguments().size() < 2 ||
-                            !(mi.getArguments().get(0) instanceof J.Lambda)) {
+                                !(mi.getArguments().get(0) instanceof J.Lambda)) {
                             return mi;
                         }
                         J.Lambda lambda = (J.Lambda) mi.getArguments().get(0);

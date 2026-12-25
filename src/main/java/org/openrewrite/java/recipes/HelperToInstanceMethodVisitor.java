@@ -74,8 +74,8 @@ abstract class HelperToInstanceMethodVisitor extends JavaIsoVisitor<ExecutionCon
             if (statement instanceof J.MethodDeclaration) {
                 J.MethodDeclaration md = (J.MethodDeclaration) statement;
                 if (md.getMethodType() != null && md.hasModifier(J.Modifier.Type.Private) &&
-                    md.getModifiers().stream().anyMatch(m -> m.getType() == J.Modifier.Type.Static && m.getAnnotations().isEmpty()) &&
-                    needsCursorInOwnBody(md)) {
+                        md.getModifiers().stream().anyMatch(m -> m.getType() == J.Modifier.Type.Static && m.getAnnotations().isEmpty()) &&
+                        needsCursorInOwnBody(md)) {
                     helpers.add(md.getMethodType());
                 }
             }
@@ -90,8 +90,8 @@ abstract class HelperToInstanceMethodVisitor extends JavaIsoVisitor<ExecutionCon
                     J.MethodDeclaration caller = enclosingMethod(getCursor());
                     boolean fromVisitor = caller != null &&
                             (TypeUtils.isOfType(caller.getMethodType(), method.getMethodType()) ||
-                             isJavaVisitorInstanceMethod(caller) &&
-                             TypeUtils.isOfType(caller.getMethodType().getDeclaringType(), classDecl.getType()));
+                                    isJavaVisitorInstanceMethod(caller) &&
+                                            TypeUtils.isOfType(caller.getMethodType().getDeclaringType(), classDecl.getType()));
                     if (method.getSelect() != null || !fromVisitor) {
                         rejected.add(method.getMethodType());
                     }

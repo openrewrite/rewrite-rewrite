@@ -28,396 +28,396 @@ class ReplaceNullWithDoesNotExistTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new ReplaceNullWithDoesNotExist())
-          .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
+                .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
     @DocumentExample
     @Test
     void replaceFirstNullArgument() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.java.Assertions.java;
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      java(null, "after content");
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.java.Assertions.java;
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        java(null, "after content");
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      java(doesNotExist(), "after content");
-                  }
-              }
-              """
-          )
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        java(doesNotExist(), "after content");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceSecondNullArgument() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.java.Assertions.java;
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      java("before content", null);
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.java.Assertions.java;
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        java("before content", null);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      java("before content", doesNotExist());
-                  }
-              }
-              """
-          )
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        java("before content", doesNotExist());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceOnlyFirstNullWhenBothAreNull() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.java.Assertions.java;
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      java(null, null);
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.java.Assertions.java;
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        java(null, null);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      java(doesNotExist(), doesNotExist());
-                  }
-              }
-              """
-          )
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        java(doesNotExist(), doesNotExist());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void handleYamlAssertions() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.yaml.Assertions.yaml;
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.yaml.Assertions.yaml;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      yaml(null, "content: value");
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.yaml.Assertions.yaml;
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        yaml(null, "content: value");
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.yaml.Assertions.yaml;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      yaml(doesNotExist(), "content: value");
-                  }
-              }
-              """
-          )
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        yaml(doesNotExist(), "content: value");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void handleThreeArgumentMethods() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.java.Assertions.java;
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      java(null, "after", spec -> spec.path("Test.java"));
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.java.Assertions.java;
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        java(null, "after", spec -> spec.path("Test.java"));
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      java(doesNotExist(), "after", spec -> spec.path("Test.java"));
-                  }
-              }
-              """
-          )
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        java(doesNotExist(), "after", spec -> spec.path("Test.java"));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotCallInstanceMethodFromStaticContext() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import org.openrewrite.test.SourceSpecs;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import org.openrewrite.test.SourceSpecs;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  static final SourceSpecs FIELD = java(null, "class A {}");
+                                class Test implements RewriteTest {
+                                    static final SourceSpecs FIELD = java(null, "class A {}");
 
-                  static SourceSpecs method() {
-                      return java(null, "class B {}");
-                  }
+                                    static SourceSpecs method() {
+                                        return java(null, "class B {}");
+                                    }
 
-                  static class Specs {
-                      SourceSpecs nested() {
-                          return java(null, "class C {}");
-                      }
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import org.openrewrite.test.SourceSpecs;
+                                    static class Specs {
+                                        SourceSpecs nested() {
+                                            return java(null, "class C {}");
+                                        }
+                                    }
+                                }
+                                """
+                ),
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.test.SourceSpecs;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Helper {
-                  SourceSpecs method() {
-                      return java(null, "class D {}");
-                  }
-              }
-              """
-          )
+                                class Helper {
+                                    SourceSpecs method() {
+                                        return java(null, "class D {}");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotCallInstanceMethodFromImplicitlyStaticContext() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import org.openrewrite.test.SourceSpecs;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import org.openrewrite.test.SourceSpecs;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              interface Test extends RewriteTest {
-                  SourceSpecs CONSTANT = java(null, "class A {}");
+                                interface Test extends RewriteTest {
+                                    SourceSpecs CONSTANT = java(null, "class A {}");
 
-                  enum NestedEnum {
-                      INSTANCE;
+                                    enum NestedEnum {
+                                        INSTANCE;
 
-                      SourceSpecs method() {
-                          return java(null, "class B {}");
-                      }
-                  }
+                                        SourceSpecs method() {
+                                            return java(null, "class B {}");
+                                        }
+                                    }
 
-                  record NestedRecord(int i) {
-                      SourceSpecs method() {
-                          return java(null, "class C {}");
-                      }
-                  }
-              }
-              """
-          )
+                                    record NestedRecord(int i) {
+                                        SourceSpecs method() {
+                                            return java(null, "class C {}");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceInAnonymousRewriteTest() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Helper {
-                  static final RewriteTest TEST = new RewriteTest() {
-                      void test() {
-                          rewriteRun(java(null, "class A {}"));
-                      }
-                  };
-              }
-              """,
-            """
-              import org.openrewrite.test.RewriteTest;
+                                class Helper {
+                                    static final RewriteTest TEST = new RewriteTest() {
+                                        void test() {
+                                            rewriteRun(java(null, "class A {}"));
+                                        }
+                                    };
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RewriteTest;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Helper {
-                  static final RewriteTest TEST = new RewriteTest() {
-                      void test() {
-                          rewriteRun(java(doesNotExist(), "class A {}"));
-                      }
-                  };
-              }
-              """
-          )
+                                class Helper {
+                                    static final RewriteTest TEST = new RewriteTest() {
+                                        void test() {
+                                            rewriteRun(java(doesNotExist(), "class A {}"));
+                                        }
+                                    };
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replaceInNestedTestClass() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  class Nested {
-                      void test() {
-                          rewriteRun(java(null, "class A {}"));
-                      }
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.test.RewriteTest;
+                                class Test implements RewriteTest {
+                                    class Nested {
+                                        void test() {
+                                            rewriteRun(java(null, "class A {}"));
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RewriteTest;
 
-              import static org.openrewrite.java.Assertions.java;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  class Nested {
-                      void test() {
-                          rewriteRun(java(doesNotExist(), "class A {}"));
-                      }
-                  }
-              }
-              """
-          )
+                                class Test implements RewriteTest {
+                                    class Nested {
+                                        void test() {
+                                            rewriteRun(java(doesNotExist(), "class A {}"));
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeNonNullArguments() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.java.Assertions.java;
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      java("before", "after");
-                      java("single argument");
-                  }
-              }
-              """
-          )
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        java("before", "after");
+                                        java("single argument");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void doNotChangeNullInNonAssertionMethods() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              class Test implements RewriteTest {
-                  void test() {
-                      someMethod(null, null);
-                      String.valueOf(null);
-                  }
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        someMethod(null, null);
+                                        String.valueOf(null);
+                                    }
 
-                  void someMethod(Object a, Object b) {
-                  }
-              }
-              """
-          )
+                                    void someMethod(Object a, Object b) {
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void preserveFormatting() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.java.Assertions.java;
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      java(
-                          null,
-                          \"\"\"
-                          public class Foo {
-                          }
-                          \"\"\"
-                      );
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.java.Assertions.java;
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        java(
+                                            null,
+                                            \"\"\"
+                                            public class Foo {
+                                            }
+                                            \"\"\"
+                                        );
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                import static org.openrewrite.java.Assertions.java;
 
-              class Test implements RewriteTest {
-                  void test() {
-                      java(
-                          doesNotExist(),
-                          \"\"\"
-                          public class Foo {
-                          }
-                          \"\"\"
-                      );
-                  }
-              }
-              """
-          )
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        java(
+                                            doesNotExist(),
+                                            \"\"\"
+                                            public class Foo {
+                                            }
+                                            \"\"\"
+                                        );
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void handleFullyQualifiedAssertionCalls() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              class Test implements RewriteTest {
-                  void test() {
-                      org.openrewrite.java.Assertions.java(null, "after");
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.test.RewriteTest;
-              class Test implements RewriteTest {
-                  void test() {
-                      org.openrewrite.java.Assertions.java(doesNotExist(), "after");
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        org.openrewrite.java.Assertions.java(null, "after");
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.test.RewriteTest;
+                                class Test implements RewriteTest {
+                                    void test() {
+                                        org.openrewrite.java.Assertions.java(doesNotExist(), "after");
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

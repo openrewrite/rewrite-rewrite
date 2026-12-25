@@ -24,16 +24,16 @@ class CompiledAgainstTypeUtilsHelpersTest {
 
     @ParameterizedTest
     @CsvSource({
-      "8.125.2, false",
-      "8.133.0, false",
-      "8.133.9-SNAPSHOT, false",
-      "7.999.999, false",
-      "8.134.0-SNAPSHOT, true",
-      "8.134.0, true",
-      "8.134.1, true",
-      "8.140, true",
-      "9.0.0, true",
-      "latest.integration, true"
+            "8.125.2, false",
+            "8.133.0, false",
+            "8.133.9-SNAPSHOT, false",
+            "7.999.999, false",
+            "8.134.0-SNAPSHOT, true",
+            "8.134.0, true",
+            "8.134.1, true",
+            "8.140, true",
+            "9.0.0, true",
+            "latest.integration, true"
     })
     void comparesRewriteVersions(String version, boolean atLeast) {
         assertThat(CompiledAgainstTypeUtilsHelpers.atLeastFirstVersion(version)).isEqualTo(atLeast);

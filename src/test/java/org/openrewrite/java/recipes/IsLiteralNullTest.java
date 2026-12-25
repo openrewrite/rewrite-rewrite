@@ -33,84 +33,84 @@ class IsLiteralNullTest implements RewriteTest {
     @Test
     void expressionArgument() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.java.tree.Expression;
-              import org.openrewrite.java.tree.J;
-              class Test {
-                  void test(Expression e) {
-                      if (e instanceof J.Literal && ((J.Literal) e).getValue() == null) {
-                          System.out.println("null");
-                      }
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.java.tree.Expression;
-              import org.openrewrite.java.tree.J;
-              class Test {
-                  void test(Expression e) {
-                      if (J.Literal.isLiteralValue(e, null)) {
-                          System.out.println("null");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.java.tree.Expression;
+                                import org.openrewrite.java.tree.J;
+                                class Test {
+                                    void test(Expression e) {
+                                        if (e instanceof J.Literal && ((J.Literal) e).getValue() == null) {
+                                            System.out.println("null");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.java.tree.Expression;
+                                import org.openrewrite.java.tree.J;
+                                class Test {
+                                    void test(Expression e) {
+                                        if (J.Literal.isLiteralValue(e, null)) {
+                                            System.out.println("null");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void binaryRight() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.java.tree.Expression;
-              import org.openrewrite.java.tree.J;
-              class Test {
-                  void test(J.Binary b) {
-                      if (b.getRight() instanceof J.Literal &&
-                          ((J.Literal) b.getRight()).getValue() == null) {
-                          System.out.println("null");
-                      }
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.java.tree.Expression;
-              import org.openrewrite.java.tree.J;
-              class Test {
-                  void test(J.Binary b) {
-                      if (J.Literal.isLiteralValue(b.getRight(), null)) {
-                          System.out.println("null");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.java.tree.Expression;
+                                import org.openrewrite.java.tree.J;
+                                class Test {
+                                    void test(J.Binary b) {
+                                        if (b.getRight() instanceof J.Literal &&
+                                            ((J.Literal) b.getRight()).getValue() == null) {
+                                            System.out.println("null");
+                                        }
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.java.tree.Expression;
+                                import org.openrewrite.java.tree.J;
+                                class Test {
+                                    void test(J.Binary b) {
+                                        if (J.Literal.isLiteralValue(b.getRight(), null)) {
+                                            System.out.println("null");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void noChangeOnMismatchedCast() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.java.tree.Expression;
-              import org.openrewrite.java.tree.J;
-              class Test {
-                  void test(J.Binary b) {
-                      if (b.getLeft() instanceof J.Literal &&
-                          ((J.Literal) b.getRight()).getValue() == null) {
-                          System.out.println("null");
-                      }
-                  }
-              }
-              """
-          )
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.java.tree.Expression;
+                                import org.openrewrite.java.tree.J;
+                                class Test {
+                                    void test(J.Binary b) {
+                                        if (b.getLeft() instanceof J.Literal &&
+                                            ((J.Literal) b.getRight()).getValue() == null) {
+                                            System.out.println("null");
+                                        }
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -31,373 +31,373 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new PrintTrimmedWithCursor())
-          .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
+                .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
     @DocumentExample
     @Test
     void passCursorInVisitorMethod() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String name = method.getName().printTrimmed();
-                      return super.visitMethodInvocation(method, ctx);
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        String name = method.getName().printTrimmed();
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String name = method.getName().printTrimmed(getCursor());
-                      return super.visitMethodInvocation(method, ctx);
-                  }
-              }
-              """
-          )
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        String name = method.getName().printTrimmed(getCursor());
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void anonymousVisitor() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class Sample {
-                  TreeVisitor<?, ExecutionContext> visitor() {
-                      return new JavaIsoVisitor<ExecutionContext>() {
-                          @Override
-                          public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                              String text = literal.printTrimmed();
-                              return super.visitLiteral(literal, ctx);
-                          }
-                      };
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.TreeVisitor;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                                class Sample {
+                                    TreeVisitor<?, ExecutionContext> visitor() {
+                                        return new JavaIsoVisitor<ExecutionContext>() {
+                                            @Override
+                                            public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
+                                                String text = literal.printTrimmed();
+                                                return super.visitLiteral(literal, ctx);
+                                            }
+                                        };
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.TreeVisitor;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class Sample {
-                  TreeVisitor<?, ExecutionContext> visitor() {
-                      return new JavaIsoVisitor<ExecutionContext>() {
-                          @Override
-                          public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
-                              String text = literal.printTrimmed(getCursor());
-                              return super.visitLiteral(literal, ctx);
-                          }
-                      };
-                  }
-              }
-              """
-          )
+                                class Sample {
+                                    TreeVisitor<?, ExecutionContext> visitor() {
+                                        return new JavaIsoVisitor<ExecutionContext>() {
+                                            @Override
+                                            public J.Literal visitLiteral(J.Literal literal, ExecutionContext ctx) {
+                                                String text = literal.printTrimmed(getCursor());
+                                                return super.visitLiteral(literal, ctx);
+                                            }
+                                        };
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void lambdaInVisitorMethod() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      method.getArguments().forEach(arg -> System.out.println(arg.printTrimmed()));
-                      return super.visitMethodInvocation(method, ctx);
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        method.getArguments().forEach(arg -> System.out.println(arg.printTrimmed()));
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      method.getArguments().forEach(arg -> System.out.println(arg.printTrimmed(getCursor())));
-                      return super.visitMethodInvocation(method, ctx);
-                  }
-              }
-              """
-          )
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        method.getArguments().forEach(arg -> System.out.println(arg.printTrimmed(getCursor())));
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void constructorArgumentInVisitorMethod() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      StringBuilder name = new StringBuilder(method.getName().printTrimmed());
-                      return super.visitMethodInvocation(method, ctx);
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        StringBuilder name = new StringBuilder(method.getName().printTrimmed());
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      StringBuilder name = new StringBuilder(method.getName().printTrimmed(getCursor()));
-                      return super.visitMethodInvocation(method, ctx);
-                  }
-              }
-              """
-          )
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        StringBuilder name = new StringBuilder(method.getName().printTrimmed(getCursor()));
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void helperMethodOfVisitor() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String name = name(method);
-                      return super.visitMethodInvocation(method, ctx);
-                  }
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        String name = name(method);
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
 
-                  private String name(J.MethodInvocation method) {
-                      return method.getName().printTrimmed();
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                                    private String name(J.MethodInvocation method) {
+                                        return method.getName().printTrimmed();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String name = name(method);
-                      return super.visitMethodInvocation(method, ctx);
-                  }
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        String name = name(method);
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
 
-                  private String name(J.MethodInvocation method) {
-                      return method.getName().printTrimmed(getCursor());
-                  }
-              }
-              """
-          )
+                                    private String name(J.MethodInvocation method) {
+                                        return method.getName().printTrimmed(getCursor());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void privateStaticHelperBecomesInstanceMethod() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String name = name(method);
-                      return super.visitMethodInvocation(method, ctx);
-                  }
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        String name = name(method);
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
 
-                  private static String name(J.MethodInvocation method) {
-                      return method.getName().printTrimmed();
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                                    private static String name(J.MethodInvocation method) {
+                                        return method.getName().printTrimmed();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String name = name(method);
-                      return super.visitMethodInvocation(method, ctx);
-                  }
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        String name = name(method);
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
 
-                  private String name(J.MethodInvocation method) {
-                      return method.getName().printTrimmed(getCursor());
-                  }
-              }
-              """
-          )
+                                    private String name(J.MethodInvocation method) {
+                                        return method.getName().printTrimmed(getCursor());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticAsFirstModifier() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String name = name(method);
-                      return super.visitMethodInvocation(method, ctx);
-                  }
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        String name = name(method);
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
 
-                  static private String name(J.MethodInvocation method) {
-                      return method.getName().printTrimmed();
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.J;
+                                    static private String name(J.MethodInvocation method) {
+                                        return method.getName().printTrimmed();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String name = name(method);
-                      return super.visitMethodInvocation(method, ctx);
-                  }
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        String name = name(method);
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
 
-                  private String name(J.MethodInvocation method) {
-                      return method.getName().printTrimmed(getCursor());
-                  }
-              }
-              """
-          )
+                                    private String name(J.MethodInvocation method) {
+                                        return method.getName().printTrimmed(getCursor());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void recursiveStaticHelper() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.Expression;
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.Expression;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String text = text(method.getName());
-                      return super.visitMethodInvocation(method, ctx);
-                  }
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        String text = text(method.getName());
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
 
-                  private static String text(Expression expression) {
-                      if (expression instanceof J.Parentheses) {
-                          return text(((J.Parentheses<Expression>) expression).getTree());
-                      }
-                      return expression.printTrimmed();
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.Expression;
-              import org.openrewrite.java.tree.J;
+                                    private static String text(Expression expression) {
+                                        if (expression instanceof J.Parentheses) {
+                                            return text(((J.Parentheses<Expression>) expression).getTree());
+                                        }
+                                        return expression.printTrimmed();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.Expression;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      String text = text(method.getName());
-                      return super.visitMethodInvocation(method, ctx);
-                  }
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        String text = text(method.getName());
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
 
-                  private String text(Expression expression) {
-                      if (expression instanceof J.Parentheses) {
-                          return text(((J.Parentheses<Expression>) expression).getTree());
-                      }
-                      return expression.printTrimmed(getCursor());
-                  }
-              }
-              """
-          )
+                                    private String text(Expression expression) {
+                                        if (expression instanceof J.Parentheses) {
+                                            return text(((J.Parentheses<Expression>) expression).getTree());
+                                        }
+                                        return expression.printTrimmed(getCursor());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void staticHelperCalledFromLambda() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.Expression;
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.Expression;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      method.getArguments().forEach(arg -> System.out.println(text(arg)));
-                      return super.visitMethodInvocation(method, ctx);
-                  }
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        method.getArguments().forEach(arg -> System.out.println(text(arg)));
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
 
-                  private static String text(Expression expression) {
-                      return expression.printTrimmed();
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.tree.Expression;
-              import org.openrewrite.java.tree.J;
+                                    private static String text(Expression expression) {
+                                        return expression.printTrimmed();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.tree.Expression;
+                                import org.openrewrite.java.tree.J;
 
-              class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      method.getArguments().forEach(arg -> System.out.println(text(arg)));
-                      return super.visitMethodInvocation(method, ctx);
-                  }
+                                class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        method.getArguments().forEach(arg -> System.out.println(text(arg)));
+                                        return super.visitMethodInvocation(method, ctx);
+                                    }
 
-                  private String text(Expression expression) {
-                      return expression.printTrimmed(getCursor());
-                  }
-              }
-              """
-          )
+                                    private String text(Expression expression) {
+                                        return expression.printTrimmed(getCursor());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -407,309 +407,309 @@ class PrintTrimmedWithCursorTest implements RewriteTest {
         @Test
         void staticHelperCalledFromStaticMethod() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.tree.J;
 
-                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      static String named(J.MethodInvocation method) {
-                          return name(method);
-                      }
+                                    class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        static String named(J.MethodInvocation method) {
+                                            return name(method);
+                                        }
 
-                      private static String name(J.MethodInvocation method) {
-                          return method.getName().printTrimmed();
-                      }
-                  }
-                  """
-              )
+                                        private static String name(J.MethodInvocation method) {
+                                            return method.getName().printTrimmed();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void staticHelperUsedAsMethodReference() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.tree.Expression;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.tree.Expression;
+                                    import org.openrewrite.java.tree.J;
 
-                  import java.util.stream.Collectors;
+                                    import java.util.stream.Collectors;
 
-                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      @Override
-                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                          String arguments = method.getArguments().stream()
-                                  .map(SampleVisitor::text)
-                                  .collect(Collectors.joining(", "));
-                          return super.visitMethodInvocation(method, ctx);
-                      }
+                                    class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        @Override
+                                        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                            String arguments = method.getArguments().stream()
+                                                    .map(SampleVisitor::text)
+                                                    .collect(Collectors.joining(", "));
+                                            return super.visitMethodInvocation(method, ctx);
+                                        }
 
-                      private static String text(Expression expression) {
-                          return expression.printTrimmed();
-                      }
-                  }
-                  """
-              )
+                                        private static String text(Expression expression) {
+                                            return expression.printTrimmed();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void staticHelperCalledFromAnonymousClass() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.tree.J;
 
-                  import java.util.Comparator;
+                                    import java.util.Comparator;
 
-                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      @Override
-                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                          Comparator<J.MethodInvocation> byName = new Comparator<J.MethodInvocation>() {
-                              @Override
-                              public int compare(J.MethodInvocation a, J.MethodInvocation b) {
-                                  return name(a).compareTo(name(b));
-                              }
-                          };
-                          return super.visitMethodInvocation(method, ctx);
-                      }
+                                    class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        @Override
+                                        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                            Comparator<J.MethodInvocation> byName = new Comparator<J.MethodInvocation>() {
+                                                @Override
+                                                public int compare(J.MethodInvocation a, J.MethodInvocation b) {
+                                                    return name(a).compareTo(name(b));
+                                                }
+                                            };
+                                            return super.visitMethodInvocation(method, ctx);
+                                        }
 
-                      private static String name(J.MethodInvocation method) {
-                          return method.getName().printTrimmed();
-                      }
-                  }
-                  """
-              )
+                                        private static String name(J.MethodInvocation method) {
+                                            return method.getName().printTrimmed();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void staticHelperCalledWithClassName() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.tree.J;
 
-                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      @Override
-                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                          String name = SampleVisitor.name(method);
-                          return super.visitMethodInvocation(method, ctx);
-                      }
+                                    class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        @Override
+                                        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                            String name = SampleVisitor.name(method);
+                                            return super.visitMethodInvocation(method, ctx);
+                                        }
 
-                      private static String name(J.MethodInvocation method) {
-                          return method.getName().printTrimmed();
-                      }
-                  }
-                  """
-              )
+                                        private static String name(J.MethodInvocation method) {
+                                            return method.getName().printTrimmed();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void kotlinVisitor() {
             rewriteRun(
-              spec -> spec.parser(KotlinParser.builder().classpath(JavaParser.runtimeClasspath())),
-              kotlin(
-                """
-                  import org.openrewrite.ExecutionContext
-                  import org.openrewrite.java.JavaIsoVisitor
-                  import org.openrewrite.java.tree.J
+                    spec -> spec.parser(KotlinParser.builder().classpath(JavaParser.runtimeClasspath())),
+                    kotlin(
+                            """
+                                    import org.openrewrite.ExecutionContext
+                                    import org.openrewrite.java.JavaIsoVisitor
+                                    import org.openrewrite.java.tree.J
 
-                  class SampleVisitor : JavaIsoVisitor<ExecutionContext>() {
-                      override fun visitMethodInvocation(method: J.MethodInvocation, ctx: ExecutionContext): J.MethodInvocation {
-                          val name = method.name.printTrimmed()
-                          return super.visitMethodInvocation(method, ctx)
-                      }
-                  }
-                  """
-              )
+                                    class SampleVisitor : JavaIsoVisitor<ExecutionContext>() {
+                                        override fun visitMethodInvocation(method: J.MethodInvocation, ctx: ExecutionContext): J.MethodInvocation {
+                                            val name = method.name.printTrimmed()
+                                            return super.visitMethodInvocation(method, ctx)
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void printTrimmedInConstructor() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.tree.J;
 
-                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      SampleVisitor(J.MethodInvocation method) {
-                          System.out.println(method.getName().printTrimmed());
-                      }
-                  }
-                  """
-              )
+                                    class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        SampleVisitor(J.MethodInvocation method) {
+                                            System.out.println(method.getName().printTrimmed());
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void staticHelperCalledFromConstructor() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.tree.J;
 
-                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      private final String name;
+                                    class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        private final String name;
 
-                      SampleVisitor(J.MethodInvocation method) {
-                          this.name = name(method);
-                      }
+                                        SampleVisitor(J.MethodInvocation method) {
+                                            this.name = name(method);
+                                        }
 
-                      private static String name(J.MethodInvocation method) {
-                          return method.getName().printTrimmed();
-                      }
-                  }
-                  """
-              )
+                                        private static String name(J.MethodInvocation method) {
+                                            return method.getName().printTrimmed();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void annotationBeforeStaticModifier() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.tree.J;
 
-                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      @Override
-                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                          String name = name(method);
-                          return super.visitMethodInvocation(method, ctx);
-                      }
+                                    class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        @Override
+                                        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                            String name = name(method);
+                                            return super.visitMethodInvocation(method, ctx);
+                                        }
 
-                      private @SuppressWarnings("unused") static String name(J.MethodInvocation method) {
-                          return method.getName().printTrimmed();
-                      }
-                  }
-                  """
-              )
+                                        private @SuppressWarnings("unused") static String name(J.MethodInvocation method) {
+                                            return method.getName().printTrimmed();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void nonPrivateStaticHelper() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.tree.J;
 
-                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      static String name(J.MethodInvocation method) {
-                          return method.getName().printTrimmed();
-                      }
-                  }
-                  """
-              )
+                                    class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        static String name(J.MethodInvocation method) {
+                                            return method.getName().printTrimmed();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void outsideVisitor() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.java.tree.J;
 
-                  class Names {
-                      String name(J.MethodInvocation method) {
-                          return method.getName().printTrimmed();
-                      }
-                  }
-                  """
-              )
+                                    class Names {
+                                        String name(J.MethodInvocation method) {
+                                            return method.getName().printTrimmed();
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void anonymousClassInsideVisitor() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.tree.J;
 
-                  import java.util.Comparator;
+                                    import java.util.Comparator;
 
-                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      @Override
-                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                          Comparator<J> byText = new Comparator<J>() {
-                              @Override
-                              public int compare(J a, J b) {
-                                  return a.printTrimmed().compareTo(b.printTrimmed());
-                              }
-                          };
-                          return super.visitMethodInvocation(method, ctx);
-                      }
-                  }
-                  """
-              )
+                                    class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        @Override
+                                        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                            Comparator<J> byText = new Comparator<J>() {
+                                                @Override
+                                                public int compare(J a, J b) {
+                                                    return a.printTrimmed().compareTo(b.printTrimmed());
+                                                }
+                                            };
+                                            return super.visitMethodInvocation(method, ctx);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void nonJavaVisitor() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.Tree;
-                  import org.openrewrite.TreeVisitor;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.Tree;
+                                    import org.openrewrite.TreeVisitor;
+                                    import org.openrewrite.java.tree.J;
 
-                  class SampleVisitor extends TreeVisitor<Tree, ExecutionContext> {
-                      @Override
-                      public Tree preVisit(Tree tree, ExecutionContext ctx) {
-                          if (tree instanceof J) {
-                              String text = ((J) tree).printTrimmed();
-                          }
-                          return tree;
-                      }
-                  }
-                  """
-              )
+                                    class SampleVisitor extends TreeVisitor<Tree, ExecutionContext> {
+                                        @Override
+                                        public Tree preVisit(Tree tree, ExecutionContext ctx) {
+                                            if (tree instanceof J) {
+                                                String text = ((J) tree).printTrimmed();
+                                            }
+                                            return tree;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void alreadyPassesCursor() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.tree.J;
 
-                  class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
-                      @Override
-                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                          String name = method.getName().printTrimmed(getCursor());
-                          return super.visitMethodInvocation(method, ctx);
-                      }
-                  }
-                  """
-              )
+                                    class SampleVisitor extends JavaIsoVisitor<ExecutionContext> {
+                                        @Override
+                                        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                            String name = method.getName().printTrimmed(getCursor());
+                                            return super.visitMethodInvocation(method, ctx);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

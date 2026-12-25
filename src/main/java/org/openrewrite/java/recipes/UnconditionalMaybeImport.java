@@ -80,16 +80,16 @@ public class UnconditionalMaybeImport extends Recipe {
                                 J.MethodInvocation mi = (J.MethodInvocation) s;
                                 JavaType.Method methodType = mi.getMethodType();
                                 if (methodType == null ||
-                                    !MAYBE_ADD_IMPORT_MATCHER.matches(mi) && !MAYBE_REMOVE_IMPORT_MATCHER.matches(mi) ||
-                                    mi.getSelect() != null && !isThis(mi.getSelect())) {
+                                        !MAYBE_ADD_IMPORT_MATCHER.matches(mi) && !MAYBE_REMOVE_IMPORT_MATCHER.matches(mi) ||
+                                        mi.getSelect() != null && !isThis(mi.getSelect())) {
                                     return statement;
                                 }
                                 for (int i = 0; i < mi.getArguments().size(); i++) {
                                     Expression argument = mi.getArguments().get(i);
                                     if (!isSideEffectFree(argument) ||
-                                        !disjoint(identifiers(argument), conditionIdentifiers) ||
-                                        methodType.getParameterTypes().get(i) == JavaType.Primitive.Boolean &&
-                                        !J.Literal.isLiteralValue(argument, true)) {
+                                            !disjoint(identifiers(argument), conditionIdentifiers) ||
+                                            methodType.getParameterTypes().get(i) == JavaType.Primitive.Boolean &&
+                                                    !J.Literal.isLiteralValue(argument, true)) {
                                         return statement;
                                     }
                                 }
@@ -103,8 +103,8 @@ public class UnconditionalMaybeImport extends Recipe {
                                 @Override
                                 public J.Binary visitBinary(J.Binary binary, AtomicBoolean found) {
                                     if ((binary.getOperator() == J.Binary.Type.Equal || binary.getOperator() == J.Binary.Type.NotEqual) &&
-                                        (TypeUtils.isAssignableTo("org.openrewrite.Tree", binary.getLeft().getType()) ||
-                                         TypeUtils.isAssignableTo("org.openrewrite.Tree", binary.getRight().getType()))) {
+                                            (TypeUtils.isAssignableTo("org.openrewrite.Tree", binary.getLeft().getType()) ||
+                                                    TypeUtils.isAssignableTo("org.openrewrite.Tree", binary.getRight().getType()))) {
                                         found.set(true);
                                     }
                                     return super.visitBinary(binary, found);

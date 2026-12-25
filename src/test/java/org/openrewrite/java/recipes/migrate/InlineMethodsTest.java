@@ -40,98 +40,98 @@ class InlineMethodsTest implements RewriteTest {
     @Test
     void staticAnalysisRemoveUnusedLocalVariables() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.staticanalysis.RemoveUnusedLocalVariables;
+                java(
+                        """
+                                import org.openrewrite.staticanalysis.RemoveUnusedLocalVariables;
 
-              class Test {
-                  void test() {
-                      RemoveUnusedLocalVariables recipe = new RemoveUnusedLocalVariables(new String[]{"foo"}, true);
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.staticanalysis.RemoveUnusedLocalVariables;
+                                class Test {
+                                    void test() {
+                                        RemoveUnusedLocalVariables recipe = new RemoveUnusedLocalVariables(new String[]{"foo"}, true);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.staticanalysis.RemoveUnusedLocalVariables;
 
-              class Test {
-                  void test() {
-                      RemoveUnusedLocalVariables recipe = new RemoveUnusedLocalVariables(new String[]{"foo"}, null, true);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    void test() {
+                                        RemoveUnusedLocalVariables recipe = new RemoveUnusedLocalVariables(new String[]{"foo"}, null, true);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepsImportOfConstructedClass() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.Recipe;
-              import org.openrewrite.staticanalysis.RemoveUnusedLocalVariables;
+                java(
+                        """
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.staticanalysis.RemoveUnusedLocalVariables;
 
-              class Test {
-                  Recipe recipe() {
-                      return new RemoveUnusedLocalVariables(new String[]{"foo"}, true);
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.Recipe;
-              import org.openrewrite.staticanalysis.RemoveUnusedLocalVariables;
+                                class Test {
+                                    Recipe recipe() {
+                                        return new RemoveUnusedLocalVariables(new String[]{"foo"}, true);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Recipe;
+                                import org.openrewrite.staticanalysis.RemoveUnusedLocalVariables;
 
-              class Test {
-                  Recipe recipe() {
-                      return new RemoveUnusedLocalVariables(new String[]{"foo"}, null, true);
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    Recipe recipe() {
+                                        return new RemoveUnusedLocalVariables(new String[]{"foo"}, null, true);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void addsImportsTheReplacementNeeds() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.maven.MavenSettings;
-              import org.openrewrite.maven.cache.MavenArtifactCache;
-              import org.openrewrite.maven.utilities.MavenArtifactDownloader;
+                java(
+                        """
+                                import org.openrewrite.maven.MavenSettings;
+                                import org.openrewrite.maven.cache.MavenArtifactCache;
+                                import org.openrewrite.maven.utilities.MavenArtifactDownloader;
 
-              class Test {
-                  MavenArtifactDownloader downloader(MavenArtifactCache cache, MavenSettings settings) {
-                      return new MavenArtifactDownloader(cache, settings, Throwable::printStackTrace);
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.InMemoryExecutionContext;
-              import org.openrewrite.ipc.http.HttpUrlConnectionSender;
-              import org.openrewrite.maven.MavenSettings;
-              import org.openrewrite.maven.cache.MavenArtifactCache;
-              import org.openrewrite.maven.utilities.MavenArtifactDownloader;
+                                class Test {
+                                    MavenArtifactDownloader downloader(MavenArtifactCache cache, MavenSettings settings) {
+                                        return new MavenArtifactDownloader(cache, settings, Throwable::printStackTrace);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.InMemoryExecutionContext;
+                                import org.openrewrite.ipc.http.HttpUrlConnectionSender;
+                                import org.openrewrite.maven.MavenSettings;
+                                import org.openrewrite.maven.cache.MavenArtifactCache;
+                                import org.openrewrite.maven.utilities.MavenArtifactDownloader;
 
-              class Test {
-                  MavenArtifactDownloader downloader(MavenArtifactCache cache, MavenSettings settings) {
-                      return new MavenArtifactDownloader(cache, settings, new HttpUrlConnectionSender(), Throwable::printStackTrace, new InMemoryExecutionContext());
-                  }
-              }
-              """
-          )
+                                class Test {
+                                    MavenArtifactDownloader downloader(MavenArtifactCache cache, MavenSettings settings) {
+                                        return new MavenArtifactDownloader(cache, settings, new HttpUrlConnectionSender(), Throwable::printStackTrace, new InMemoryExecutionContext());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void everyMethodPatternIsValid() {
         Recipe inlineMethods = Environment.builder().scanRuntimeClasspath().build()
-          .activateRecipes("org.openrewrite.recipes.rewrite.InlineMethods");
+                .activateRecipes("org.openrewrite.recipes.rewrite.InlineMethods");
         assertThat(flatten(inlineMethods).filter(InlineMethodCalls.class::isInstance).map(InlineMethodCalls.class::cast))
-          .isNotEmpty()
-          .allSatisfy(step -> assertThat(MethodMatcher.validate(step.getMethodPattern()).isValid())
-            .as(step.getMethodPattern())
-            .isTrue());
+                .isNotEmpty()
+                .allSatisfy(step -> assertThat(MethodMatcher.validate(step.getMethodPattern()).isValid())
+                        .as(step.getMethodPattern())
+                        .isTrue());
     }
 
     private static Stream<Recipe> flatten(Recipe recipe) {

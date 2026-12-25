@@ -35,132 +35,132 @@ import java.util.concurrent.atomic.AtomicReference;
 @AllArgsConstructor
 @Getter
 public class Recipe implements Trait<Tree> {
-  private static final MethodMatcher getDisplayName = new MethodMatcher("org.openrewrite.Recipe getDisplayName()", true);
-  private static final MethodMatcher getDescription = new MethodMatcher("org.openrewrite.Recipe getDescription()", true);
+    private static final MethodMatcher getDisplayName = new MethodMatcher("org.openrewrite.Recipe getDisplayName()", true);
+    private static final MethodMatcher getDescription = new MethodMatcher("org.openrewrite.Recipe getDescription()", true);
 
-  private Cursor cursor;
+    private Cursor cursor;
 
-  public String getDisplayName() {
-    if (getTree() instanceof J.ClassDeclaration) {
-      return getLiteralReturnValue(getDisplayName);
+    public String getDisplayName() {
+        if (getTree() instanceof J.ClassDeclaration) {
+            return getLiteralReturnValue(getDisplayName);
+        }
+        return getYamlMappingValue("displayName");
     }
-    return getYamlMappingValue("displayName");
-  }
 
-  public Recipe withDisplayName(String displayName) {
-    if (getTree() instanceof J.ClassDeclaration) {
-      return withLiteralReturnValue(getDisplayName, displayName);
+    public Recipe withDisplayName(String displayName) {
+        if (getTree() instanceof J.ClassDeclaration) {
+            return withLiteralReturnValue(getDisplayName, displayName);
+        }
+        return withYamlMappingValue("displayName", displayName);
     }
-    return withYamlMappingValue("displayName", displayName);
-  }
 
-  public String getDescription() {
-    if (getTree() instanceof J.ClassDeclaration) {
-      return getLiteralReturnValue(getDescription);
+    public String getDescription() {
+        if (getTree() instanceof J.ClassDeclaration) {
+            return getLiteralReturnValue(getDescription);
+        }
+        return getYamlMappingValue("description");
     }
-    return getYamlMappingValue("description");
-  }
 
-  public Recipe withDescription(String description) {
-    if (getTree() instanceof J.ClassDeclaration) {
-      return withLiteralReturnValue(getDescription, description);
+    public Recipe withDescription(String description) {
+        if (getTree() instanceof J.ClassDeclaration) {
+            return withLiteralReturnValue(getDescription, description);
+        }
+        return withYamlMappingValue("description", description);
     }
-    return withYamlMappingValue("description", description);
-  }
 
-  private String getYamlMappingValue(String key) {
-    AtomicReference<String> value = new AtomicReference<>();
-    new YamlVisitor<Integer>() {
-      @Override
-      public Yaml visitMappingEntry(Yaml.Mapping.Entry entry, Integer p) {
-        if (new JsonPathMatcher("$." + key).matches(getCursor()) &&
-            entry.getValue() instanceof Yaml.Scalar) {
-          value.set(((Yaml.Scalar) entry.getValue()).getValue());
-        }
-        return entry;
-      }
-    }.visit(getTree(), 0, cursor.getParentOrThrow());
-    return value.get();
-  }
-
-  private String getLiteralReturnValue(MethodMatcher method) {
-    StringBuilder retValue = new StringBuilder();
-    J.ClassDeclaration cd = (J.ClassDeclaration) getTree();
-    new JavaIsoVisitor<StringBuilder>() {
-      @Override
-      public J.Return visitReturn(J.Return aReturn, StringBuilder ret) {
-        J.MethodDeclaration md = getCursor().firstEnclosing(J.MethodDeclaration.class);
-        if (md != null && method.matches(md, cd)) {
-          if (aReturn.getExpression() instanceof J.Literal) {
-            ret.append(((J.Literal) aReturn.getExpression()).getValue());
-          }
-        }
-        return aReturn;
-      }
-    }.visit(cd, retValue, getCursor().getParentOrThrow());
-    return retValue.toString();
-  }
-
-  private Recipe withLiteralReturnValue(MethodMatcher method, String value) {
-    J.ClassDeclaration cd = (J.ClassDeclaration) getTree();
-    cursor = new Cursor(cursor.getParent(), new JavaIsoVisitor<Integer>() {
-      @Override
-      public J.Return visitReturn(J.Return aReturn, Integer p) {
-        J.MethodDeclaration md = getCursor().firstEnclosing(J.MethodDeclaration.class);
-        if (md != null && method.matches(md, cd)) {
-          if (aReturn.getExpression() instanceof J.Literal) {
-            J.Literal exp = (J.Literal) aReturn.getExpression();
-            if (!value.equals(exp.getValue())) {
-              return aReturn.withExpression(exp
-                .withValue(value)
-                .withValueSource("\"" + value + "\""));
-            }
-          }
-        }
-        return aReturn;
-      }
-    }.visitNonNull(cd, 0, getCursor().getParentOrThrow()));
-    return this;
-  }
-
-  private Recipe withYamlMappingValue(String key, String value) {
-    cursor = new Cursor(cursor.getParent(), new YamlVisitor<Integer>() {
-      @Override
-      public Yaml visitMappingEntry(Yaml.Mapping.Entry entry, Integer p) {
-        if (new JsonPathMatcher("$." + key).matches(getCursor()) &&
-            entry.getValue() instanceof Yaml.Scalar) {
-          return entry.withValue(((Yaml.Scalar) entry.getValue()).withValue(value));
-        }
-        return entry;
-      }
-    }.visitNonNull(getTree(), 0, cursor.getParentOrThrow()));
-    return this;
-  }
-
-  public static class Matcher extends SimpleTraitMatcher<Recipe> {
-    @Override
-    protected @Nullable Recipe test(Cursor cursor) {
-      Object value = cursor.getValue();
-      if (value instanceof J.ClassDeclaration) {
-        J.ClassDeclaration classDecl = (J.ClassDeclaration) value;
-        if (TypeUtils.isAssignableTo("org.openrewrite.Recipe", classDecl.getType())) {
-          return new Recipe(cursor);
-        }
-      } else if (value instanceof Yaml.Document) {
-        AtomicReference<Recipe> recipe = new AtomicReference<>();
+    private String getYamlMappingValue(String key) {
+        AtomicReference<String> value = new AtomicReference<>();
         new YamlVisitor<Integer>() {
-          @Override
-          public Yaml visitScalar(Yaml.Scalar scalar, Integer p) {
-            if (new JsonPathMatcher("$.type").matches(getCursor().getParentOrThrow()) &&
-                "specs.openrewrite.org/v1beta/recipe".equals(scalar.getValue())) {
-              recipe.set(new Recipe(cursor));
+            @Override
+            public Yaml visitMappingEntry(Yaml.Mapping.Entry entry, Integer p) {
+                if (new JsonPathMatcher("$." + key).matches(getCursor()) &&
+                        entry.getValue() instanceof Yaml.Scalar) {
+                    value.set(((Yaml.Scalar) entry.getValue()).getValue());
+                }
+                return entry;
             }
-            return scalar;
-          }
-        }.visit((Yaml.Document) value, 0, cursor.getParentOrThrow());
-        return recipe.get();
-      }
-      return null;
+        }.visit(getTree(), 0, cursor.getParentOrThrow());
+        return value.get();
     }
-  }
+
+    private String getLiteralReturnValue(MethodMatcher method) {
+        StringBuilder retValue = new StringBuilder();
+        J.ClassDeclaration cd = (J.ClassDeclaration) getTree();
+        new JavaIsoVisitor<StringBuilder>() {
+            @Override
+            public J.Return visitReturn(J.Return aReturn, StringBuilder ret) {
+                J.MethodDeclaration md = getCursor().firstEnclosing(J.MethodDeclaration.class);
+                if (md != null && method.matches(md, cd)) {
+                    if (aReturn.getExpression() instanceof J.Literal) {
+                        ret.append(((J.Literal) aReturn.getExpression()).getValue());
+                    }
+                }
+                return aReturn;
+            }
+        }.visit(cd, retValue, getCursor().getParentOrThrow());
+        return retValue.toString();
+    }
+
+    private Recipe withLiteralReturnValue(MethodMatcher method, String value) {
+        J.ClassDeclaration cd = (J.ClassDeclaration) getTree();
+        cursor = new Cursor(cursor.getParent(), new JavaIsoVisitor<Integer>() {
+            @Override
+            public J.Return visitReturn(J.Return aReturn, Integer p) {
+                J.MethodDeclaration md = getCursor().firstEnclosing(J.MethodDeclaration.class);
+                if (md != null && method.matches(md, cd)) {
+                    if (aReturn.getExpression() instanceof J.Literal) {
+                        J.Literal exp = (J.Literal) aReturn.getExpression();
+                        if (!value.equals(exp.getValue())) {
+                            return aReturn.withExpression(exp
+                                    .withValue(value)
+                                    .withValueSource("\"" + value + "\""));
+                        }
+                    }
+                }
+                return aReturn;
+            }
+        }.visitNonNull(cd, 0, getCursor().getParentOrThrow()));
+        return this;
+    }
+
+    private Recipe withYamlMappingValue(String key, String value) {
+        cursor = new Cursor(cursor.getParent(), new YamlVisitor<Integer>() {
+            @Override
+            public Yaml visitMappingEntry(Yaml.Mapping.Entry entry, Integer p) {
+                if (new JsonPathMatcher("$." + key).matches(getCursor()) &&
+                        entry.getValue() instanceof Yaml.Scalar) {
+                    return entry.withValue(((Yaml.Scalar) entry.getValue()).withValue(value));
+                }
+                return entry;
+            }
+        }.visitNonNull(getTree(), 0, cursor.getParentOrThrow()));
+        return this;
+    }
+
+    public static class Matcher extends SimpleTraitMatcher<Recipe> {
+        @Override
+        protected @Nullable Recipe test(Cursor cursor) {
+            Object value = cursor.getValue();
+            if (value instanceof J.ClassDeclaration) {
+                J.ClassDeclaration classDecl = (J.ClassDeclaration) value;
+                if (TypeUtils.isAssignableTo("org.openrewrite.Recipe", classDecl.getType())) {
+                    return new Recipe(cursor);
+                }
+            } else if (value instanceof Yaml.Document) {
+                AtomicReference<Recipe> recipe = new AtomicReference<>();
+                new YamlVisitor<Integer>() {
+                    @Override
+                    public Yaml visitScalar(Yaml.Scalar scalar, Integer p) {
+                        if (new JsonPathMatcher("$.type").matches(getCursor().getParentOrThrow()) &&
+                                "specs.openrewrite.org/v1beta/recipe".equals(scalar.getValue())) {
+                            recipe.set(new Recipe(cursor));
+                        }
+                        return scalar;
+                    }
+                }.visit((Yaml.Document) value, 0, cursor.getParentOrThrow());
+                return recipe.get();
+            }
+            return null;
+        }
+    }
 }

@@ -131,7 +131,7 @@ public class UseCaseLabels extends Recipe {
         }
         J.InstanceOf instanceOf = (J.InstanceOf) condition;
         if (!isParameter(instanceOf.getExpression(), name) || !(instanceOf.getClazz() instanceof TypeTree) ||
-            !TypeUtils.isAssignableTo(EXPRESSION, ((TypeTree) instanceOf.getClazz()).getType())) {
+                !TypeUtils.isAssignableTo(EXPRESSION, ((TypeTree) instanceOf.getClazz()).getType())) {
             return false;
         }
         return !new JavaIsoVisitor<AtomicBoolean>() {
@@ -150,7 +150,7 @@ public class UseCaseLabels extends Recipe {
 
     private static boolean isParameter(J tree, String name) {
         return tree instanceof J.Identifier && name.equals(((J.Identifier) tree).getSimpleName()) &&
-               ((J.Identifier) tree).getFieldType() != null;
+                ((J.Identifier) tree).getFieldType() != null;
     }
 
     private static boolean isFieldName(Cursor identifier) {

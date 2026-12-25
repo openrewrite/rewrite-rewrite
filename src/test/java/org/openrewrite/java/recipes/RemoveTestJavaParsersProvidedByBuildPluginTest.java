@@ -30,31 +30,31 @@ class RemoveTestJavaParsersProvidedByBuildPluginTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipeFromResources("org.openrewrite.java.recipes.RemoveTestJavaParsersProvidedByBuildPlugin")
-          .beforeRecipe(withToolingApi());
+                .beforeRecipe(withToolingApi());
     }
 
     // Stands in for the published plugin, whose own dependencies the tooling API build can not resolve
     private static SourceSpecs recipeLibraryPluginStub() {
         return SourceSpecs.dir("buildSrc",
-          buildGradle(
-            """
-              plugins {
-                  id 'groovy-gradle-plugin'
-              }
-              """
-          ),
-          buildGradle(
-            """
-              plugins {
-                  id 'java-library'
-              }
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'groovy-gradle-plugin'
+                                }
+                                """
+                ),
+                buildGradle(
+                        """
+                                plugins {
+                                    id 'java-library'
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
-              """,
-            spec -> spec.path("src/main/groovy/org.openrewrite.build.recipe-library.gradle")
-          )
+                                repositories {
+                                    mavenCentral()
+                                }
+                                """,
+                        spec -> spec.path("src/main/groovy/org.openrewrite.build.recipe-library.gradle")
+                )
         );
     }
 
@@ -62,82 +62,82 @@ class RemoveTestJavaParsersProvidedByBuildPluginTest implements RewriteTest {
     @Test
     void removeTestRuntimeParsers() {
         rewriteRun(
-          recipeLibraryPluginStub(),
-          buildGradleKts(
-            """
-              plugins {
-                  id("org.openrewrite.build.recipe-library")
-              }
+                recipeLibraryPluginStub(),
+                buildGradleKts(
+                        """
+                                plugins {
+                                    id("org.openrewrite.build.recipe-library")
+                                }
 
-              dependencies {
-                  implementation(platform("org.openrewrite:rewrite-bom:8.80.0"))
-                  implementation("org.openrewrite:rewrite-java")
+                                dependencies {
+                                    implementation(platform("org.openrewrite:rewrite-bom:8.80.0"))
+                                    implementation("org.openrewrite:rewrite-java")
 
-                  testImplementation("org.openrewrite:rewrite-test")
-                  testRuntimeOnly("org.openrewrite:rewrite-java-17")
-                  testRuntimeOnly("org.openrewrite:rewrite-java-21")
-                  testRuntimeOnly("org.openrewrite:rewrite-java-25")
-              }
-              """,
-            """
-              plugins {
-                  id("org.openrewrite.build.recipe-library")
-              }
+                                    testImplementation("org.openrewrite:rewrite-test")
+                                    testRuntimeOnly("org.openrewrite:rewrite-java-17")
+                                    testRuntimeOnly("org.openrewrite:rewrite-java-21")
+                                    testRuntimeOnly("org.openrewrite:rewrite-java-25")
+                                }
+                                """,
+                        """
+                                plugins {
+                                    id("org.openrewrite.build.recipe-library")
+                                }
 
-              dependencies {
-                  implementation(platform("org.openrewrite:rewrite-bom:8.80.0"))
-                  implementation("org.openrewrite:rewrite-java")
+                                dependencies {
+                                    implementation(platform("org.openrewrite:rewrite-bom:8.80.0"))
+                                    implementation("org.openrewrite:rewrite-java")
 
-                  testImplementation("org.openrewrite:rewrite-test")
-              }
-              """
-          )
+                                    testImplementation("org.openrewrite:rewrite-test")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepParsersOutsideTestRuntimeOnly() {
         rewriteRun(
-          recipeLibraryPluginStub(),
-          buildGradleKts(
-            """
-              plugins {
-                  id("org.openrewrite.build.recipe-library")
-              }
+                recipeLibraryPluginStub(),
+                buildGradleKts(
+                        """
+                                plugins {
+                                    id("org.openrewrite.build.recipe-library")
+                                }
 
-              dependencies {
-                  implementation(platform("org.openrewrite:rewrite-bom:8.80.0"))
-                  implementation("org.openrewrite:rewrite-java")
-                  runtimeOnly("org.openrewrite:rewrite-java-17")
-                  runtimeOnly("org.openrewrite:rewrite-java-21")
+                                dependencies {
+                                    implementation(platform("org.openrewrite:rewrite-bom:8.80.0"))
+                                    implementation("org.openrewrite:rewrite-java")
+                                    runtimeOnly("org.openrewrite:rewrite-java-17")
+                                    runtimeOnly("org.openrewrite:rewrite-java-21")
 
-                  testImplementation("org.openrewrite:rewrite-java-21")
-              }
-              """
-          )
+                                    testImplementation("org.openrewrite:rewrite-java-21")
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepParsersWithoutBuildPlugin() {
         rewriteRun(
-          buildGradleKts(
-            """
-              plugins {
-                  `java-library`
-              }
+                buildGradleKts(
+                        """
+                                plugins {
+                                    `java-library`
+                                }
 
-              repositories {
-                  mavenCentral()
-              }
+                                repositories {
+                                    mavenCentral()
+                                }
 
-              dependencies {
-                  implementation(platform("org.openrewrite:rewrite-bom:8.80.0"))
-                  implementation("org.openrewrite:rewrite-java")
-                  testRuntimeOnly("org.openrewrite:rewrite-java-21")
-              }
-              """
-          )
+                                dependencies {
+                                    implementation(platform("org.openrewrite:rewrite-bom:8.80.0"))
+                                    implementation("org.openrewrite:rewrite-java")
+                                    testRuntimeOnly("org.openrewrite:rewrite-java-21")
+                                }
+                                """
+                )
         );
     }
 }

@@ -36,113 +36,113 @@ class FindMethodsWithAdviceTest implements RewriteTest {
     @Test
     void marksMethodCallsWithAdvice() {
         rewriteRun(
-          spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.ExecutionContext computeMessageIfAbsent(..)", true, KEEP_STATE_ELSEWHERE)),
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
+                spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.ExecutionContext computeMessageIfAbsent(..)", true, KEEP_STATE_ELSEWHERE)),
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
 
-              import java.util.HashSet;
-              import java.util.Set;
+                                import java.util.HashSet;
+                                import java.util.Set;
 
-              class Dedup {
-                  Set<String> seen(ExecutionContext ctx) {
-                      return ctx.computeMessageIfAbsent("seen", k -> new HashSet<>());
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
+                                class Dedup {
+                                    Set<String> seen(ExecutionContext ctx) {
+                                        return ctx.computeMessageIfAbsent("seen", k -> new HashSet<>());
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
 
-              import java.util.HashSet;
-              import java.util.Set;
+                                import java.util.HashSet;
+                                import java.util.Set;
 
-              class Dedup {
-                  Set<String> seen(ExecutionContext ctx) {
-                      return /*~~(Keep state in a `ScanningRecipe` accumulator)~~>*/ctx.computeMessageIfAbsent("seen", k -> new HashSet<>());
-                  }
-              }
-              """
-          )
+                                class Dedup {
+                                    Set<String> seen(ExecutionContext ctx) {
+                                        return /*~~(Keep state in a `ScanningRecipe` accumulator)~~>*/ctx.computeMessageIfAbsent("seen", k -> new HashSet<>());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void marksConstructorCalls() {
         rewriteRun(
-          spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.marker.AlreadyReplaced <constructor>(..)", null, "Check the tree instead")),
-          java(
-            """
-              import org.openrewrite.Tree;
-              import org.openrewrite.marker.AlreadyReplaced;
+                spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.marker.AlreadyReplaced <constructor>(..)", null, "Check the tree instead")),
+                java(
+                        """
+                                import org.openrewrite.Tree;
+                                import org.openrewrite.marker.AlreadyReplaced;
 
-              class Plan {
-                  AlreadyReplaced plan() {
-                      return new AlreadyReplaced(Tree.randomId(), "plan", "sha256");
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.Tree;
-              import org.openrewrite.marker.AlreadyReplaced;
+                                class Plan {
+                                    AlreadyReplaced plan() {
+                                        return new AlreadyReplaced(Tree.randomId(), "plan", "sha256");
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Tree;
+                                import org.openrewrite.marker.AlreadyReplaced;
 
-              class Plan {
-                  AlreadyReplaced plan() {
-                      return /*~~(Check the tree instead)~~>*/new AlreadyReplaced(Tree.randomId(), "plan", "sha256");
-                  }
-              }
-              """
-          )
+                                class Plan {
+                                    AlreadyReplaced plan() {
+                                        return /*~~(Check the tree instead)~~>*/new AlreadyReplaced(Tree.randomId(), "plan", "sha256");
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void marksMethodReferences() {
         rewriteRun(
-          spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.ExecutionContext getMessages()", true, KEEP_STATE_ELSEWHERE)),
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
+                spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.ExecutionContext getMessages()", true, KEEP_STATE_ELSEWHERE)),
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
 
-              import java.util.Map;
-              import java.util.function.Supplier;
+                                import java.util.Map;
+                                import java.util.function.Supplier;
 
-              class Messages {
-                  Supplier<Map<String, Object>> messages(ExecutionContext ctx) {
-                      return ctx::getMessages;
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
+                                class Messages {
+                                    Supplier<Map<String, Object>> messages(ExecutionContext ctx) {
+                                        return ctx::getMessages;
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
 
-              import java.util.Map;
-              import java.util.function.Supplier;
+                                import java.util.Map;
+                                import java.util.function.Supplier;
 
-              class Messages {
-                  Supplier<Map<String, Object>> messages(ExecutionContext ctx) {
-                      return /*~~(Keep state in a `ScanningRecipe` accumulator)~~>*/ctx::getMessages;
-                  }
-              }
-              """
-          )
+                                class Messages {
+                                    Supplier<Map<String, Object>> messages(ExecutionContext ctx) {
+                                        return /*~~(Keep state in a `ScanningRecipe` accumulator)~~>*/ctx::getMessages;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void leavesOtherMethodsAlone() {
         rewriteRun(
-          spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.test.RecipeSpec cycles(int)", null, "Drop `cycles(..)`")),
-          java(
-            """
-              import org.openrewrite.test.RecipeSpec;
+                spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.test.RecipeSpec cycles(int)", null, "Drop `cycles(..)`")),
+                java(
+                        """
+                                import org.openrewrite.test.RecipeSpec;
 
-              class PlainTest {
-                  void defaults(RecipeSpec spec) {
-                      spec.expectedCyclesThatMakeChanges(2);
-                  }
-              }
-              """
-          )
+                                class PlainTest {
+                                    void defaults(RecipeSpec spec) {
+                                        spec.expectedCyclesThatMakeChanges(2);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

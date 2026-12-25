@@ -34,56 +34,56 @@ class RemoveInlineDeprecatedMethodsRecipeTest implements RewriteTest {
     @Test
     void removeRecipeAndItsCsvRow() {
         rewriteRun(
-          yaml(
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: org.openrewrite.recipe.rewrite-example.InlineDeprecatedMethods
-              displayName: Inline deprecated delegating methods
-              description: Automatically generated recipes to inline deprecated method calls that delegate to other methods in the same class.
-              recipeList:
-                - org.openrewrite.java.InlineMethodCalls:
-                    methodPattern: 'com.example.Foo bar(String)'
-                    replacement: 'baz(s)'
-              """,
-            doesNotExist(),
-            spec -> spec.path("src/main/resources/META-INF/rewrite/inline-deprecated-methods.yml")
-          ),
-          text(
-            """
-              ecosystem,packageName,name,displayName,description,recipeCount,category1,category2,category1Description,category2Description,options,dataTables
-              maven,org.openrewrite.recipe:rewrite-example,org.openrewrite.recipe.rewrite-example.InlineDeprecatedMethods,Inline deprecated delegating methods,Automatically generated recipes to inline deprecated method calls that delegate to other methods in the same class.,2,Rewrite-example,Recipe,,,,
-              maven,org.openrewrite.recipe:rewrite-example,com.example.MyRecipe,My recipe,Does something useful.,1,Example,,,,,
-              """,
-            """
-              ecosystem,packageName,name,displayName,description,recipeCount,category1,category2,category1Description,category2Description,options,dataTables
-              maven,org.openrewrite.recipe:rewrite-example,com.example.MyRecipe,My recipe,Does something useful.,1,Example,,,,,
-              """,
-            spec -> spec.path("src/main/resources/META-INF/rewrite/recipes.csv")
-          )
+                yaml(
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: org.openrewrite.recipe.rewrite-example.InlineDeprecatedMethods
+                                displayName: Inline deprecated delegating methods
+                                description: Automatically generated recipes to inline deprecated method calls that delegate to other methods in the same class.
+                                recipeList:
+                                  - org.openrewrite.java.InlineMethodCalls:
+                                      methodPattern: 'com.example.Foo bar(String)'
+                                      replacement: 'baz(s)'
+                                """,
+                        doesNotExist(),
+                        spec -> spec.path("src/main/resources/META-INF/rewrite/inline-deprecated-methods.yml")
+                ),
+                text(
+                        """
+                                ecosystem,packageName,name,displayName,description,recipeCount,category1,category2,category1Description,category2Description,options,dataTables
+                                maven,org.openrewrite.recipe:rewrite-example,org.openrewrite.recipe.rewrite-example.InlineDeprecatedMethods,Inline deprecated delegating methods,Automatically generated recipes to inline deprecated method calls that delegate to other methods in the same class.,2,Rewrite-example,Recipe,,,,
+                                maven,org.openrewrite.recipe:rewrite-example,com.example.MyRecipe,My recipe,Does something useful.,1,Example,,,,,
+                                """,
+                        """
+                                ecosystem,packageName,name,displayName,description,recipeCount,category1,category2,category1Description,category2Description,options,dataTables
+                                maven,org.openrewrite.recipe:rewrite-example,com.example.MyRecipe,My recipe,Does something useful.,1,Example,,,,,
+                                """,
+                        spec -> spec.path("src/main/resources/META-INF/rewrite/recipes.csv")
+                )
         );
     }
 
     @Test
     void keepOtherRecipeFiles() {
         rewriteRun(
-          yaml(
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              displayName: My recipe
-              description: Does something useful.
-              recipeList:
-                - org.openrewrite.java.OrderImports
-              """,
-            spec -> spec.path("src/main/resources/META-INF/rewrite/my-recipe.yml")
-          ),
-          text(
-            """
-              ecosystem,packageName,name,displayName,description,recipeCount,category1,category2,category1Description,category2Description,options,dataTables
-              maven,org.openrewrite.recipe:rewrite-example,com.example.MyRecipe,My recipe,Does something useful.,1,Example,,,,,
-              """,
-            spec -> spec.path("src/main/resources/META-INF/rewrite/recipes.csv")
-          )
+                yaml(
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                displayName: My recipe
+                                description: Does something useful.
+                                recipeList:
+                                  - org.openrewrite.java.OrderImports
+                                """,
+                        spec -> spec.path("src/main/resources/META-INF/rewrite/my-recipe.yml")
+                ),
+                text(
+                        """
+                                ecosystem,packageName,name,displayName,description,recipeCount,category1,category2,category1Description,category2Description,options,dataTables
+                                maven,org.openrewrite.recipe:rewrite-example,com.example.MyRecipe,My recipe,Does something useful.,1,Example,,,,,
+                                """,
+                        spec -> spec.path("src/main/resources/META-INF/rewrite/recipes.csv")
+                )
         );
     }
 }

@@ -29,135 +29,135 @@ class RecipeTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(RewriteTest.toRecipe(() -> new Recipe.Matcher().asVisitor(recipe ->
-          SearchResult.found(recipe.getTree(), recipe.getDisplayName() + "=" + recipe.getDescription()))));
+                SearchResult.found(recipe.getTree(), recipe.getDisplayName() + "=" + recipe.getDescription()))));
     }
 
-  @DocumentExample
-  @Test
-  void classDefinedRecipe() {
+    @DocumentExample
+    @Test
+    void classDefinedRecipe() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.jetbrains.annotations.NotNull;
-              import org.openrewrite.Recipe;
+                //language=java
+                java(
+                        """
+                                import org.jetbrains.annotations.NotNull;
+                                import org.openrewrite.Recipe;
 
-              class MyRecipe extends Recipe {
-                  public @NotNull String getDisplayName() {
-                      return "My recipe";
-                  }
+                                class MyRecipe extends Recipe {
+                                    public @NotNull String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  public @NotNull String getDescription() {
-                      return "My recipe description";
-                  }
-              }
-              """,
-            """
-              import org.jetbrains.annotations.NotNull;
-              import org.openrewrite.Recipe;
+                                    public @NotNull String getDescription() {
+                                        return "My recipe description";
+                                    }
+                                }
+                                """,
+                        """
+                                import org.jetbrains.annotations.NotNull;
+                                import org.openrewrite.Recipe;
 
-              /*~~(My recipe=My recipe description)~~>*/class MyRecipe extends Recipe {
-                  public @NotNull String getDisplayName() {
-                      return "My recipe";
-                  }
+                                /*~~(My recipe=My recipe description)~~>*/class MyRecipe extends Recipe {
+                                    public @NotNull String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  public @NotNull String getDescription() {
-                      return "My recipe description";
-                  }
-              }
-              """
-          )
+                                    public @NotNull String getDescription() {
+                                        return "My recipe description";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void yamlDefinedRecipe() {
         rewriteRun(
-          yaml(
-            //language=yaml
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: org.openrewrite.MyRecipe
-              displayName: My recipe
-              description: My recipe description
-              """,
-            //language=yaml
-            """
-              ~~(My recipe=My recipe description)~~>type: specs.openrewrite.org/v1beta/recipe
-              name: org.openrewrite.MyRecipe
-              displayName: My recipe
-              description: My recipe description
-              """
-          )
+                yaml(
+                        //language=yaml
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: org.openrewrite.MyRecipe
+                                displayName: My recipe
+                                description: My recipe description
+                                """,
+                        //language=yaml
+                        """
+                                ~~(My recipe=My recipe description)~~>type: specs.openrewrite.org/v1beta/recipe
+                                name: org.openrewrite.MyRecipe
+                                displayName: My recipe
+                                description: My recipe description
+                                """
+                )
         );
     }
 
     @Test
     void changesDisplayName() {
         rewriteRun(
-          spec -> spec.recipe(changeRecipeNameAndDescription()),
-          //language=java
-          java(
-            """
-              import org.jetbrains.annotations.NotNull;
-              import org.openrewrite.Recipe;
+                spec -> spec.recipe(changeRecipeNameAndDescription()),
+                //language=java
+                java(
+                        """
+                                import org.jetbrains.annotations.NotNull;
+                                import org.openrewrite.Recipe;
 
-              class MyRecipe extends Recipe {
-                  public @NotNull String getDisplayName() {
-                      return "My recipe";
-                  }
+                                class MyRecipe extends Recipe {
+                                    public @NotNull String getDisplayName() {
+                                        return "My recipe";
+                                    }
 
-                  public @NotNull String getDescription() {
-                      return "My recipe description";
-                  }
-              }
-              """,
-            """
-              import org.jetbrains.annotations.NotNull;
-              import org.openrewrite.Recipe;
+                                    public @NotNull String getDescription() {
+                                        return "My recipe description";
+                                    }
+                                }
+                                """,
+                        """
+                                import org.jetbrains.annotations.NotNull;
+                                import org.openrewrite.Recipe;
 
-              class MyRecipe extends Recipe {
-                  public @NotNull String getDisplayName() {
-                      return "My new recipe";
-                  }
+                                class MyRecipe extends Recipe {
+                                    public @NotNull String getDisplayName() {
+                                        return "My new recipe";
+                                    }
 
-                  public @NotNull String getDescription() {
-                      return "My new recipe description";
-                  }
-              }
-              """
-          )
+                                    public @NotNull String getDescription() {
+                                        return "My new recipe description";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void changeYamlDefinedRecipe() {
         rewriteRun(
-          spec -> spec.recipe(changeRecipeNameAndDescription()),
-          yaml(
-            //language=yaml
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: org.openrewrite.MyRecipe
-              displayName: My recipe
-              description: My recipe description
-              """,
-            //language=yaml
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: org.openrewrite.MyRecipe
-              displayName: My new recipe
-              description: My new recipe description
-              """
-          )
+                spec -> spec.recipe(changeRecipeNameAndDescription()),
+                yaml(
+                        //language=yaml
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: org.openrewrite.MyRecipe
+                                displayName: My recipe
+                                description: My recipe description
+                                """,
+                        //language=yaml
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: org.openrewrite.MyRecipe
+                                displayName: My new recipe
+                                description: My new recipe description
+                                """
+                )
         );
     }
 
     private static org.openrewrite.Recipe changeRecipeNameAndDescription() {
         return RewriteTest.toRecipe(() -> new Recipe.Matcher()
-          .asVisitor(recipe -> recipe
-            .withDisplayName("My new recipe")
-            .withDescription("My new recipe description").getTree())
+                        .asVisitor(recipe -> recipe
+                                .withDisplayName("My new recipe")
+                                .withDescription("My new recipe description").getTree())
         );
     }
 }

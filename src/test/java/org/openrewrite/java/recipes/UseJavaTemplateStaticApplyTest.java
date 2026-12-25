@@ -28,79 +28,79 @@ class UseJavaTemplateStaticApplyTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new UseJavaTemplateStaticApply())
-          .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
+                .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
     @DocumentExample
     @Test
     void replacesBuilderBuildApply() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.JavaTemplate;
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.JavaTemplate;
+                                import org.openrewrite.java.tree.J;
 
-              class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      return JavaTemplate.builder("#{any()}")
-                              .build()
-                              .apply(getCursor(), method.getCoordinates().replace());
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.JavaTemplate;
-              import org.openrewrite.java.tree.J;
+                                class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        return JavaTemplate.builder("#{any()}")
+                                                .build()
+                                                .apply(getCursor(), method.getCoordinates().replace());
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.JavaTemplate;
+                                import org.openrewrite.java.tree.J;
 
-              class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      return JavaTemplate.apply("#{any()}", getCursor(), method.getCoordinates().replace());
-                  }
-              }
-              """
-          )
+                                class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        return JavaTemplate.apply("#{any()}", getCursor(), method.getCoordinates().replace());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void replacesWithVarargs() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.JavaTemplate;
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.JavaTemplate;
+                                import org.openrewrite.java.tree.J;
 
-              class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      return JavaTemplate.builder("#{any(String)}")
-                              .build()
-                              .apply(getCursor(), method.getCoordinates().replace(), method.getArguments().get(0));
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.ExecutionContext;
-              import org.openrewrite.java.JavaIsoVisitor;
-              import org.openrewrite.java.JavaTemplate;
-              import org.openrewrite.java.tree.J;
+                                class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        return JavaTemplate.builder("#{any(String)}")
+                                                .build()
+                                                .apply(getCursor(), method.getCoordinates().replace(), method.getArguments().get(0));
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.ExecutionContext;
+                                import org.openrewrite.java.JavaIsoVisitor;
+                                import org.openrewrite.java.JavaTemplate;
+                                import org.openrewrite.java.tree.J;
 
-              class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
-                  @Override
-                  public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      return JavaTemplate.apply("#{any(String)}", getCursor(), method.getCoordinates().replace(), method.getArguments().get(0));
-                  }
-              }
-              """
-          )
+                                class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
+                                    @Override
+                                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                        return JavaTemplate.apply("#{any(String)}", getCursor(), method.getCoordinates().replace(), method.getArguments().get(0));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -110,73 +110,73 @@ class UseJavaTemplateStaticApplyTest implements RewriteTest {
         @Test
         void noChangeWhenContextSensitive() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.JavaTemplate;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.JavaTemplate;
+                                    import org.openrewrite.java.tree.J;
 
-                  class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
-                      @Override
-                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                          return JavaTemplate.builder("#{any()}")
-                                  .contextSensitive()
-                                  .build()
-                                  .apply(getCursor(), method.getCoordinates().replace());
-                      }
-                  }
-                  """
-              )
+                                    class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
+                                        @Override
+                                        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                            return JavaTemplate.builder("#{any()}")
+                                                    .contextSensitive()
+                                                    .build()
+                                                    .apply(getCursor(), method.getCoordinates().replace());
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeWhenImportsPresent() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.JavaTemplate;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.JavaTemplate;
+                                    import org.openrewrite.java.tree.J;
 
-                  class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
-                      @Override
-                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                          return JavaTemplate.builder("#{any()}")
-                                  .imports("org.example.Foo")
-                                  .build()
-                                  .apply(getCursor(), method.getCoordinates().replace());
-                      }
-                  }
-                  """
-              )
+                                    class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
+                                        @Override
+                                        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                            return JavaTemplate.builder("#{any()}")
+                                                    .imports("org.example.Foo")
+                                                    .build()
+                                                    .apply(getCursor(), method.getCoordinates().replace());
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void noChangeWhenJavaParserPresent() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.ExecutionContext;
-                  import org.openrewrite.java.JavaIsoVisitor;
-                  import org.openrewrite.java.JavaParser;
-                  import org.openrewrite.java.JavaTemplate;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.ExecutionContext;
+                                    import org.openrewrite.java.JavaIsoVisitor;
+                                    import org.openrewrite.java.JavaParser;
+                                    import org.openrewrite.java.JavaTemplate;
+                                    import org.openrewrite.java.tree.J;
 
-                  class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
-                      @Override
-                      public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                          return JavaTemplate.builder("#{any()}")
-                                  .javaParser(JavaParser.fromJavaVersion().classpath("lombok"))
-                                  .build()
-                                  .apply(getCursor(), method.getCoordinates().replace());
-                      }
-                  }
-                  """
-              )
+                                    class MyRecipe extends JavaIsoVisitor<ExecutionContext> {
+                                        @Override
+                                        public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                                            return JavaTemplate.builder("#{any()}")
+                                                    .javaParser(JavaParser.fromJavaVersion().classpath("lombok"))
+                                                    .build()
+                                                    .apply(getCursor(), method.getCoordinates().replace());
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

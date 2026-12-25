@@ -28,221 +28,221 @@ class CorrectlySpacedDescriptionsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(new CorrectlySpacedDescriptions());
+                .recipe(new CorrectlySpacedDescriptions());
     }
 
     @DocumentExample
     @Test
     void document() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.Recipe;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.Recipe;
 
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "A description." +
-                       " which might" +
-                       "consist    " +
-                       "   of several lines.";
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.Recipe;
+                                class Test extends Recipe {
+                                    @Override
+                                    public String getDescription() {
+                                      return "A description." +
+                                         " which might" +
+                                         "consist    " +
+                                         "   of several lines.";
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Recipe;
 
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "A description. " +
-                       "which might " +
-                       "consist " +
-                       "of several lines.";
-                  }
-              }
-              """
-          )
+                                class Test extends Recipe {
+                                    @Override
+                                    public String getDescription() {
+                                      return "A description. " +
+                                         "which might " +
+                                         "consist " +
+                                         "of several lines.";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void incorrectMultiLineDescription() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.Recipe;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.Recipe;
 
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "A description    " +
-                       "     that is " +
-                       "    correctly spaced.     ";
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.Recipe;
+                                class Test extends Recipe {
+                                    @Override
+                                    public String getDescription() {
+                                      return "A description    " +
+                                         "     that is " +
+                                         "    correctly spaced.     ";
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Recipe;
 
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "A description " +
-                       "that is " +
-                       "correctly spaced.";
-                  }
-              }
-              """
-          )
+                                class Test extends Recipe {
+                                    @Override
+                                    public String getDescription() {
+                                      return "A description " +
+                                         "that is " +
+                                         "correctly spaced.";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void escapedQuotes() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.Recipe;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.Recipe;
 
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "A \\"description\\"    " +
-                       "     should \\"keep\\" all the \\"escaped\\" " +
-                       "    \\"quotes\\" in it.     ";
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.Recipe;
+                                class Test extends Recipe {
+                                    @Override
+                                    public String getDescription() {
+                                      return "A \\"description\\"    " +
+                                         "     should \\"keep\\" all the \\"escaped\\" " +
+                                         "    \\"quotes\\" in it.     ";
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Recipe;
 
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "A \\"description\\" " +
-                       "should \\"keep\\" all the \\"escaped\\" " +
-                       "\\"quotes\\" in it.";
-                  }
-              }
-              """
-          )
+                                class Test extends Recipe {
+                                    @Override
+                                    public String getDescription() {
+                                      return "A \\"description\\" " +
+                                         "should \\"keep\\" all the \\"escaped\\" " +
+                                         "\\"quotes\\" in it.";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void lineBreaks() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.Recipe;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.Recipe;
 
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "A description\\n\\n" +
-                      "   even with lines \\n subject to change \\n " +
-                      "can deliberately include\\nnew lines. \\n ";
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.Recipe;
+                                class Test extends Recipe {
+                                    @Override
+                                    public String getDescription() {
+                                      return "A description\\n\\n" +
+                                        "   even with lines \\n subject to change \\n " +
+                                        "can deliberately include\\nnew lines. \\n ";
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Recipe;
 
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "A description\\n\\n" +
-                      "even with lines \\n subject to change \\n" +
-                      "can deliberately include\\nnew lines. \\n";
-                  }
-              }
-              """
-          )
+                                class Test extends Recipe {
+                                    @Override
+                                    public String getDescription() {
+                                      return "A description\\n\\n" +
+                                        "even with lines \\n subject to change \\n" +
+                                        "can deliberately include\\nnew lines. \\n";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void markdownList() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.Recipe;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.Recipe;
 
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "A description:\\n" +
-                      "- with\\n" +
-                      " - a  " +
-                      "- list " +
-                      " * dash\\n" +
-                      "* or  " +
-                      " * dot\\n\\n";
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.Recipe;
+                                class Test extends Recipe {
+                                    @Override
+                                    public String getDescription() {
+                                      return "A description:\\n" +
+                                        "- with\\n" +
+                                        " - a  " +
+                                        "- list " +
+                                        " * dash\\n" +
+                                        "* or  " +
+                                        " * dot\\n\\n";
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Recipe;
 
-              class Test extends Recipe {
-                  @Override
-                  public String getDescription() {
-                    return "A description:\\n" +
-                      " - with\\n" +
-                      " - a\\n" +
-                      " - list\\n" +
-                      " * dash\\n" +
-                      " * or\\n" +
-                      " * dot\\n\\n";
-                  }
-              }
-              """
-          )
+                                class Test extends Recipe {
+                                    @Override
+                                    public String getDescription() {
+                                      return "A description:\\n" +
+                                        " - with\\n" +
+                                        " - a\\n" +
+                                        " - list\\n" +
+                                        " * dash\\n" +
+                                        " * or\\n" +
+                                        " * dot\\n\\n";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void onlyHandleStringConcatenation() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.Recipe;
+                //language=java
+                java(
+                        """
+                                import org.openrewrite.Recipe;
 
-              class Test extends Recipe {
+                                class Test extends Recipe {
 
-                  private static final String SOME_CONST = "quoted";
+                                    private static final String SOME_CONST = "quoted";
 
-                  @Override
-                  public String getDescription() {
-                    return "It should leave `" + SOME_CONST + "` " +
-                      " constants and " + SOME_CONST + " other" +
-                      "non literal " + SOME_CONST + " strings.";
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.Recipe;
+                                    @Override
+                                    public String getDescription() {
+                                      return "It should leave `" + SOME_CONST + "` " +
+                                        " constants and " + SOME_CONST + " other" +
+                                        "non literal " + SOME_CONST + " strings.";
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Recipe;
 
-              class Test extends Recipe {
+                                class Test extends Recipe {
 
-                  private static final String SOME_CONST = "quoted";
+                                    private static final String SOME_CONST = "quoted";
 
-                  @Override
-                  public String getDescription() {
-                    return "It should leave `" + SOME_CONST + "` " +
-                      "constants and " + SOME_CONST + " other " +
-                      "non literal " + SOME_CONST + " strings.";
-                  }
-              }
-              """
-          )
+                                    @Override
+                                    public String getDescription() {
+                                      return "It should leave `" + SOME_CONST + "` " +
+                                        "constants and " + SOME_CONST + " other " +
+                                        "non literal " + SOME_CONST + " strings.";
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -252,64 +252,64 @@ class CorrectlySpacedDescriptionsTest implements RewriteTest {
         @Test
         void correctMultiLineDescription() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.openrewrite.Recipe;
+                    //language=java
+                    java(
+                            """
+                                    import org.openrewrite.Recipe;
 
-                  class Test extends Recipe {
-                      @Override
-                      public String getDescription() {
-                        return "A description " +
-                           "that is " +
-                           "correctly spaced.";
-                      }
-                  }
-                  """
-              )
+                                    class Test extends Recipe {
+                                        @Override
+                                        public String getDescription() {
+                                          return "A description " +
+                                             "that is " +
+                                             "correctly spaced.";
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void onlyWhitespace() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.openrewrite.Recipe;
+                    //language=java
+                    java(
+                            """
+                                    import org.openrewrite.Recipe;
 
-                  class Test extends Recipe {
-                      @Override
-                      public String getDescription() {
-                        return "            " +
-                          " \\n \\n   " +
-                          " \\n \\t \\t   " +
-                          "      ";
-                      }
-                  }
-                  """
-              )
+                                    class Test extends Recipe {
+                                        @Override
+                                        public String getDescription() {
+                                          return "            " +
+                                            " \\n \\n   " +
+                                            " \\n \\t \\t   " +
+                                            "      ";
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void mdlink() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.openrewrite.Recipe;
+                    //language=java
+                    java(
+                            """
+                                    import org.openrewrite.Recipe;
 
-                  class Test extends Recipe {
-                      @Override
-                      public String getDescription() {
-                        return "It should leave " +
-                          "[md links which are long alone]" +
-                          "(www.example.com)";
-                      }
-                  }
-                  """
-              )
+                                    class Test extends Recipe {
+                                        @Override
+                                        public String getDescription() {
+                                          return "It should leave " +
+                                            "[md links which are long alone]" +
+                                            "(www.example.com)";
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

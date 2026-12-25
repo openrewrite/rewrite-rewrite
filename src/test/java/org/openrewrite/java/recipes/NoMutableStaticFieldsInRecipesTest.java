@@ -28,103 +28,103 @@ class NoMutableStaticFieldsInRecipesTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(new NoMutableStaticFieldsInRecipes())
-          .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
+                .recipe(new NoMutableStaticFieldsInRecipes())
+                .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
     @DocumentExample
     @Test
     void addFinalToStaticFields() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.Recipe;
+                java(
+                        """
+                                import org.openrewrite.Recipe;
 
-              public class A extends Recipe {
-                  static final int immutable = 0;
-                  static int mutable = 0;
-              }
-              """,
-            """
-              import org.openrewrite.Recipe;
+                                public class A extends Recipe {
+                                    static final int immutable = 0;
+                                    static int mutable = 0;
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Recipe;
 
-              public class A extends Recipe {
-                  static final int immutable = 0;
-                  static final int mutable = 0;
-              }
-              """
-          )
+                                public class A extends Recipe {
+                                    static final int immutable = 0;
+                                    static final int mutable = 0;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainFieldsOutsideRecipes() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.Recipe;
+                java(
+                        """
+                                import org.openrewrite.Recipe;
 
-              public class A {
-                  static final int immutable = 0;
-                  static int mutable = 0;
-              }
-              """
-          )
+                                public class A {
+                                    static final int immutable = 0;
+                                    static int mutable = 0;
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void retainLazilyAssignedFields() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.Recipe;
+                java(
+                        """
+                                import org.openrewrite.Recipe;
 
-              import java.util.HashSet;
-              import java.util.Set;
+                                import java.util.HashSet;
+                                import java.util.Set;
 
-              public class A extends Recipe {
-                  private static Set<String> cache;
-                  private static int count = 0;
-                  private static int calls = 0;
+                                public class A extends Recipe {
+                                    private static Set<String> cache;
+                                    private static int count = 0;
+                                    private static int calls = 0;
 
-                  private static synchronized Set<String> cache() {
-                      if (cache == null) {
-                          cache = new HashSet<>();
-                      }
-                      count += 1;
-                      A.calls++;
-                      return cache;
-                  }
-              }
-              """
-          )
+                                    private static synchronized Set<String> cache() {
+                                        if (cache == null) {
+                                            cache = new HashSet<>();
+                                        }
+                                        count += 1;
+                                        A.calls++;
+                                        return cache;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void addFinalEvenWhenWarningsSuppressed() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.Recipe;
+                java(
+                        """
+                                import org.openrewrite.Recipe;
 
-              public class A extends Recipe {
-                  static final int immutable = 0;
-                  @SuppressWarnings("unused")
-                  static int mutable = 0;
-              }
-              """,
-            """
-              import org.openrewrite.Recipe;
+                                public class A extends Recipe {
+                                    static final int immutable = 0;
+                                    @SuppressWarnings("unused")
+                                    static int mutable = 0;
+                                }
+                                """,
+                        """
+                                import org.openrewrite.Recipe;
 
-              public class A extends Recipe {
-                  static final int immutable = 0;
-                  @SuppressWarnings("unused")
-                  static final int mutable = 0;
-              }
-              """
-          )
+                                public class A extends Recipe {
+                                    static final int immutable = 0;
+                                    @SuppressWarnings("unused")
+                                    static final int mutable = 0;
+                                }
+                                """
+                )
         );
     }
 }

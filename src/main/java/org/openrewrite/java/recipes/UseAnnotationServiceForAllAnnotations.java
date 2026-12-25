@@ -48,10 +48,10 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
 
     @Getter
     final String description = "Replace the deprecated `getAllAnnotations()` of `J.ClassDeclaration`, `J.MethodDeclaration` and `J.VariableDeclarations` " +
-                         "with `service(AnnotationService.class).getAllAnnotations(Cursor)` in a `JavaVisitor`. " +
-                         "The visitor's own cursor is used when the declaration is the one it is visiting, and a " +
-                         "cursor to the declaration otherwise. A `private static` helper method of the visitor becomes an instance method, " +
-                         "when only the visitor's own instance methods call it. Other calls outside a `JavaVisitor` have no cursor and are left alone.";
+            "with `service(AnnotationService.class).getAllAnnotations(Cursor)` in a `JavaVisitor`. " +
+            "The visitor's own cursor is used when the declaration is the one it is visiting, and a " +
+            "cursor to the declaration otherwise. A `private static` helper method of the visitor becomes an instance method, " +
+            "when only the visitor's own instance methods call it. Other calls outside a `JavaVisitor` have no cursor and are left alone.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -63,8 +63,8 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
                     @Override
                     protected boolean needsCursor(J.MethodInvocation method) {
                         return method.getSelect() != null &&
-                               (CLASS_GET_ALL_ANNOTATIONS.matches(method) || METHOD_GET_ALL_ANNOTATIONS.matches(method) ||
-                                VARIABLES_GET_ALL_ANNOTATIONS.matches(method));
+                                (CLASS_GET_ALL_ANNOTATIONS.matches(method) || METHOD_GET_ALL_ANNOTATIONS.matches(method) ||
+                                        VARIABLES_GET_ALL_ANNOTATIONS.matches(method));
                     }
 
                     @Override
@@ -117,7 +117,7 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
 
                     private boolean isVisitedDeclaration(Expression select, J.MethodDeclaration enclosing, MethodMatcher visitMethod) {
                         if (!(select instanceof J.Identifier) || !visitMethod.matches(enclosing.getMethodType()) ||
-                            getCursor().dropParentUntil(t -> t instanceof J.Lambda || t == enclosing).getValue() != enclosing) {
+                                getCursor().dropParentUntil(t -> t instanceof J.Lambda || t == enclosing).getValue() != enclosing) {
                             return false;
                         }
                         String parameter = ((J.VariableDeclarations) enclosing.getParameters().get(0)).getVariables().get(0).getSimpleName();
@@ -140,7 +140,7 @@ public class UseAnnotationServiceForAllAnnotations extends Recipe {
             @Override
             public J.Assignment visitAssignment(J.Assignment assignment, AtomicBoolean a) {
                 if (assignment.getVariable() instanceof J.Identifier &&
-                    name.equals(((J.Identifier) assignment.getVariable()).getSimpleName())) {
+                        name.equals(((J.Identifier) assignment.getVariable()).getSimpleName())) {
                     a.set(true);
                 }
                 return super.visitAssignment(assignment, a);

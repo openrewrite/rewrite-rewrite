@@ -33,51 +33,51 @@ class DeclarativeRecipeBestPracticesTest implements RewriteTest {
     @Test
     void recipeResource() {
         rewriteRun(
-          yaml(
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              displayName: My recipe
-              description: Does something useful
-              recipeList:
-                - org.openrewrite.java.dependencies.UpgradeDependencyVersion:
-                    groupId: org.springframework
-                    artifactId: "*"
-                    newVersion: 6.2.X
-                - org.openrewrite.java.OrderImports:
-                - org.openrewrite.java.OrderImports
-              """,
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              displayName: My recipe
-              description: Does something useful.
-              recipeList:
-                - org.openrewrite.java.dependencies.UpgradeDependencyVersion:
-                    groupId: org.springframework
-                    artifactId: "*"
-                    newVersion: 6.2.x
-                - org.openrewrite.java.OrderImports
-              """,
-            spec -> spec.path("src/main/resources/META-INF/rewrite/my-recipe.yml")
-          )
+                yaml(
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                displayName: My recipe
+                                description: Does something useful
+                                recipeList:
+                                  - org.openrewrite.java.dependencies.UpgradeDependencyVersion:
+                                      groupId: org.springframework
+                                      artifactId: "*"
+                                      newVersion: 6.2.X
+                                  - org.openrewrite.java.OrderImports:
+                                  - org.openrewrite.java.OrderImports
+                                """,
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                displayName: My recipe
+                                description: Does something useful.
+                                recipeList:
+                                  - org.openrewrite.java.dependencies.UpgradeDependencyVersion:
+                                      groupId: org.springframework
+                                      artifactId: "*"
+                                      newVersion: 6.2.x
+                                  - org.openrewrite.java.OrderImports
+                                """,
+                        spec -> spec.path("src/main/resources/META-INF/rewrite/my-recipe.yml")
+                )
         );
     }
 
     @Test
     void noChangeOutsideRecipeResources() {
         rewriteRun(
-          yaml(
-            """
-              type: specs.openrewrite.org/v1beta/recipe
-              name: com.example.MyRecipe
-              displayName: My recipe
-              description: Does something useful
-              recipeList:
-                - org.openrewrite.java.OrderImports:
-              """,
-            spec -> spec.path("src/test/resources/my-recipe.yml")
-          )
+                yaml(
+                        """
+                                type: specs.openrewrite.org/v1beta/recipe
+                                name: com.example.MyRecipe
+                                displayName: My recipe
+                                description: Does something useful
+                                recipeList:
+                                  - org.openrewrite.java.OrderImports:
+                                """,
+                        spec -> spec.path("src/test/resources/my-recipe.yml")
+                )
         );
     }
 }

@@ -45,76 +45,76 @@ public class UseRecipeQualityValidation extends Recipe {
 
     @Getter
     final String description = "Replace the deprecated `RecipeSpec.afterTypeValidationOptions(TypeValidation)` with " +
-                         "`recipeQualityValidation(RecipeQualityValidation.builder().types(..).build())`. " +
-                         "A test method's `recipeQualityValidation` replaces the one its class's `defaults` set, " +
-                         "so a call in a test method is left alone when a `defaults` it inherits may set one. " +
-                         "Tests in `org.openrewrite.test` exercise the deprecated option itself and are left alone.";
+            "`recipeQualityValidation(RecipeQualityValidation.builder().types(..).build())`. " +
+            "A test method's `recipeQualityValidation` replaces the one its class's `defaults` set, " +
+            "so a call in a test method is left alone when a `defaults` it inherits may set one. " +
+            "Tests in `org.openrewrite.test` exercise the deprecated option itself and are left alone.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
                 Preconditions.and(new JavaFileChecker<>(), new UsesMethod<>(AFTER_TYPE_VALIDATION_OPTIONS)),
                 new JavaIsoVisitor<ExecutionContext>() {
-            @Override
-            public J.CompilationUnit visitCompilationUnit(J.CompilationUnit cu, ExecutionContext ctx) {
-                if (cu.getPackageDeclaration() != null && "org.openrewrite.test".equals(cu.getPackageDeclaration().getPackageName())) {
-                    return cu;
-                }
-                return super.visitCompilationUnit(cu, ctx);
-            }
+                    @Override
+                    public J.CompilationUnit visitCompilationUnit(J.CompilationUnit cu, ExecutionContext ctx) {
+                        if (cu.getPackageDeclaration() != null && "org.openrewrite.test".equals(cu.getPackageDeclaration().getPackageName())) {
+                            return cu;
+                        }
+                        return super.visitCompilationUnit(cu, ctx);
+                    }
 
-            @Override
-            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
-                if (!AFTER_TYPE_VALIDATION_OPTIONS.matches(m) || m.getSelect() == null ||
-                    !declaresRecipeQualityValidation(m.getMethodType()) || !replacesNoOtherQualityValidation()) {
-                    return m;
-                }
-                maybeAddImport("org.openrewrite.test.RecipeQualityValidation");
-                return JavaTemplate.builder("recipeQualityValidation(RecipeQualityValidation.builder().types(#{any(org.openrewrite.test.TypeValidation)}).build())")
-                        .imports("org.openrewrite.test.RecipeQualityValidation")
-                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-test-8"))
-                        .build()
-                        .apply(getCursor(), m.getCoordinates().replaceMethod(), m.getArguments().get(0));
-            }
+                    @Override
+                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
+                        J.MethodInvocation m = super.visitMethodInvocation(method, ctx);
+                        if (!AFTER_TYPE_VALIDATION_OPTIONS.matches(m) || m.getSelect() == null ||
+                                !declaresRecipeQualityValidation(m.getMethodType()) || !replacesNoOtherQualityValidation()) {
+                            return m;
+                        }
+                        maybeAddImport("org.openrewrite.test.RecipeQualityValidation");
+                        return JavaTemplate.builder("recipeQualityValidation(RecipeQualityValidation.builder().types(#{any(org.openrewrite.test.TypeValidation)}).build())")
+                                .imports("org.openrewrite.test.RecipeQualityValidation")
+                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-test-8"))
+                                .build()
+                                .apply(getCursor(), m.getCoordinates().replaceMethod(), m.getArguments().get(0));
+                    }
 
-            private boolean replacesNoOtherQualityValidation() {
-                J.MethodDeclaration enclosingMethod = getCursor().firstEnclosing(J.MethodDeclaration.class);
-                if (enclosingMethod != null && callsRecipeQualityValidation(enclosingMethod)) {
-                    return false;
-                }
-                if (enclosingMethod != null && isDefaults(enclosingMethod)) {
-                    // A subclass's `defaults` may call `super.defaults(spec)` and then set a `recipeQualityValidation`,
-                    // which would replace the types this one sets
-                    J.ClassDeclaration enclosingClass = getCursor().firstEnclosing(J.ClassDeclaration.class);
-                    return enclosingClass == null || !enclosingClass.hasModifier(J.Modifier.Type.Abstract);
-                }
-                for (Iterator<Object> it = getCursor().getPath(J.ClassDeclaration.class::isInstance); it.hasNext(); ) {
-                    J.ClassDeclaration classDecl = (J.ClassDeclaration) it.next();
-                    for (Statement statement : classDecl.getBody().getStatements()) {
-                        if (statement instanceof J.MethodDeclaration && isDefaults((J.MethodDeclaration) statement) &&
-                            callsRecipeQualityValidation(statement)) {
+                    private boolean replacesNoOtherQualityValidation() {
+                        J.MethodDeclaration enclosingMethod = getCursor().firstEnclosing(J.MethodDeclaration.class);
+                        if (enclosingMethod != null && callsRecipeQualityValidation(enclosingMethod)) {
                             return false;
                         }
+                        if (enclosingMethod != null && isDefaults(enclosingMethod)) {
+                            // A subclass's `defaults` may call `super.defaults(spec)` and then set a `recipeQualityValidation`,
+                            // which would replace the types this one sets
+                            J.ClassDeclaration enclosingClass = getCursor().firstEnclosing(J.ClassDeclaration.class);
+                            return enclosingClass == null || !enclosingClass.hasModifier(J.Modifier.Type.Abstract);
+                        }
+                        for (Iterator<Object> it = getCursor().getPath(J.ClassDeclaration.class::isInstance); it.hasNext(); ) {
+                            J.ClassDeclaration classDecl = (J.ClassDeclaration) it.next();
+                            for (Statement statement : classDecl.getBody().getStatements()) {
+                                if (statement instanceof J.MethodDeclaration && isDefaults((J.MethodDeclaration) statement) &&
+                                        callsRecipeQualityValidation(statement)) {
+                                    return false;
+                                }
+                            }
+                            if (inheritsDefaults(classDecl.getType())) {
+                                return false;
+                            }
+                        }
+                        return true;
                     }
-                    if (inheritsDefaults(classDecl.getType())) {
-                        return false;
-                    }
-                }
-                return true;
-            }
-        });
+                });
     }
 
     private static boolean declaresRecipeQualityValidation(JavaType.@Nullable Method methodType) {
         return methodType != null && methodType.getDeclaringType().getMethods().stream()
                 .anyMatch(m -> "recipeQualityValidation".equals(m.getName()) && m.getParameterTypes().size() == 1 &&
-                               TypeUtils.isOfClassType(m.getParameterTypes().get(0), "org.openrewrite.test.RecipeQualityValidation"));
+                        TypeUtils.isOfClassType(m.getParameterTypes().get(0), "org.openrewrite.test.RecipeQualityValidation"));
     }
 
     private static boolean isDefaults(J.MethodDeclaration method) {
         return "defaults".equals(method.getSimpleName()) && method.getParameters().size() == 1 &&
-               !method.hasModifier(J.Modifier.Type.Static);
+                !method.hasModifier(J.Modifier.Type.Static);
     }
 
     private static boolean callsRecipeQualityValidation(J tree) {
@@ -151,7 +151,7 @@ public class UseRecipeQualityValidation extends Recipe {
 
     private static boolean declaresDefaults(JavaType.FullyQualified type, Set<String> seen) {
         if (TypeUtils.isOfClassType(type, REWRITE_TEST) || TypeUtils.isObject(type) ||
-            !seen.add(type.getFullyQualifiedName())) {
+                !seen.add(type.getFullyQualifiedName())) {
             return false;
         }
         if (type.getMethods().stream().anyMatch(m -> "defaults".equals(m.getName()))) {

@@ -29,63 +29,63 @@ class UseCaseLabelsTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec.recipe(new UseCaseLabels())
-          .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
+                .parser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()));
     }
 
     @DocumentExample
     @Test
     void noneMatchType() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.java.tree.J;
 
-              class Complexity {
-                  boolean isDefault(J.Case caze) {
-                      return caze.getExpressions().stream().noneMatch(
-                              expr -> expr instanceof J.Identifier &&
-                                      "default".equals(((J.Identifier) expr).getSimpleName()));
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.java.tree.J;
+                                class Complexity {
+                                    boolean isDefault(J.Case caze) {
+                                        return caze.getExpressions().stream().noneMatch(
+                                                expr -> expr instanceof J.Identifier &&
+                                                        "default".equals(((J.Identifier) expr).getSimpleName()));
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.java.tree.J;
 
-              class Complexity {
-                  boolean isDefault(J.Case caze) {
-                      return caze.getCaseLabels().stream().noneMatch(
-                              expr -> expr instanceof J.Identifier &&
-                                      "default".equals(((J.Identifier) expr).getSimpleName()));
-                  }
-              }
-              """
-          )
+                                class Complexity {
+                                    boolean isDefault(J.Case caze) {
+                                        return caze.getCaseLabels().stream().noneMatch(
+                                                expr -> expr instanceof J.Identifier &&
+                                                        "default".equals(((J.Identifier) expr).getSimpleName()));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void anyMatchType() {
         rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
+                java(
+                        """
+                                import org.openrewrite.java.tree.J;
 
-              class Labels {
-                  boolean hasLiteral(J.Case caze) {
-                      return caze.getExpressions().stream().anyMatch(e -> e instanceof J.Literal);
-                  }
-              }
-              """,
-            """
-              import org.openrewrite.java.tree.J;
+                                class Labels {
+                                    boolean hasLiteral(J.Case caze) {
+                                        return caze.getExpressions().stream().anyMatch(e -> e instanceof J.Literal);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.openrewrite.java.tree.J;
 
-              class Labels {
-                  boolean hasLiteral(J.Case caze) {
-                      return caze.getCaseLabels().stream().anyMatch(e -> e instanceof J.Literal);
-                  }
-              }
-              """
-          )
+                                class Labels {
+                                    boolean hasLiteral(J.Case caze) {
+                                        return caze.getCaseLabels().stream().anyMatch(e -> e instanceof J.Literal);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -95,74 +95,74 @@ class UseCaseLabelsTest implements RewriteTest {
         @Test
         void expressionsIterated() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.java.tree.Expression;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.java.tree.Expression;
+                                    import org.openrewrite.java.tree.J;
 
-                  import java.util.List;
+                                    import java.util.List;
 
-                  class Labels {
-                      void collect(J.Case caze, List<Expression> labels) {
-                          for (Expression label : caze.getExpressions()) {
-                              labels.add(label);
-                          }
-                      }
-                  }
-                  """
-              )
+                                    class Labels {
+                                        void collect(J.Case caze, List<Expression> labels) {
+                                            for (Expression label : caze.getExpressions()) {
+                                                labels.add(label);
+                                            }
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void lambdaUsesExpression() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.java.tree.J;
 
-                  class Labels {
-                      boolean typed(J.Case caze) {
-                          return caze.getExpressions().stream().anyMatch(e -> e instanceof J.Literal && e.getType() != null);
-                      }
-                  }
-                  """
-              )
+                                    class Labels {
+                                        boolean typed(J.Case caze) {
+                                            return caze.getExpressions().stream().anyMatch(e -> e instanceof J.Literal && e.getType() != null);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void allMatch() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.java.tree.J;
 
-                  class Labels {
-                      boolean onlyLiterals(J.Case caze) {
-                          return caze.getExpressions().stream().allMatch(e -> e instanceof J.Literal);
-                      }
-                  }
-                  """
-              )
+                                    class Labels {
+                                        boolean onlyLiterals(J.Case caze) {
+                                            return caze.getExpressions().stream().allMatch(e -> e instanceof J.Literal);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void explicitlyTypedParameter() {
             rewriteRun(
-              java(
-                """
-                  import org.openrewrite.java.tree.Expression;
-                  import org.openrewrite.java.tree.J;
+                    java(
+                            """
+                                    import org.openrewrite.java.tree.Expression;
+                                    import org.openrewrite.java.tree.J;
 
-                  class Labels {
-                      boolean hasLiteral(J.Case caze) {
-                          return caze.getExpressions().stream().anyMatch((Expression e) -> e instanceof J.Literal);
-                      }
-                  }
-                  """
-              )
+                                    class Labels {
+                                        boolean hasLiteral(J.Case caze) {
+                                            return caze.getExpressions().stream().anyMatch((Expression e) -> e instanceof J.Literal);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

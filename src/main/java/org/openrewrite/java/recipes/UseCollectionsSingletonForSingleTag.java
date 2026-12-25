@@ -43,7 +43,7 @@ public class UseCollectionsSingletonForSingleTag extends Recipe {
     String displayName = "Use `Collections.singleton(..)` for a single recipe tag";
 
     String description = "Replace `new HashSet<>(Arrays.asList(tag))` and similar copies of a one-element list, optionally wrapped in `Collections.unmodifiableSet(..)`, with `Collections.singleton(tag)` for recipe tags. " +
-                         "Tags are only read, so the immutable singleton set is safe on Java 8.";
+            "Tags are only read, so the immutable singleton set is safe on Java 8.";
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
@@ -100,13 +100,13 @@ public class UseCollectionsSingletonForSingleTag extends Recipe {
 
                     private @Nullable Expression singleTag(J copy) {
                         if (!(copy instanceof J.NewClass) ||
-                            ((J.NewClass) copy).getBody() != null ||
-                            !(NEW_HASH_SET_MATCHER.matches((J.NewClass) copy) || NEW_LINKED_HASH_SET_MATCHER.matches((J.NewClass) copy))) {
+                                ((J.NewClass) copy).getBody() != null ||
+                                !(NEW_HASH_SET_MATCHER.matches((J.NewClass) copy) || NEW_LINKED_HASH_SET_MATCHER.matches((J.NewClass) copy))) {
                             return null;
                         }
                         Expression list = ((J.NewClass) copy).getArguments().get(0);
                         if (!(ARRAYS_AS_LIST_MATCHER.matches(list) || SINGLETON_LIST_MATCHER.matches(list)) ||
-                            ((J.MethodInvocation) list).getArguments().size() != 1) {
+                                ((J.MethodInvocation) list).getArguments().size() != 1) {
                             return null;
                         }
                         Expression element = ((J.MethodInvocation) list).getArguments().get(0);
@@ -123,10 +123,10 @@ public class UseCollectionsSingletonForSingleTag extends Recipe {
                             return method != null && GET_TAGS_MATCHER.matches(method.getMethodType());
                         }
                         if (value instanceof J.VariableDeclarations.NamedVariable &&
-                            "tags".equals(((J.VariableDeclarations.NamedVariable) value).getSimpleName())) {
+                                "tags".equals(((J.VariableDeclarations.NamedVariable) value).getSimpleName())) {
                             Object classBodyOwner = parent.getParentTreeCursor().getParentTreeCursor().getParentTreeCursor().getValue();
                             return classBodyOwner instanceof J.ClassDeclaration &&
-                                   TypeUtils.isAssignableTo(RECIPE, ((J.ClassDeclaration) classBodyOwner).getType());
+                                    TypeUtils.isAssignableTo(RECIPE, ((J.ClassDeclaration) classBodyOwner).getType());
                         }
                         return false;
                     }
