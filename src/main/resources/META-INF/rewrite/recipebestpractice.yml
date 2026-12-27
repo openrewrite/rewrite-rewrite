@@ -225,6 +225,7 @@ recipeList:
       advice: Remove `cycles(..)`. `rewriteRun` already runs one cycle past `expectedCyclesThatMakeChanges` to check that the recipe settles.
   - org.openrewrite.java.recipes.FindMethodsWithAdvice:
       methodPattern: org.openrewrite.test.RecipeQualityValidation.RecipeQualityValidationBuilder *(boolean)
+      literalArgument: 'false'
       advice: Fix what this quality check reports in the recipe instead of turning the check off in the test.
   - org.openrewrite.java.recipes.FindMethodsWithAdvice:
       methodPattern: org.openrewrite.test.TypeValidation none()

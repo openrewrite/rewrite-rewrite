@@ -197,6 +197,47 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
         );
     }
 
+    @Test
+    void findsQualityChecksTurnedOffButNotOn() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.test.RecipeQualityValidation;
+              import org.openrewrite.test.RecipeSpec;
+              import org.openrewrite.test.RewriteTest;
+
+              class QualityTest implements RewriteTest {
+                  @Override
+                  public void defaults(RecipeSpec spec) {
+                      spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(true).build());
+                  }
+
+                  void loose(RecipeSpec spec) {
+                      spec.recipeQualityValidation(RecipeQualityValidation.builder().minimalFormatting(false).build());
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.test.RecipeQualityValidation;
+              import org.openrewrite.test.RecipeSpec;
+              import org.openrewrite.test.RewriteTest;
+
+              class QualityTest implements RewriteTest {
+                  @Override
+                  public void defaults(RecipeSpec spec) {
+                      spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(true).build());
+                  }
+
+                  void loose(RecipeSpec spec) {
+                      spec.recipeQualityValidation(/*~~(Fix what this quality check reports in the recipe instead of turning the check off in the test.)~~>*/RecipeQualityValidation.builder().minimalFormatting(false).build());
+                  }
+              }
+
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
