@@ -34,8 +34,8 @@ public class FindParameterCountByName extends Recipe {
     private static final MethodMatcher SIZE = new MethodMatcher("java.util.List size()");
     private static final MethodMatcher IS_EMPTY = new MethodMatcher("java.util.List isEmpty()");
 
-    private static final String MESSAGE = "Count parameters with `getParameterTypes()`. A method type can record " +
-            "fewer parameter names than it has parameters";
+    private static final String MESSAGE = "A method type can record fewer parameter names than it has parameters. " +
+            "Count `getParameterTypes()` instead.";
 
     @Getter
     final String displayName = "Count method parameters by their types";

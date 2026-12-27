@@ -74,7 +74,7 @@ class FindTypeUtilsAdoptionCandidatesTest implements RewriteTest {
                       } else if (expression instanceof J.Identifier) {
                           variable = ((J.Identifier) expression).getFieldType();
                       }
-                      return variable != null && /*~~(Field owner check: TypeUtils.isFieldDeclaredBy(variable or expression, fqn))~~>*/TypeUtils.isOfClassType(variable.getOwner(), "org.springframework.http.HttpMethod");
+                      return variable != null && /*~~(This checks by hand which class owns a field. Use `TypeUtils.isFieldDeclaredBy` instead, as long as the variable is a field and the class has to match exactly.)~~>*/TypeUtils.isOfClassType(variable.getOwner(), "org.springframework.http.HttpMethod");
                   }
               }
               """
@@ -102,7 +102,7 @@ class FindTypeUtilsAdoptionCandidatesTest implements RewriteTest {
 
               class Check {
                   boolean declaredHere(J.Identifier i, J.ClassDeclaration cd) {
-                      return /*~~(Field owner check: TypeUtils.isFieldDeclaredBy(variable or expression, fqn))~~>*/TypeUtils.isOfType(i.getFieldType().getOwner(), cd.getType());
+                      return /*~~(This checks by hand which class owns a field. Use `TypeUtils.isFieldDeclaredBy` instead, as long as the variable is a field and the class has to match exactly.)~~>*/TypeUtils.isOfType(i.getFieldType().getOwner(), cd.getType());
                   }
               }
               """
@@ -162,7 +162,7 @@ class FindTypeUtilsAdoptionCandidatesTest implements RewriteTest {
                       Optional<JavaType.Method> overridden = TypeUtils.findOverriddenMethod(method);
                       while (overridden.isPresent()) {
                           depth++;
-                          overridden = /*~~(Climbing findOverriddenMethod: TypeUtils.findOverriddenMethods(method))~~>*/TypeUtils.findOverriddenMethod(overridden.get());
+                          overridden = /*~~(This loop climbs to one overridden method at a time. If it needs all of them, use `TypeUtils.findOverriddenMethods`, which also covers interfaces.)~~>*/TypeUtils.findOverriddenMethod(overridden.get());
                       }
                       return depth;
                   }
@@ -249,7 +249,7 @@ class FindTypeUtilsAdoptionCandidatesTest implements RewriteTest {
               import org.openrewrite.java.tree.JavaType;
 
               class Walk {
-                  /*~~(Supertype walk that looks up methods: TypeUtils.findOverriddenMethods(method))~~>*/boolean declaresClose(JavaType.FullyQualified type) {
+                  /*~~(This walks supertypes to look up methods. If it collects the methods that a method overrides, use `TypeUtils.findOverriddenMethods` instead.)~~>*/boolean declaresClose(JavaType.FullyQualified type) {
                       if (type == null) {
                           return false;
                       }
@@ -300,7 +300,7 @@ class FindTypeUtilsAdoptionCandidatesTest implements RewriteTest {
 
               class Rename {
                   J.MethodInvocation rename(J.MethodInvocation m, JavaType.Method type) {
-                      return /*~~(Rename then retype: withName(name.withSimpleName(s).withType(t)) alone)~~>*/m.withName(m.getName().withSimpleName("getFirst").withType(type)).withMethodType(type);
+                      return /*~~(`withName` already updates the method type. Drop `withMethodType` if its argument is the renamed method type and never `null`.)~~>*/m.withName(m.getName().withSimpleName("getFirst").withType(type)).withMethodType(type);
                   }
 
                   J.MethodInvocation provable(J.MethodInvocation m) {
@@ -332,7 +332,7 @@ class FindTypeUtilsAdoptionCandidatesTest implements RewriteTest {
 
               class Rename {
                   J.MethodInvocation rename(J.MethodInvocation mi) {
-                      return /*~~(Retype then rename: withName(..).withMethodType(t), or a name that carries t)~~>*/mi.withMethodType(mi.getMethodType().withName("hasSameSizeAs"))
+                      return /*~~(The name still carries the old method type, so `withName` undoes `withMethodType`. Call `withMethodType` last, or give the name the new type.)~~>*/mi.withMethodType(mi.getMethodType().withName("hasSameSizeAs"))
                               .withName(mi.getName().withSimpleName("hasSameSizeAs"));
                   }
               }

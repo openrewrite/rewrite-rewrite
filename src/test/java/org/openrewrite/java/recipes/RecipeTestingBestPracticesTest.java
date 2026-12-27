@@ -154,8 +154,8 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
 
               class Foo {
                   void foo(J.Literal literal, J.MethodInvocation method) {
-                      /*~~(Result of `withValue` is ignored, but `@CheckReturnValue` on the method requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/literal.withValue(1);
-                      /*~~(Result of `withArguments` is ignored, but `@CheckReturnValue` on package `org.openrewrite.java.tree` requires using it. Use the returned value, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring the result is intended.)~~>*/method.withArguments(emptyList());
+                      /*~~(The result of `withValue` is ignored, but `@CheckReturnValue` on the method says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/literal.withValue(1);
+                      /*~~(The result of `withArguments` is ignored, but `@CheckReturnValue` on package `org.openrewrite.java.tree` says callers must use it. Use the result, remove the call, or annotate the method with `@CanIgnoreReturnValue` if ignoring it is fine.)~~>*/method.withArguments(emptyList());
                   }
               }
 
@@ -188,7 +188,7 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
               class LooseTest implements RewriteTest {
                   @Override
                   public void defaults(RecipeSpec spec) {
-                      spec.typeValidationOptions(/*~~(Fix the missing types, or relax only the type validation that fails, rather than turning all of it off)~~>*/TypeValidation.none());
+                      spec.typeValidationOptions(/*~~(This turns off all type validation. Fix the missing types, or relax only the validation that fails.)~~>*/TypeValidation.none());
                   }
               }
 

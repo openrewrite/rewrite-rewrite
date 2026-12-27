@@ -77,7 +77,8 @@ public class FindSharedVisitorInstances extends Recipe {
                         }
                         return vd.withVariables(ListUtils.map(vd.getVariables(), variable -> {
                             if (holdsVisitor(variable.getType(), newSetFromMap(new IdentityHashMap<>()))) {
-                                return SearchResult.found(variable, "Visitor instance shared across concurrent visits");
+                                return SearchResult.found(variable, "Several source files can use this visitor at the same time " +
+                                        "and corrupt its cursor. Create it inside `getVisitor()` instead.");
                             }
                             return variable;
                         }));

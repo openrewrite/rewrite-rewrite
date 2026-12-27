@@ -75,7 +75,7 @@ class FindSharedVisitorInstancesTest implements RewriteTest {
               import org.openrewrite.java.search.UsesMethod;
 
               public class A extends Recipe {
-                  private static final TreeVisitor<?, ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/PRECONDITION = Preconditions.or(
+                  private static final TreeVisitor<?, ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/PRECONDITION = Preconditions.or(
                           new UsesMethod<>("org.junit.Assert assertEquals(..)"),
                           new UsesMethod<>("org.junit.Assert assertNotEquals(..)"));
 
@@ -133,7 +133,7 @@ class FindSharedVisitorInstancesTest implements RewriteTest {
 
               class A {
                   private static final List<MethodMatcher> matchers;
-                  private static final TreeVisitor<?, ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/precondition;
+                  private static final TreeVisitor<?, ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/precondition;
 
                   static {
                       matchers = List.of(new MethodMatcher("org.junit.Assert assertEquals(..)"));
@@ -167,8 +167,8 @@ class FindSharedVisitorInstancesTest implements RewriteTest {
               import org.openrewrite.java.RemoveAnnotationVisitor;
 
               class A {
-                  private static final JavaIsoVisitor<ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/REMOVE_AUTOWIRED = new RemoveAnnotationVisitor(new AnnotationMatcher("@Autowired"));
-                  private static final RemoveAnnotationVisitor /*~~(Visitor instance shared across concurrent visits)~~>*/removeOverride = new RemoveAnnotationVisitor(new AnnotationMatcher("@Override"));
+                  private static final JavaIsoVisitor<ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/REMOVE_AUTOWIRED = new RemoveAnnotationVisitor(new AnnotationMatcher("@Autowired"));
+                  private static final RemoveAnnotationVisitor /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/removeOverride = new RemoveAnnotationVisitor(new AnnotationMatcher("@Override"));
               }
               """
           )
@@ -197,9 +197,9 @@ class FindSharedVisitorInstancesTest implements RewriteTest {
               import org.openrewrite.java.search.UsesType;
 
               class A {
-                  static final JavaIsoVisitor<ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/VISITOR = new JavaIsoVisitor<ExecutionContext>() {
+                  static final JavaIsoVisitor<ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/VISITOR = new JavaIsoVisitor<ExecutionContext>() {
                   };
-                  static final UsesType<ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/USES_ID = new UsesType<ExecutionContext>("jakarta.persistence.Id", false) {
+                  static final UsesType<ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/USES_ID = new UsesType<ExecutionContext>("jakarta.persistence.Id", false) {
                   };
               }
               """
@@ -229,7 +229,7 @@ class FindSharedVisitorInstancesTest implements RewriteTest {
               import java.util.List;
 
               class A {
-                  private static final Extractor /*~~(Visitor instance shared across concurrent visits)~~>*/EXTRACTOR = new Extractor();
+                  private static final Extractor /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/EXTRACTOR = new Extractor();
 
                   private static class Extractor extends JavaIsoVisitor<List<String>> {
                   }
@@ -268,9 +268,9 @@ class FindSharedVisitorInstancesTest implements RewriteTest {
               import java.util.Map;
 
               class A {
-                  static final TreeVisitor<?, ExecutionContext>[] /*~~(Visitor instance shared across concurrent visits)~~>*/ARRAY = new TreeVisitor[]{new UsesMethod<>("java.util.List add(..)")};
-                  static final List<TreeVisitor<?, ExecutionContext>> /*~~(Visitor instance shared across concurrent visits)~~>*/LIST = List.of(new UsesType<>("java.util.List", false));
-                  static final Map<String, ? extends TreeVisitor<?, ExecutionContext>> /*~~(Visitor instance shared across concurrent visits)~~>*/MAP = Map.of();
+                  static final TreeVisitor<?, ExecutionContext>[] /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/ARRAY = new TreeVisitor[]{new UsesMethod<>("java.util.List add(..)")};
+                  static final List<TreeVisitor<?, ExecutionContext>> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/LIST = List.of(new UsesType<>("java.util.List", false));
+                  static final Map<String, ? extends TreeVisitor<?, ExecutionContext>> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/MAP = Map.of();
               }
               """
           )
@@ -308,7 +308,7 @@ class FindSharedVisitorInstancesTest implements RewriteTest {
               import org.openrewrite.java.search.UsesMethod;
 
               public class A extends Recipe {
-                  private final TreeVisitor<?, ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/precondition = new UsesMethod<>("java.util.List add(..)");
+                  private final TreeVisitor<?, ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/precondition = new UsesMethod<>("java.util.List add(..)");
 
                   @Override
                   public String getDisplayName() {
@@ -371,18 +371,18 @@ class FindSharedVisitorInstancesTest implements RewriteTest {
 
               class A {
                   static final List<String> TYPES = List.of("org.jooq.ExecuteListenerProvider", "org.jooq.VisitListenerProvider");
-                  static final TreeVisitor<?, ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/OR = Preconditions.or(
+                  static final TreeVisitor<?, ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/OR = Preconditions.or(
                           new UsesType<>("java.lang.CharSequence", false),
                           new UsesType<>("java.lang.StringBuilder", false)
                   );
-                  static final TreeVisitor<?, ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/MAPPED_TO_USES_TYPE_ARRAY = Preconditions.or(TYPES.stream().map(t -> new UsesType<>(t, false)).toArray(UsesType[]::new));
-                  static final TreeVisitor<?, ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/MAPPED_TO_TREE_VISITOR_ARRAY = Preconditions.or(TYPES.stream().map(fqn -> new UsesType<>(fqn, false)).toArray(TreeVisitor[]::new));
-                  static final TreeVisitor<?, ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/MAPPED_BY_CONSTRUCTOR_REFERENCE = Preconditions.or(Stream.of(17, 21).map(UsesJavaVersion::new).toArray(TreeVisitor[]::new));
-                  static final UsesType<ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/USES_ID = new UsesType<>("jakarta.persistence.Id", false);
-                  static final TreeVisitor<?, ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/NESTED = Preconditions.or(
+                  static final TreeVisitor<?, ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/MAPPED_TO_USES_TYPE_ARRAY = Preconditions.or(TYPES.stream().map(t -> new UsesType<>(t, false)).toArray(UsesType[]::new));
+                  static final TreeVisitor<?, ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/MAPPED_TO_TREE_VISITOR_ARRAY = Preconditions.or(TYPES.stream().map(fqn -> new UsesType<>(fqn, false)).toArray(TreeVisitor[]::new));
+                  static final TreeVisitor<?, ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/MAPPED_BY_CONSTRUCTOR_REFERENCE = Preconditions.or(Stream.of(17, 21).map(UsesJavaVersion::new).toArray(TreeVisitor[]::new));
+                  static final UsesType<ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/USES_ID = new UsesType<>("jakarta.persistence.Id", false);
+                  static final TreeVisitor<?, ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/NESTED = Preconditions.or(
                           new UsesType<>("org.junit.jupiter.api.Test", false),
                           Preconditions.and(new UsesJavaVersion<>(17), Preconditions.not(new UsesType<>("org.junit.Test", false))));
-                  static final TreeVisitor<?, ExecutionContext> /*~~(Visitor instance shared across concurrent visits)~~>*/ASSIGNED_IN_STATIC_BLOCK;
+                  static final TreeVisitor<?, ExecutionContext> /*~~(Several source files can use this visitor at the same time and corrupt its cursor. Create it inside `getVisitor()` instead.)~~>*/ASSIGNED_IN_STATIC_BLOCK;
 
                   static {
                       ASSIGNED_IN_STATIC_BLOCK = Preconditions.or(new UsesType<>("java.util.List", false));
