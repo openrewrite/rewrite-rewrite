@@ -54,7 +54,7 @@ class FindTreeToStringTest implements RewriteTest {
               import { JS } from "@openrewrite/rewrite/javascript";
 
               function matches(node: J.Identifier, jsNode: JS.Binary, name: string) {
-                  return /*~~(LST converted to text. For matching, use node properties (`simpleName`, `J.Literal.value`), type utilities, a method matcher or a visitor. Reuse trees directly or through template parameters. If source text is required, use a printer with a cursor.)~~>*/node.toString() === name && /*~~(LST converted to text. For matching, use node properties (`simpleName`, `J.Literal.value`), type utilities, a method matcher or a visitor. Reuse trees directly or through template parameters. If source text is required, use a printer with a cursor.)~~>*/jsNode.toString() === name && name.toString() === "test";
+                  return /*~~(This converts an LST element to text. Match on the tree itself with properties such as `simpleName` and `J.Literal.value`, or with type utilities or a method matcher, and pass trees to a template as parameters. If you need the source text, use a printer with a cursor.)~~>*/node.toString() === name && /*~~(This converts an LST element to text. Match on the tree itself with properties such as `simpleName` and `J.Literal.value`, or with type utilities or a method matcher, and pass trees to a template as parameters. If you need the source text, use a printer with a cursor.)~~>*/jsNode.toString() === name && name.toString() === "test";
               }
               """
           )
@@ -84,12 +84,12 @@ class FindTreeToStringTest implements RewriteTest {
               import { Tree } from "@openrewrite/rewrite";
 
               function text(tree: Tree, trees: Tree[], name: string) {
-                  const a = String(/*~~(LST converted to text. For matching, use node properties (`simpleName`, `J.Literal.value`), type utilities, a method matcher or a visitor. Reuse trees directly or through template parameters. If source text is required, use a printer with a cursor.)~~>*/tree);
-                  const b = "Tree: " + /*~~(LST converted to text. For matching, use node properties (`simpleName`, `J.Literal.value`), type utilities, a method matcher or a visitor. Reuse trees directly or through template parameters. If source text is required, use a printer with a cursor.)~~>*/tree;
+                  const a = String(/*~~(This converts an LST element to text. Match on the tree itself with properties such as `simpleName` and `J.Literal.value`, or with type utilities or a method matcher, and pass trees to a template as parameters. If you need the source text, use a printer with a cursor.)~~>*/tree);
+                  const b = "Tree: " + /*~~(This converts an LST element to text. Match on the tree itself with properties such as `simpleName` and `J.Literal.value`, or with type utilities or a method matcher, and pass trees to a template as parameters. If you need the source text, use a printer with a cursor.)~~>*/tree;
                   let c = "";
-                  c += /*~~(LST converted to text. For matching, use node properties (`simpleName`, `J.Literal.value`), type utilities, a method matcher or a visitor. Reuse trees directly or through template parameters. If source text is required, use a printer with a cursor.)~~>*/tree;
-                  const d = `Tree: ${/*~~(LST converted to text. For matching, use node properties (`simpleName`, `J.Literal.value`), type utilities, a method matcher or a visitor. Reuse trees directly or through template parameters. If source text is required, use a printer with a cursor.)~~>*/tree}`;
-                  const e = /*~~(LST converted to text. For matching, use node properties (`simpleName`, `J.Literal.value`), type utilities, a method matcher or a visitor. Reuse trees directly or through template parameters. If source text is required, use a printer with a cursor.)~~>*/trees.toString();
+                  c += /*~~(This converts an LST element to text. Match on the tree itself with properties such as `simpleName` and `J.Literal.value`, or with type utilities or a method matcher, and pass trees to a template as parameters. If you need the source text, use a printer with a cursor.)~~>*/tree;
+                  const d = `Tree: ${/*~~(This converts an LST element to text. Match on the tree itself with properties such as `simpleName` and `J.Literal.value`, or with type utilities or a method matcher, and pass trees to a template as parameters. If you need the source text, use a printer with a cursor.)~~>*/tree}`;
+                  const e = /*~~(This converts an LST element to text. Match on the tree itself with properties such as `simpleName` and `J.Literal.value`, or with type utilities or a method matcher, and pass trees to a template as parameters. If you need the source text, use a printer with a cursor.)~~>*/trees.toString();
                   const f = `${name}`;
                   const g = String(name);
               }
@@ -151,7 +151,7 @@ class FindTreeToStringTest implements RewriteTest {
               import { tree } from "@openrewrite/rewrite";
 
               function matches() {
-                  return /*~~(LST converted to text. For matching, use node properties (`simpleName`, `J.Literal.value`), type utilities, a method matcher or a visitor. Reuse trees directly or through template parameters. If source text is required, use a printer with a cursor.)~~>*/tree().toString() === "test";
+                  return /*~~(This converts an LST element to text. Match on the tree itself with properties such as `simpleName` and `J.Literal.value`, or with type utilities or a method matcher, and pass trees to a template as parameters. If you need the source text, use a printer with a cursor.)~~>*/tree().toString() === "test";
               }
               """,
             spec -> spec.path("recipe.js")
@@ -181,10 +181,10 @@ class FindTreeToStringTest implements RewriteTest {
 
               async function matches(left: Tree, right: Tree) {
                   const p = printer("javascript");
-                  const equal = await /*~~(Printed LST used for matching. Compare tree structure and types instead of source text.)~~>*/p.print(left) === await /*~~(Printed LST used for matching. Compare tree structure and types instead of source text.)~~>*/p.print(right);
-                  const different = (await /*~~(Printed LST used for matching. Compare tree structure and types instead of source text.)~~>*/TreePrinters.print(left)) != (await /*~~(Printed LST used for matching. Compare tree structure and types instead of source text.)~~>*/p.print(right));
-                  const prefix = (await /*~~(Printed LST used for matching. Compare tree structure and types instead of source text.)~~>*/p.print(left)).startsWith(await /*~~(Printed LST used for matching. Compare tree structure and types instead of source text.)~~>*/p.print(right));
-                  const exports = /\\b(module\\.)?exports\\b/.test(await /*~~(Printed LST used for matching. Compare tree structure and types instead of source text.)~~>*/p.print(left));
+                  const equal = await /*~~(This matches on printed source code, so comments and formatting can change the result. Compare the structure and types of the tree instead.)~~>*/p.print(left) === await /*~~(This matches on printed source code, so comments and formatting can change the result. Compare the structure and types of the tree instead.)~~>*/p.print(right);
+                  const different = (await /*~~(This matches on printed source code, so comments and formatting can change the result. Compare the structure and types of the tree instead.)~~>*/TreePrinters.print(left)) != (await /*~~(This matches on printed source code, so comments and formatting can change the result. Compare the structure and types of the tree instead.)~~>*/p.print(right));
+                  const prefix = (await /*~~(This matches on printed source code, so comments and formatting can change the result. Compare the structure and types of the tree instead.)~~>*/p.print(left)).startsWith(await /*~~(This matches on printed source code, so comments and formatting can change the result. Compare the structure and types of the tree instead.)~~>*/p.print(right));
+                  const exports = /\\b(module\\.)?exports\\b/.test(await /*~~(This matches on printed source code, so comments and formatting can change the result. Compare the structure and types of the tree instead.)~~>*/p.print(left));
                   return equal || different || prefix || exports;
               }
               """
@@ -283,8 +283,8 @@ class FindTreeToStringTest implements RewriteTest {
               class A extends JavaIsoVisitor<ExecutionContext> {
                   @Override
                   public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
-                      if (method.getSelect() != null && /*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/method.getSelect().toString().startsWith("Foo")) {
-                          return SearchResult.found(method, "Called on " + /*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/method.getSelect());
+                      if (method.getSelect() != null && /*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/method.getSelect().toString().startsWith("Foo")) {
+                          return SearchResult.found(method, "Called on " + /*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/method.getSelect());
                       }
                       return method;
                   }
@@ -320,11 +320,11 @@ class FindTreeToStringTest implements RewriteTest {
 
               class A {
                   void m(J.Identifier id, StringBuilder sb) {
-                      String a = String.valueOf(/*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/id);
-                      String b = Objects.toString(/*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/id, "");
-                      String c = String.format("%s and %s", /*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/id, id.getSimpleName());
-                      String d = "%s".formatted(/*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/id);
-                      sb.append(/*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/id).append(id.getSimpleName());
+                      String a = String.valueOf(/*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/id);
+                      String b = Objects.toString(/*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/id, "");
+                      String c = String.format("%s and %s", /*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/id, id.getSimpleName());
+                      String d = "%s".formatted(/*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/id);
+                      sb.append(/*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/id).append(id.getSimpleName());
                   }
               }
               """
@@ -358,8 +358,8 @@ class FindTreeToStringTest implements RewriteTest {
 
               class A {
                   String m(List<J.Identifier> ids, J.Literal literal) {
-                      String s = ids.stream().map(/*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/J.Identifier::toString).collect(Collectors.joining());
-                      s += /*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/literal;
+                      String s = ids.stream().map(/*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/J.Identifier::toString).collect(Collectors.joining());
+                      s += /*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/literal;
                       return s;
                   }
               }
@@ -393,10 +393,10 @@ class FindTreeToStringTest implements RewriteTest {
 
               class A {
                   String m(J.Identifier id, StringBuilder sb) {
-                      System.out.println(/*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/id);
-                      System.out.printf("%s%n", /*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/id);
-                      sb.insert(0, /*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/id);
-                      return MessageFormat.format("{0}", /*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/id);
+                      System.out.println(/*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/id);
+                      System.out.printf("%s%n", /*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/id);
+                      sb.insert(0, /*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/id);
+                      return MessageFormat.format("{0}", /*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/id);
                   }
               }
               """
@@ -433,9 +433,9 @@ class FindTreeToStringTest implements RewriteTest {
 
               class A {
                   String m(List<J.Identifier> ids, List<String> names) {
-                      return ids.stream().map(/*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/Object::toString).collect(Collectors.joining()) +
-                             ids.stream().map(/*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/String::valueOf).collect(Collectors.joining()) +
-                             ids.stream().map(/*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/Objects::toString).collect(Collectors.joining()) +
+                      return ids.stream().map(/*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/Object::toString).collect(Collectors.joining()) +
+                             ids.stream().map(/*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/String::valueOf).collect(Collectors.joining()) +
+                             ids.stream().map(/*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/Objects::toString).collect(Collectors.joining()) +
                              names.stream().map(Object::toString).collect(Collectors.joining());
                   }
               }
@@ -470,7 +470,7 @@ class FindTreeToStringTest implements RewriteTest {
 
               class A {
                   String m(List<J.Identifier> ids, Map<String, ? extends J> byName, Optional<J> maybe, List<String> names, Map<String, Integer> counts) {
-                      return /*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/ids.toString() + /*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/byName + String.valueOf(/*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/maybe) + names + counts.toString();
+                      return /*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/ids.toString() + /*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/byName + String.valueOf(/*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/maybe) + names + counts.toString();
                   }
               }
               """
@@ -496,7 +496,7 @@ class FindTreeToStringTest implements RewriteTest {
 
               class A {
                   <T extends SourceFile> String m(T sourceFile) {
-                      return /*~~(LST converted to text. For matching, use node accessors (`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; for expression comparison, consider `SemanticallyEqual`. Reuse trees directly or through `JavaTemplate` parameters. If source text is required, use `print(Cursor)` on each tree.)~~>*/sourceFile.toString();
+                      return /*~~(This converts an LST element to text. Match on the tree itself with accessors such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or `SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. If you need the source text, call `print(Cursor)`.)~~>*/sourceFile.toString();
                   }
               }
               """

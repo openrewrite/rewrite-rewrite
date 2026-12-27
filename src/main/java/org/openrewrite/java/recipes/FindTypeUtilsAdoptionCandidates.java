@@ -62,22 +62,30 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
                         if (isFieldOwnerCheck(method) && UseTypeUtilsIsFieldDeclaredBy.provableField(method, getCursor()) == null) {
                             return found(m, "Field owner check", "TypeUtils.isFieldDeclaredBy(variable or expression, fqn)",
                                     "`isFieldDeclaredBy` is false for local variables and parameters, whose owner is a method, and matches the class exactly. " +
-                                    "Confirm the variable is a field and the check means \"declared by exactly this class\".", ctx);
+                                    "Confirm the variable is a field and the check means \"declared by exactly this class\".",
+                                    "This checks by hand which class owns a field. Use `TypeUtils.isFieldDeclaredBy` instead, " +
+                                    "as long as the variable is a field and the class has to match exactly.", ctx);
                         }
                         if (FIND_OVERRIDDEN_METHOD.matches(method) && isClimbing(method, getCursor())) {
                             return found(m, "Climbing findOverriddenMethod", "TypeUtils.findOverriddenMethods(method)",
                                     "`findOverriddenMethods` returns every overridden method across superclasses and interfaces, nearest first, " +
-                                    "where one call at a time follows a single path. Confirm the loop wants all of them.", ctx);
+                                    "where one call at a time follows a single path. Confirm the loop wants all of them.",
+                                    "This loop climbs to one overridden method at a time. If it needs all of them, use " +
+                                    "`TypeUtils.findOverriddenMethods`, which also covers interfaces.", ctx);
                         }
                         RenameThenRetype rename = RenameThenRetype.of(method);
                         if (rename != null && !isRedundant(method, getCursor())) {
                             return found(m, "Rename then retype", "withName(name.withSimpleName(s).withType(t)) alone",
                                     "`withName` sets the method type that the name carries, or renames the current one. " +
-                                    "Drop `withMethodType` where the type is the renamed method type, never null.", ctx);
+                                    "Drop `withMethodType` where the type is the renamed method type, never null.",
+                                    "`withName` already updates the method type. Drop `withMethodType` if its argument is " +
+                                    "the renamed method type and never `null`.", ctx);
                         }
                         if (isRetypeThenStaleRename(method)) {
                             return found(m, "Retype then rename", "withName(..).withMethodType(t), or a name that carries t",
-                                    "The name still carries the old method type, which `withName` takes in place of the one just set.", ctx);
+                                    "The name still carries the old method type, which `withName` takes in place of the one just set.",
+                                    "The name still carries the old method type, so `withName` undoes `withMethodType`. " +
+                                    "Call `withMethodType` last, or give the name the new type.", ctx);
                         }
                         return m;
                     }
@@ -88,12 +96,14 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
                         if (method.getBody() != null && walksSupertypesLookingUpMethods(method)) {
                             return found(md, "Supertype walk that looks up methods", "TypeUtils.findOverriddenMethods(method)",
                                     "Only a walk that collects the methods a method overrides is replaceable. " +
-                                    "`findOverriddenMethods` visits each supertype once and applies `findOverriddenMethod`'s visibility rules.", ctx);
+                                    "`findOverriddenMethods` visits each supertype once and applies `findOverriddenMethod`'s visibility rules.",
+                                    "This walks supertypes to look up methods. If it collects the methods that a method " +
+                                    "overrides, use `TypeUtils.findOverriddenMethods` instead.", ctx);
                         }
                         return md;
                     }
 
-                    private <J2 extends J> J2 found(J2 j, String pattern, String useInstead, String whatToCheck, ExecutionContext ctx) {
+                    private <J2 extends J> J2 found(J2 j, String pattern, String useInstead, String whatToCheck, String message, ExecutionContext ctx) {
                         JavaSourceFile cu = getCursor().firstEnclosingOrThrow(JavaSourceFile.class);
                         J.ClassDeclaration classDecl = getCursor().firstEnclosing(J.ClassDeclaration.class);
                         J.MethodDeclaration enclosing = j instanceof J.MethodDeclaration ? (J.MethodDeclaration) j :
@@ -108,7 +118,7 @@ public class FindTypeUtilsAdoptionCandidates extends Recipe {
                                 useInstead,
                                 whatToCheck,
                                 code.length() > 300 ? code.substring(0, 300) : code));
-                        return SearchResult.found(j, pattern + ": " + useInstead);
+                        return SearchResult.found(j, message);
                     }
                 });
     }

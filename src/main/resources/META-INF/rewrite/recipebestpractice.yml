@@ -151,23 +151,23 @@ recipeList:
   - org.openrewrite.java.recipes.FindMethodsWithAdvice:
       methodPattern: org.openrewrite.ExecutionContext computeMessageIfAbsent(..)
       matchOverrides: true
-      advice: Keep state across source files in a `ScanningRecipe` accumulator, and within one source file in cursor messages, rather than on the `ExecutionContext` a run shares
+      advice: The whole run shares this `ExecutionContext`. Keep state across source files in a `ScanningRecipe` accumulator, and state within one source file in cursor messages.
   - org.openrewrite.java.recipes.FindMethodsWithAdvice:
       methodPattern: org.openrewrite.ExecutionContext getMessages()
       matchOverrides: true
-      advice: Keep state across source files in a `ScanningRecipe` accumulator, and within one source file in cursor messages, rather than on the `ExecutionContext` a run shares
+      advice: The whole run shares this `ExecutionContext`. Keep state across source files in a `ScanningRecipe` accumulator, and state within one source file in cursor messages.
   - org.openrewrite.java.recipes.FindMethodsWithAdvice:
       methodPattern: org.openrewrite.marker.AlreadyReplaced <constructor>(..)
-      advice: Check the tree for the change already made, or return `1` from `maxCycles()` so the recipe runs only in the first cycle; `AlreadyReplaced` is deprecated and fails the added-markers check in `rewriteRun`
+      advice: '`AlreadyReplaced` is deprecated and fails the added-markers check in `rewriteRun`. Check the tree for the change instead, or return `1` from `maxCycles()` so the recipe runs only in the first cycle.'
   - org.openrewrite.java.recipes.FindMethodsWithAdvice:
       methodPattern: org.openrewrite.java.marker.JavaSourceSet build(..)
-      advice: Derive the new `JavaSourceSet` from the existing marker with its `with` methods, so it keeps the classpath and type information it already carries
+      advice: A new `JavaSourceSet` drops the classpath and type information the existing marker carries. Change that marker with its `with` methods instead.
   - org.openrewrite.java.recipes.FindMethodsWithAdvice:
       methodPattern: org.openrewrite.java.marker.JavaSourceSet <constructor>(..)
-      advice: Derive the new `JavaSourceSet` from the existing marker with its `with` methods, so it keeps the classpath and type information it already carries
+      advice: A new `JavaSourceSet` drops the classpath and type information the existing marker carries. Change that marker with its `with` methods instead.
   - org.openrewrite.java.recipes.FindMethodsWithAdvice:
       methodPattern: org.openrewrite.scheduling.RecipeRunCycle getMadeChangesInThisCycle()
-      advice: Finish the change within the cycle, for instance with `doAfterVisit`, rather than forcing another cycle through scheduler internals
+      advice: This uses scheduler internals to force another cycle. Finish the change within this cycle instead, for instance with `doAfterVisit`.
   - org.openrewrite.java.recipes.FindParameterCountByName
   - org.openrewrite.java.recipes.InlineNestedVisitorClass
   - org.openrewrite.java.recipes.IsLiteralNullRecipe
@@ -222,13 +222,13 @@ recipeList:
   # Ways recipe tests get past `rewriteRun` quality checks without fixing what the checks guard
   - org.openrewrite.java.recipes.FindMethodsWithAdvice:
       methodPattern: org.openrewrite.test.RecipeSpec cycles(int)
-      advice: 'Drop `cycles(..)`: `rewriteRun` already runs one cycle past `expectedCyclesThatMakeChanges`, and that extra cycle checks the recipe settles'
+      advice: Remove `cycles(..)`. `rewriteRun` already runs one cycle past `expectedCyclesThatMakeChanges` to check that the recipe settles.
   - org.openrewrite.java.recipes.FindMethodsWithAdvice:
       methodPattern: org.openrewrite.test.RecipeQualityValidation.RecipeQualityValidationBuilder *(boolean)
-      advice: Fix what this quality check reports in the recipe, rather than turning the check off in the test
+      advice: Fix what this quality check reports in the recipe instead of turning the check off in the test.
   - org.openrewrite.java.recipes.FindMethodsWithAdvice:
       methodPattern: org.openrewrite.test.TypeValidation none()
-      advice: Fix the missing types, or relax only the type validation that fails, rather than turning all of it off
+      advice: This turns off all type validation. Fix the missing types, or relax only the validation that fails.
   - org.openrewrite.java.recipes.UseStringUtilsRecipes
 
   # Local variable type inference — targeted, non-controversial uses

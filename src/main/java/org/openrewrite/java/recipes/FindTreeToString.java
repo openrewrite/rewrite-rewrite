@@ -37,18 +37,17 @@ import java.util.List;
 public class FindTreeToString extends Recipe {
 
     private static final String TREE = "org.openrewrite.Tree";
-    private static final String MESSAGE = "LST converted to text. For matching, use node accessors " +
-            "(`getSimpleName()`, `J.Literal.getValue()`), `TypeUtils`, `MethodMatcher` or a visitor; " +
-            "for expression comparison, consider `SemanticallyEqual`. " +
-            "Reuse trees directly or through `JavaTemplate` parameters. " +
-            "If source text is required, use `print(Cursor)` on each tree.";
+    private static final String MESSAGE = "This converts an LST element to text. Match on the tree itself with accessors " +
+            "such as `getSimpleName()` and `J.Literal.getValue()`, or with `TypeUtils`, `MethodMatcher` or " +
+            "`SemanticallyEqual`, and pass trees to a `JavaTemplate` as parameters. " +
+            "If you need the source text, call `print(Cursor)`.";
 
-    private static final String JS_MESSAGE = "LST converted to text. For matching, use node properties " +
-            "(`simpleName`, `J.Literal.value`), type utilities, a method matcher or a visitor. " +
-            "Reuse trees directly or through template parameters. If source text is required, use a printer with a cursor.";
+    private static final String JS_MESSAGE = "This converts an LST element to text. Match on the tree itself with properties " +
+            "such as `simpleName` and `J.Literal.value`, or with type utilities or a method matcher, and pass trees to a " +
+            "template as parameters. If you need the source text, use a printer with a cursor.";
 
-    private static final String JS_PRINT_MESSAGE = "Printed LST used for matching. " +
-            "Compare tree structure and types instead of source text.";
+    private static final String JS_PRINT_MESSAGE = "This matches on printed source code, so comments and formatting can " +
+            "change the result. Compare the structure and types of the tree instead.";
 
     private static final MethodMatcher TO_STRING = new MethodMatcher("*..* toString()");
 

@@ -188,7 +188,7 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
               class LooseTest implements RewriteTest {
                   @Override
                   public void defaults(RecipeSpec spec) {
-                      spec.typeValidationOptions(/*~~(Fix the missing types, or relax only the type validation that fails, rather than turning all of it off)~~>*/TypeValidation.none());
+                      spec.typeValidationOptions(/*~~(This turns off all type validation. Fix the missing types, or relax only the validation that fails.)~~>*/TypeValidation.none());
                   }
               }
 
