@@ -46,6 +46,13 @@ public class FindMethodsWithAdvice extends Recipe {
     @Nullable
     Boolean matchOverrides;
 
+    @Option(displayName = "Literal argument",
+            description = "When set, only calls that pass this literal as an argument are marked.",
+            example = "false",
+            required = false)
+    @Nullable
+    String literalArgument;
+
     @Option(displayName = "Advice",
             description = "What to do instead, shown on each match.",
             example = "Keep state across source files in a `ScanningRecipe` accumulator")
@@ -76,7 +83,12 @@ public class FindMethodsWithAdvice extends Recipe {
             }
 
             private <T extends MethodCall> T flag(T call) {
-                return matcher.matches(call.getMethodType()) ? SearchResult.found(call, advice) : call;
+                return matcher.matches(call.getMethodType()) && passesLiteral(call) ? SearchResult.found(call, advice) : call;
+            }
+
+            private boolean passesLiteral(MethodCall call) {
+                return literalArgument == null || call.getArguments().stream().anyMatch(a ->
+                        a instanceof J.Literal && literalArgument.equals(((J.Literal) a).getValueSource()));
             }
         });
     }

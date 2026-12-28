@@ -36,7 +36,7 @@ class FindMethodsWithAdviceTest implements RewriteTest {
     @Test
     void marksMethodCallsWithAdvice() {
         rewriteRun(
-          spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.ExecutionContext computeMessageIfAbsent(..)", true, KEEP_STATE_ELSEWHERE)),
+          spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.ExecutionContext computeMessageIfAbsent(..)", true, null, KEEP_STATE_ELSEWHERE)),
           java(
             """
               import org.openrewrite.ExecutionContext;
@@ -69,7 +69,7 @@ class FindMethodsWithAdviceTest implements RewriteTest {
     @Test
     void marksConstructorCalls() {
         rewriteRun(
-          spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.marker.AlreadyReplaced <constructor>(..)", null, "Check the tree instead")),
+          spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.marker.AlreadyReplaced <constructor>(..)", null, null, "Check the tree instead")),
           java(
             """
               import org.openrewrite.Tree;
@@ -98,7 +98,7 @@ class FindMethodsWithAdviceTest implements RewriteTest {
     @Test
     void marksMethodReferences() {
         rewriteRun(
-          spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.ExecutionContext getMessages()", true, KEEP_STATE_ELSEWHERE)),
+          spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.ExecutionContext getMessages()", true, null, KEEP_STATE_ELSEWHERE)),
           java(
             """
               import org.openrewrite.ExecutionContext;
@@ -129,9 +129,42 @@ class FindMethodsWithAdviceTest implements RewriteTest {
     }
 
     @Test
+    void marksOnlyCallsThatPassTheLiteral() {
+        rewriteRun(
+          spec -> spec.recipe(new FindMethodsWithAdvice("java.io.File setWritable(..)", null, "false", "Keep the file writable")),
+          java(
+            """
+              import java.io.File;
+
+              class Files {
+                  void lock(File file, boolean writable) {
+                      file.setWritable(false);
+                      file.setWritable(true, false);
+                      file.setWritable(true);
+                      file.setWritable(writable);
+                  }
+              }
+              """,
+            """
+              import java.io.File;
+
+              class Files {
+                  void lock(File file, boolean writable) {
+                      /*~~(Keep the file writable)~~>*/file.setWritable(false);
+                      /*~~(Keep the file writable)~~>*/file.setWritable(true, false);
+                      file.setWritable(true);
+                      file.setWritable(writable);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void leavesOtherMethodsAlone() {
         rewriteRun(
-          spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.test.RecipeSpec cycles(int)", null, "Drop `cycles(..)`")),
+          spec -> spec.recipe(new FindMethodsWithAdvice("org.openrewrite.test.RecipeSpec cycles(int)", null, null, "Drop `cycles(..)`")),
           java(
             """
               import org.openrewrite.test.RecipeSpec;
