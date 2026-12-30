@@ -19,6 +19,7 @@ import lombok.Getter;
 import org.openrewrite.*;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.search.IsLikelyNotTest;
+import org.openrewrite.java.search.IsLikelyTest;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaSourceFile;
@@ -32,6 +33,7 @@ import java.util.Set;
 public class FindRecipesWithoutTestClass extends ScanningRecipe<Set<String>> {
 
     private static final String RECIPE = "org.openrewrite.Recipe";
+    private static final String REWRITE_TEST = "org.openrewrite.test.RewriteTest";
 
     @Getter
     final String displayName = "Find recipes without their own test class";
@@ -48,20 +50,26 @@ public class FindRecipesWithoutTestClass extends ScanningRecipe<Set<String>> {
 
     @Override
     public TreeVisitor<?, ExecutionContext> getScanner(Set<String> testClasses) {
-        return new TreeVisitor<Tree, ExecutionContext>() {
-            @Override
-            public Tree preVisit(Tree tree, ExecutionContext ctx) {
-                stopAfterPreVisit();
-                if (tree instanceof JavaSourceFile) {
-                    for (J.ClassDeclaration classDecl : ((JavaSourceFile) tree).getClasses()) {
-                        if (classDecl.getType() != null && classDecl.getSimpleName().endsWith("Test")) {
-                            testClasses.add(classDecl.getType().getFullyQualifiedName());
+        return Preconditions.check(
+                Preconditions.and(
+                        new UsesType<>(REWRITE_TEST, false),
+                        new IsLikelyTest().getVisitor()
+                ),
+                new TreeVisitor<Tree, ExecutionContext>() {
+                    @Override
+                    public Tree preVisit(Tree tree, ExecutionContext ctx) {
+                        stopAfterPreVisit();
+                        if (tree instanceof JavaSourceFile) {
+                            for (J.ClassDeclaration classDecl : ((JavaSourceFile) tree).getClasses()) {
+                                if (classDecl.getType() != null && classDecl.getSimpleName().endsWith("Test")) {
+                                    testClasses.add(classDecl.getType().getFullyQualifiedName());
+                                }
+                            }
                         }
+                        return tree;
                     }
                 }
-                return tree;
-            }
-        };
+        );
     }
 
     @Override

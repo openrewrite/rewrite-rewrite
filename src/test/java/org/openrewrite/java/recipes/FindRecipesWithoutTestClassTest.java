@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
+import org.openrewrite.kotlin.KotlinParser;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.SourceSpecs;
@@ -33,7 +34,8 @@ class FindRecipesWithoutTestClassTest implements RewriteTest {
     public void defaults(RecipeSpec spec) {
         spec
           .recipe(new FindRecipesWithoutTestClass())
-          .parser(JavaParser.fromJavaVersion().classpath("rewrite-core"));
+          .parser(JavaParser.fromJavaVersion().classpath("rewrite-core", "rewrite-test"))
+          .parser(KotlinParser.builder().classpath("rewrite-core", "rewrite-test"));
     }
 
     @DocumentExample
@@ -83,7 +85,7 @@ class FindRecipesWithoutTestClassTest implements RewriteTest {
               """
                 package com.acme;
 
-                class CompositeTest {
+                class CompositeTest implements org.openrewrite.test.RewriteTest {
                 }
                 """
             )
@@ -133,7 +135,57 @@ class FindRecipesWithoutTestClassTest implements RewriteTest {
               """
                 package com.acme.yaml;
 
-                class IndentsTest {
+                class IndentsTest implements org.openrewrite.test.RewriteTest {
+                }
+                """
+            )
+          )
+        );
+    }
+
+    @Test
+    void testClassThatRunsNoRecipe() {
+        rewriteRun(
+          srcMainJava(
+            java(
+              """
+                package com.acme;
+
+                public class Foo extends org.openrewrite.Recipe {
+                    @Override
+                    public String getDisplayName() {
+                        return "Foo";
+                    }
+
+                    @Override
+                    public String getDescription() {
+                        return "Foo.";
+                    }
+                }
+                """,
+              """
+                package com.acme;
+
+                public class /*~~(Add `FooTest` to run only this recipe, unless its input or output does not compile without other recipes.)~~>*/Foo extends org.openrewrite.Recipe {
+                    @Override
+                    public String getDisplayName() {
+                        return "Foo";
+                    }
+
+                    @Override
+                    public String getDescription() {
+                        return "Foo.";
+                    }
+                }
+                """
+            )
+          ),
+          srcTestJava(
+            java(
+              """
+                package com.acme;
+
+                class FooTest {
                 }
                 """
             )
@@ -145,6 +197,31 @@ class FindRecipesWithoutTestClassTest implements RewriteTest {
     class NoChange {
 
         @Test
+        void testClassInheritingRewriteTest() {
+            rewriteRun(
+              srcMainJava(recipe()),
+              srcTestJava(
+                java(
+                  """
+                    package com.acme;
+
+                    abstract class RecipeTestBase implements org.openrewrite.test.RewriteTest {
+                    }
+                    """
+                ),
+                java(
+                  """
+                    package com.acme;
+
+                    class FooTest extends RecipeTestBase {
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
         void javaTestClass() {
             rewriteRun(
               srcMainJava(recipe()),
@@ -153,7 +230,7 @@ class FindRecipesWithoutTestClassTest implements RewriteTest {
                   """
                     package com.acme;
 
-                    class FooTest {
+                    class FooTest implements org.openrewrite.test.RewriteTest {
                     }
                     """
                 )
@@ -170,7 +247,7 @@ class FindRecipesWithoutTestClassTest implements RewriteTest {
                   """
                     package com.acme
 
-                    class FooTest
+                    class FooTest : org.openrewrite.test.RewriteTest
                     """
                 )
               )
@@ -187,7 +264,7 @@ class FindRecipesWithoutTestClassTest implements RewriteTest {
                     """
                       package com.acme;
 
-                      class FooTest {
+                      class FooTest implements org.openrewrite.test.RewriteTest {
                       }
                       """
                   )
