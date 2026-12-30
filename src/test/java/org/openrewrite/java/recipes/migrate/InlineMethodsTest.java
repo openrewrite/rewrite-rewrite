@@ -20,6 +20,7 @@ import org.openrewrite.DocumentExample;
 import org.openrewrite.Recipe;
 import org.openrewrite.config.Environment;
 import org.openrewrite.java.InlineMethodCalls;
+import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
@@ -33,7 +34,37 @@ class InlineMethodsTest implements RewriteTest {
 
     @Override
     public void defaults(RecipeSpec spec) {
-        spec.recipeFromResources("org.openrewrite.recipes.rewrite.InlineMethods");
+        spec.recipeFromResources("org.openrewrite.recipes.rewrite.InlineMethods")
+          .parser(JavaParser.fromJavaVersion()
+            .classpath("rewrite-core", "rewrite-maven")
+            // Releases after 2.101.0 no longer have the two-argument constructor
+            .dependsOn(
+              """
+                package org.openrewrite.staticanalysis;
+
+                import org.openrewrite.Recipe;
+
+                public class RemoveUnusedLocalVariables extends Recipe {
+                    public RemoveUnusedLocalVariables(String[] ignoreVariablesNamed, String withType, Boolean withSideEffects) {
+                    }
+
+                    @Deprecated
+                    public RemoveUnusedLocalVariables(String[] ignoreVariablesNamed, Boolean withSideEffects) {
+                        this(ignoreVariablesNamed, null, withSideEffects);
+                    }
+
+                    @Override
+                    public String getDisplayName() {
+                        return "";
+                    }
+
+                    @Override
+                    public String getDescription() {
+                        return "";
+                    }
+                }
+                """
+            ));
     }
 
     @DocumentExample
