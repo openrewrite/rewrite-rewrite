@@ -169,6 +169,7 @@ recipeList:
       methodPattern: org.openrewrite.scheduling.RecipeRunCycle getMadeChangesInThisCycle()
       advice: This uses scheduler internals to force another cycle. Finish the change within this cycle instead, for instance with `doAfterVisit`.
   - org.openrewrite.java.recipes.FindParameterCountByName
+  - org.openrewrite.java.recipes.FindRecipesWithoutTestClass
   - org.openrewrite.java.recipes.InlineNestedVisitorClass
   - org.openrewrite.java.recipes.IsLiteralNullRecipe
   - org.openrewrite.java.recipes.ListUtilsFilterOverMapToNull
