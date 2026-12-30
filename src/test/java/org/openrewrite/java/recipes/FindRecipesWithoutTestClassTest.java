@@ -288,6 +288,33 @@ class FindRecipesWithoutTestClassTest implements RewriteTest {
         }
 
         @Test
+        void nestedRecipe() {
+            rewriteRun(
+              srcMainJava(
+                java(
+                  """
+                    import org.openrewrite.Recipe;
+
+                    public class Foo {
+                        private static class Adapter extends Recipe {
+                            @Override
+                            public String getDisplayName() {
+                                return "Adapter";
+                            }
+
+                            @Override
+                            public String getDescription() {
+                                return "Adapter.";
+                            }
+                        }
+                    }
+                    """
+                )
+              )
+            );
+        }
+
+        @Test
         void recipeInTestSources() {
             rewriteRun(
               srcTestJava(recipe())
