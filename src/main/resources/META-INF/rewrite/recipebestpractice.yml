@@ -65,8 +65,7 @@ recipeList:
   - org.openrewrite.DeleteSourceFiles:
       filePattern: '{,**/}src/main/resources/META-INF/rewrite/examples.yml'
   - org.openrewrite.java.recipes.RemoveInlineDeprecatedMethodsRecipe
-  - org.openrewrite.java.OrderImports
-  - org.openrewrite.java.RemoveUnusedImports
+  - org.openrewrite.java.recipes.OrderRecipeImports
   - org.openrewrite.java.SimplifySingleElementAnnotation
   - org.openrewrite.java.format.EmptyNewlineAtEndOfFile
   - org.openrewrite.java.format.RemoveTrailingWhitespace

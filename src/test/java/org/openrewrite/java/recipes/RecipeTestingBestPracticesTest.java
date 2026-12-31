@@ -242,6 +242,28 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
     class NoChange {
 
         @Test
+        void wildcardAndStaticImportsOfThreeNames() {
+            rewriteRun(
+              java(
+                """
+                  import java.util.*;
+
+                  import static java.util.Collections.emptyList;
+                  import static java.util.Collections.emptyMap;
+                  import static java.util.Collections.emptySet;
+
+                  class A {
+                      List<String> list = emptyList();
+                      Map<String, String> map = emptyMap();
+                      Set<String> set = emptySet();
+                  }
+
+                  """
+              )
+            );
+        }
+
+        @Test
         void singleLineIfInKotlin() {
             rewriteRun(
               spec -> spec.parser(KotlinParser.builder().classpath(JavaParser.runtimeClasspath())),
