@@ -18,9 +18,16 @@ package org.openrewrite.java.recipes;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.java.JavaParser;
+import org.openrewrite.java.style.ImportLayoutStyle;
+import org.openrewrite.java.style.IntelliJ;
+import org.openrewrite.style.NamedStyles;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
+import static java.util.Collections.emptySet;
+import static java.util.Collections.singletonList;
+import static org.openrewrite.Tree.randomId;
 import static org.openrewrite.java.Assertions.java;
 
 class OrderRecipeImportsTest implements RewriteTest {
@@ -115,6 +122,61 @@ class OrderRecipeImportsTest implements RewriteTest {
         );
     }
 
+    @Test
+    void unusedImportsDoNotCountTowardsWildcard() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.ArrayList;
+              import java.util.HashMap;
+              import java.util.HashSet;
+              import java.util.LinkedList;
+              import java.util.TreeMap;
+
+              import static java.util.Collections.emptyEnumeration;
+              import static java.util.Collections.emptyIterator;
+              import static java.util.Collections.emptyList;
+              import static java.util.Collections.emptyMap;
+              import static java.util.Collections.emptySet;
+
+              class A {
+                  ArrayList v0;
+                  HashMap v1;
+                  HashSet v2;
+                  LinkedList v3;
+                  Object emptyList = emptyList();
+                  Object emptyMap = emptyMap();
+                  Object emptySet = emptySet();
+                  Object emptyIterator = emptyIterator();
+              }
+              """,
+            """
+              import java.util.ArrayList;
+              import java.util.HashMap;
+              import java.util.HashSet;
+              import java.util.LinkedList;
+
+              import static java.util.Collections.emptyIterator;
+              import static java.util.Collections.emptyList;
+              import static java.util.Collections.emptyMap;
+              import static java.util.Collections.emptySet;
+
+              class A {
+                  ArrayList v0;
+                  HashMap v1;
+                  HashSet v2;
+                  LinkedList v3;
+                  Object emptyList = emptyList();
+                  Object emptyMap = emptyMap();
+                  Object emptySet = emptySet();
+                  Object emptyIterator = emptyIterator();
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -166,6 +228,33 @@ class OrderRecipeImportsTest implements RewriteTest {
                       Object emptyList = emptyList();
                       Object emptyMap = emptyMap();
                       Object emptySet = emptySet();
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void fiveImportsWhenStyleAsksForMore() {
+            ImportLayoutStyle style = IntelliJ.importLayout().withClassCountToUseStarImport(99);
+            rewriteRun(
+              spec -> spec.parser(JavaParser.fromJavaVersion().styles(singletonList(
+                new NamedStyles(randomId(), "test", "Test", null, emptySet(), singletonList(style))))),
+              //language=java
+              java(
+                """
+                  import java.util.ArrayList;
+                  import java.util.HashMap;
+                  import java.util.HashSet;
+                  import java.util.LinkedList;
+                  import java.util.TreeMap;
+
+                  class A {
+                      ArrayList v0;
+                      HashMap v1;
+                      HashSet v2;
+                      LinkedList v3;
+                      TreeMap v4;
                   }
                   """
               )

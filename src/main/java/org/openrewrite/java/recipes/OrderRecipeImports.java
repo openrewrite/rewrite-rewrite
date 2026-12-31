@@ -48,8 +48,8 @@ public class OrderRecipeImports extends Recipe {
 
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
-        TreeVisitor<?, ExecutionContext> orderImports = new OrderImports(null, null).getVisitor();
         TreeVisitor<?, ExecutionContext> removeUnusedImports = new RemoveUnusedImports().getVisitor();
+        TreeVisitor<?, ExecutionContext> orderImports = new OrderImports(null, null).getVisitor();
         return new TreeVisitor<Tree, ExecutionContext>() {
             @Override
             public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
@@ -58,13 +58,14 @@ public class OrderRecipeImports extends Recipe {
                 }
                 J.CompilationUnit cu = (J.CompilationUnit) tree;
                 ImportLayoutStyle style = Style.from(ImportLayoutStyle.class, cu, IntelliJ::importLayout);
-                J.CompilationUnit after = (J.CompilationUnit) orderImports.visitNonNull(withStyle(cu, style
-                        .withClassCountToUseStarImport(Math.max(FOLD_FROM, style.getClassCountToUseStarImport()))
-                        .withNameCountToUseStarImport(Math.max(FOLD_FROM, style.getNameCountToUseStarImport()))), ctx);
                 // `RemoveUnusedImports` expands a wildcard that covers fewer names than these counts
-                after = (J.CompilationUnit) removeUnusedImports.visitNonNull(withStyle(after.withMarkers(cu.getMarkers()), style
+                J.CompilationUnit after = (J.CompilationUnit) removeUnusedImports.visitNonNull(withStyle(cu, style
                         .withClassCountToUseStarImport(0)
                         .withNameCountToUseStarImport(0)), ctx);
+                // Last, so that unused imports do not count towards a wildcard
+                after = (J.CompilationUnit) orderImports.visitNonNull(withStyle(after.withMarkers(cu.getMarkers()), style
+                        .withClassCountToUseStarImport(Math.max(FOLD_FROM, style.getClassCountToUseStarImport()))
+                        .withNameCountToUseStarImport(Math.max(FOLD_FROM, style.getNameCountToUseStarImport()))), ctx);
                 return hasSameImports(cu, after) ? cu : after.withMarkers(cu.getMarkers());
             }
         };
