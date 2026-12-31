@@ -94,7 +94,7 @@ class FindRecipesWithoutTestClassTest implements RewriteTest {
     }
 
     @Test
-    void testClassInAnotherPackage() {
+    void classInAnotherPackage() {
         rewriteRun(
           srcMainJava(
             java(
@@ -144,7 +144,7 @@ class FindRecipesWithoutTestClassTest implements RewriteTest {
     }
 
     @Test
-    void testClassThatRunsNoRecipe() {
+    void classThatRunsNoRecipe() {
         rewriteRun(
           srcMainJava(
             java(
@@ -197,7 +197,7 @@ class FindRecipesWithoutTestClassTest implements RewriteTest {
     class NoChange {
 
         @Test
-        void testClassInheritingRewriteTest() {
+        void classInheritingRewriteTest() {
             rewriteRun(
               srcMainJava(recipe()),
               srcTestJava(
@@ -255,7 +255,7 @@ class FindRecipesWithoutTestClassTest implements RewriteTest {
         }
 
         @Test
-        void testClassInAnotherModule() {
+        void classInAnotherModule() {
             rewriteRun(
               mavenProject("recipes", srcMainJava(recipe())),
               mavenProject("recipes-test",

@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -173,82 +174,6 @@ class ReplaceNullWithDoesNotExistTest implements RewriteTest {
     }
 
     @Test
-    void doNotCallInstanceMethodFromStaticContext() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import org.openrewrite.test.SourceSpecs;
-
-              import static org.openrewrite.java.Assertions.java;
-
-              class Test implements RewriteTest {
-                  static final SourceSpecs FIELD = java(null, "class A {}");
-
-                  static SourceSpecs method() {
-                      return java(null, "class B {}");
-                  }
-
-                  static class Specs {
-                      SourceSpecs nested() {
-                          return java(null, "class C {}");
-                      }
-                  }
-              }
-              """
-          ),
-          //language=java
-          java(
-            """
-              import org.openrewrite.test.SourceSpecs;
-
-              import static org.openrewrite.java.Assertions.java;
-
-              class Helper {
-                  SourceSpecs method() {
-                      return java(null, "class D {}");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotCallInstanceMethodFromImplicitlyStaticContext() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import org.openrewrite.test.SourceSpecs;
-
-              import static org.openrewrite.java.Assertions.java;
-
-              interface Test extends RewriteTest {
-                  SourceSpecs CONSTANT = java(null, "class A {}");
-
-                  enum NestedEnum {
-                      INSTANCE;
-
-                      SourceSpecs method() {
-                          return java(null, "class B {}");
-                      }
-                  }
-
-                  record NestedRecord(int i) {
-                      SourceSpecs method() {
-                          return java(null, "class C {}");
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void replaceInAnonymousRewriteTest() {
         rewriteRun(
           //language=java
@@ -319,45 +244,6 @@ class ReplaceNullWithDoesNotExistTest implements RewriteTest {
     }
 
     @Test
-    void doNotChangeNonNullArguments() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              import static org.openrewrite.java.Assertions.java;
-
-              class Test implements RewriteTest {
-                  void test() {
-                      java("before", "after");
-                      java("single argument");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void doNotChangeNullInNonAssertionMethods() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.test.RewriteTest;
-              class Test implements RewriteTest {
-                  void test() {
-                      someMethod(null, null);
-                      String.valueOf(null);
-                  }
-
-                  void someMethod(Object a, Object b) {
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void preserveFormatting() {
         rewriteRun(
           java(
@@ -419,5 +305,124 @@ class ReplaceNullWithDoesNotExistTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void doNotCallInstanceMethodFromStaticContext() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.test.RewriteTest;
+                  import org.openrewrite.test.SourceSpecs;
+
+                  import static org.openrewrite.java.Assertions.java;
+
+                  class Test implements RewriteTest {
+                      static final SourceSpecs FIELD = java(null, "class A {}");
+
+                      static SourceSpecs method() {
+                          return java(null, "class B {}");
+                      }
+
+                      static class Specs {
+                          SourceSpecs nested() {
+                              return java(null, "class C {}");
+                          }
+                      }
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.openrewrite.test.SourceSpecs;
+
+                  import static org.openrewrite.java.Assertions.java;
+
+                  class Helper {
+                      SourceSpecs method() {
+                          return java(null, "class D {}");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotCallInstanceMethodFromImplicitlyStaticContext() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.test.RewriteTest;
+                  import org.openrewrite.test.SourceSpecs;
+
+                  import static org.openrewrite.java.Assertions.java;
+
+                  interface Test extends RewriteTest {
+                      SourceSpecs CONSTANT = java(null, "class A {}");
+
+                      enum NestedEnum {
+                          INSTANCE;
+
+                          SourceSpecs method() {
+                              return java(null, "class B {}");
+                          }
+                      }
+
+                      record NestedRecord(int i) {
+                          SourceSpecs method() {
+                              return java(null, "class C {}");
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeNonNullArguments() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.test.RewriteTest;
+                  import static org.openrewrite.java.Assertions.java;
+
+                  class Test implements RewriteTest {
+                      void test() {
+                          java("before", "after");
+                          java("single argument");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void doNotChangeNullInNonAssertionMethods() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.test.RewriteTest;
+                  class Test implements RewriteTest {
+                      void test() {
+                          someMethod(null, null);
+                          String.valueOf(null);
+                      }
+
+                      void someMethod(Object a, Object b) {
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

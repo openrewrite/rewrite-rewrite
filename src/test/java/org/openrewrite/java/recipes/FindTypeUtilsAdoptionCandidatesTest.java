@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -111,24 +112,6 @@ class FindTypeUtilsAdoptionCandidatesTest implements RewriteTest {
     }
 
     @Test
-    void provableFieldOwnerCheckIsLeftToTheFix() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.TypeUtils;
-
-              class Check {
-                  boolean isTimeUnit(J.FieldAccess fa) {
-                      return TypeUtils.isOfClassType(fa.getName().getFieldType().getOwner(), "java.util.concurrent.TimeUnit");
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void climbingFindOverriddenMethod() {
         rewriteRun(
           java(
@@ -165,49 +148,6 @@ class FindTypeUtilsAdoptionCandidatesTest implements RewriteTest {
                           overridden = /*~~(This loop climbs to one overridden method at a time. If it needs all of them, use `TypeUtils.findOverriddenMethods`, which also covers interfaces.)~~>*/TypeUtils.findOverriddenMethod(overridden.get());
                       }
                       return depth;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void findOverriddenMethodInALoopThatDoesNotClimb() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.TypeUtils;
-
-              import java.util.List;
-
-              class Overrides {
-                  int count(List<J.MethodDeclaration> methods) {
-                      int count = 0;
-                      for (J.MethodDeclaration method : methods) {
-                          if (TypeUtils.findOverriddenMethod(method.getMethodType()).isPresent()) {
-                              count++;
-                          }
-                      }
-                      return count;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void supertypeAndMethodsWithoutAWalk() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.JavaType;
-
-              class NoWalk {
-                  boolean check(JavaType.FullyQualified type) {
-                      return type.getSupertype() != null && !type.getMethods().isEmpty();
                   }
               }
               """
@@ -339,5 +279,70 @@ class FindTypeUtilsAdoptionCandidatesTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Nested
+    class NoChange {
+
+        @Test
+        void provableFieldOwnerCheckIsLeftToTheFix() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.java.tree.J;
+                  import org.openrewrite.java.tree.TypeUtils;
+
+                  class Check {
+                      boolean isTimeUnit(J.FieldAccess fa) {
+                          return TypeUtils.isOfClassType(fa.getName().getFieldType().getOwner(), "java.util.concurrent.TimeUnit");
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void findOverriddenMethodInALoopThatDoesNotClimb() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.java.tree.J;
+                  import org.openrewrite.java.tree.TypeUtils;
+
+                  import java.util.List;
+
+                  class Overrides {
+                      int count(List<J.MethodDeclaration> methods) {
+                          int count = 0;
+                          for (J.MethodDeclaration method : methods) {
+                              if (TypeUtils.findOverriddenMethod(method.getMethodType()).isPresent()) {
+                                  count++;
+                              }
+                          }
+                          return count;
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void supertypeAndMethodsWithoutAWalk() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.java.tree.JavaType;
+
+                  class NoWalk {
+                      boolean check(JavaType.FullyQualified type) {
+                          return type.getSupertype() != null && !type.getMethods().isEmpty();
+                      }
+                  }
+                  """
+              )
+            );
+        }
     }
 }

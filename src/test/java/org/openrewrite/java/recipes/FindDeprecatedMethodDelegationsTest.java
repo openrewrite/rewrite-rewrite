@@ -25,7 +25,6 @@ import org.openrewrite.test.RewriteTest;
 import org.openrewrite.test.SourceSpecs;
 import org.openrewrite.test.TypeValidation;
 
-import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -885,7 +884,7 @@ class FindDeprecatedMethodDelegationsTest implements RewriteTest {
 
         @Test
         void dependencyTheModuleDoesNotDeclare() {
-            List<Path> slf4j = JavaParser.dependenciesFromClasspath("slf4j-api");
+            var slf4j = JavaParser.dependenciesFromClasspath("slf4j-api");
             rewriteRun(
               spec -> classpath("com.example:lib org.slf4j:slf4j-api").accept(spec
                 .parser(JavaParser.fromJavaVersion().classpath(slf4j))
