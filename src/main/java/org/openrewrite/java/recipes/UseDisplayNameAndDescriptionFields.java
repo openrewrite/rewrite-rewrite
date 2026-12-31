@@ -49,7 +49,7 @@ public class UseDisplayNameAndDescriptionFields extends Recipe {
     @Override
     public TreeVisitor<?, ExecutionContext> getVisitor() {
         return Preconditions.check(
-                new DeclaresType<>(RECIPE, true),
+                Preconditions.and(new DeclaresType<>(RECIPE, true), new MayUseLombokGetter()),
                 new JavaVisitor<ExecutionContext>() {
                     @Override
                     public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
