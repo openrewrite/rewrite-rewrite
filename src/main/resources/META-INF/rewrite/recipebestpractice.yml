@@ -260,12 +260,7 @@ recipeList:
   - org.openrewrite.java.UseStaticImport:
       methodPattern: 'org.openrewrite.test.SourceSpecs *(..)'
 
-  - org.openrewrite.java.ChangeMethodTargetToStatic:
-      methodPattern: java.util.Arrays asList(..)
-      fullyQualifiedTargetTypeName: java.util.List
-  - org.openrewrite.java.ChangeMethodName:
-      methodPattern: java.util.List asList(..)
-      newMethodName: of
+  - org.openrewrite.java.recipes.ReplaceArraysAsListWithListOf
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: org.openrewrite.java.recipes.RecipeNullabilityBestPractices
