@@ -194,7 +194,7 @@ recipeList:
   - org.openrewrite.java.recipes.UseTreeRandomId
   - org.openrewrite.java.recipes.UseVisitWithParentCursor
   - org.openrewrite.java.recipes.UseVisitorReduce
-  - org.openrewrite.staticanalysis.NeedBraces
+  - org.openrewrite.java.recipes.NeedBracesInJava
   - org.openrewrite.staticanalysis.RemoveSystemOutPrintln
   - org.openrewrite.java.recipes.RemoveNlsRewriteAnnotations
 ---
@@ -250,7 +250,7 @@ recipeList:
 
   - org.openrewrite.java.testing.junit.JUnit6BestPractices
   - org.openrewrite.java.testing.assertj.Assertj
-  - org.openrewrite.staticanalysis.NeedBraces
+  - org.openrewrite.java.recipes.NeedBracesInJava
   - org.openrewrite.staticanalysis.RemoveSystemOutPrintln
   - org.openrewrite.staticanalysis.ReorderAnnotations
   - org.openrewrite.java.UseStaticImport:
@@ -356,3 +356,13 @@ description: >-
   on a CLI that bundles rewrite older than 8.134.0. `FindTypeUtilsAdoptionCandidates` reports the rest.
 recipeList:
   - org.openrewrite.java.recipes.RemoveRedundantWithMethodType
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.openrewrite.java.recipes.NeedBracesInJava
+displayName: Fix missing braces in Java
+description: Adds missing braces around single-line `if`, `for`, `while` and `do-while` bodies in Java, and leaves Kotlin alone, where a single-line `if` without braces is idiomatic.
+preconditions:
+  - org.openrewrite.FindSourceFiles:
+      filePattern: '**/*.java'
+recipeList:
+  - org.openrewrite.staticanalysis.NeedBraces
