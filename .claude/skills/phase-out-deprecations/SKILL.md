@@ -115,6 +115,7 @@ Take at most two per run. Later runs take the rest.
 
 Write YAML when the replacement is fixed, such as a `ChangeMethodName` or `ChangeType` entry in a composite. Write Java when it depends on context: a cursor in scope, a type argument the caller must be able to take, or a default set elsewhere in the class. Follow the recipes already in `src/main/java/org/openrewrite/java/recipes/`, and self-review with the `review-recipe-pr` skill before opening the PR. Beyond what that review checks:
 - **Kotlin and Groovy:** when the replacement needs `getCursor()` or a context-sensitive template, add `new FindSourceFiles("**/*.java")` as a precondition, because the template fails on Kotlin and Groovy.
+- **No hand-written `InlineMethodCalls` step for API that Maven visitors call:** its template is context-sensitive, so inside an anonymous `MavenIsoVisitor` it doesn't compile without `rewrite-xml`, and the new imports go missing. Write a Java recipe with a context-free template, as `UseVersionSelector` does, and test a call inside an anonymous visitor.
 - **Template types outside `rewrite-core` and `rewrite-java`:** add the artifact to `parserClasspath` in `build.gradle.kts` and run `./gradlew createTypeTable`. Then splice only that artifact's rows into `classpath.tsv.gz` on top of `main`'s copy, so the existing rows keep their pinned versions:
 
     ```bash
