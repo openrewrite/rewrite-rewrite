@@ -24,6 +24,7 @@ import org.openrewrite.test.SourceSpecs;
 import static org.openrewrite.gradle.Assertions.buildGradle;
 import static org.openrewrite.gradle.Assertions.buildGradleKts;
 import static org.openrewrite.gradle.toolingapi.Assertions.withToolingApi;
+import static org.openrewrite.test.SourceSpecs.dir;
 
 class RemoveTestJavaParsersProvidedByBuildPluginTest implements RewriteTest {
 
@@ -35,7 +36,7 @@ class RemoveTestJavaParsersProvidedByBuildPluginTest implements RewriteTest {
 
     // Stands in for the published plugin, whose own dependencies the tooling API build can not resolve
     private static SourceSpecs recipeLibraryPluginStub() {
-        return SourceSpecs.dir("buildSrc",
+        return dir("buildSrc",
           buildGradle(
             """
               plugins {

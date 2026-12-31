@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.recipes;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.java.JavaParser;
@@ -22,8 +23,9 @@ import org.openrewrite.java.marker.JavaSourceSet;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
-import static java.util.Collections.emptyList;
-import static java.util.Collections.singletonMap;
+import java.util.List;
+import java.util.Map;
+
 import static org.openrewrite.Tree.randomId;
 import static org.openrewrite.java.Assertions.java;
 
@@ -60,27 +62,6 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
                   J.MethodInvocation rename(J.MethodInvocation mi) {
                       JavaType.Method type = mi.getMethodType().withName("getTimeToLive");
                       return mi.withName(mi.getName().withSimpleName("getTimeToLive").withType(type));
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void typeRenamedFromAnotherMethodType() {
-        // Where mi has no method type, rewrite before 8.134.0 leaves it without one, so withMethodType(type) is needed there
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-
-              class Rename {
-                  J.MethodInvocation rename(J.MethodInvocation mi, JavaType.Method mt) {
-                      JavaType.Method type = mt.withName("getTimeToLive");
-                      return mi.withName(mi.getName().withSimpleName("getTimeToLive").withType(type))
-                              .withMethodType(type);
                   }
               }
               """
@@ -255,93 +236,6 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
     }
 
     @Test
-    void receiverReassignedAfterTheNullSafeType() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-
-              class Rename {
-                  J.MethodInvocation rename(J.MethodInvocation m, J.MethodInvocation other) {
-                      JavaType.Method mt = m.getMethodType() == null ? null : m.getMethodType().withName("error");
-                      m = other;
-                      return m.withName(m.getName().withSimpleName("error").withType(mt)).withMethodType(mt);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void variableAssignedAgainInALoop() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-
-              import java.util.List;
-
-              class Rename {
-                  void rename(List<J.MethodInvocation> calls) {
-                      JavaType.Method mt = calls.get(0).getMethodType().withName("error");
-                      for (J.MethodInvocation m : calls) {
-                          m.withName(m.getName().withSimpleName("error").withType(mt)).withMethodType(mt);
-                          mt = null;
-                      }
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void nullCheckWithAnElse() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-
-              class Rename {
-                  J.MethodInvocation rename(J.MethodInvocation m, JavaType.Method fallback) {
-                      JavaType.Method mt = m.getMethodType();
-                      if (mt != null) {
-                          mt = mt.withName("error");
-                      } else {
-                          mt = fallback;
-                      }
-                      return m.withName(m.getName().withSimpleName("error").withType(mt)).withMethodType(mt);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void declarationIsLeftAlone() {
-        // J.MethodDeclaration.withName keeps the method type only since rewrite 8.134.0, and older CLIs run older rewrite
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-
-              class Rename {
-                  J.MethodDeclaration rename(J.MethodDeclaration md) {
-                      return md.withName(md.getName().withSimpleName("myAddSuppressed").withType(md.getMethodType().withName("myAddSuppressed")))
-                              .withMethodType(md.getMethodType().withName("myAddSuppressed"));
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void renamedUnderNullCheck() {
         rewriteRun(
           java(
@@ -413,25 +307,6 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
     }
 
     @Test
-    void nullSafeRenameOfAnotherTree() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-
-              class Rename {
-                  J.MethodInvocation rename(J.MethodInvocation m, J.MethodInvocation other) {
-                      JavaType.Method mt = other.getMethodType() == null ? null : other.getMethodType().withName("warn");
-                      return m.withName(m.getName().withSimpleName("warn").withType(mt)).withMethodType(mt);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
     void untypedCallsInBetween() {
         rewriteRun(
           java(
@@ -463,69 +338,6 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
                       JavaType.Method newMethodType = mi.getMethodType().withName("getFirst").withParameterTypes(null);
                       return mi.withName(mi.getName().withSimpleName("getFirst").withType(newMethodType))
                               .withArguments(arguments);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void typeFromAHelperIsNotProvablyRenamed() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-
-              class Rename {
-                  J.MethodInvocation rename(J.MethodInvocation m, String newName) {
-                      JavaType.Method type = m.getMethodType();
-                      if (type != null) {
-                          type = renamed(type, newName);
-                      }
-                      return m.withName(m.getName().withSimpleName(newName).withType(type)).withMethodType(type);
-                  }
-
-                  JavaType.Method renamed(JavaType.Method type, String newName) {
-                      return type.withName(newName);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void typeRenamedToAnotherName() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-
-              class Rename {
-                  J.MethodInvocation rename(J.MethodInvocation m, JavaType.Method mt) {
-                      JavaType.Method type = mt.withName("other");
-                      return m.withName(m.getName().withSimpleName("getFirst").withType(type)).withMethodType(type);
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @Test
-    void typeThatCouldBeNull() {
-        rewriteRun(
-          java(
-            """
-              import org.openrewrite.java.tree.J;
-              import org.openrewrite.java.tree.JavaType;
-
-              class Rename {
-                  J.MethodInvocation rename(J.MethodInvocation m, JavaType.Method type) {
-                      return m.withName(m.getName().withSimpleName("getFirst").withType(type)).withMethodType(type);
                   }
               }
               """
@@ -587,8 +399,202 @@ class RemoveRedundantWithMethodTypeTest implements RewriteTest {
         );
     }
 
+    @Nested
+    class NoChange {
+
+        @Test
+        void typeRenamedFromAnotherMethodType() {
+            // Where mi has no method type, rewrite before 8.134.0 leaves it without one, so withMethodType(type) is needed there
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.java.tree.J;
+                  import org.openrewrite.java.tree.JavaType;
+
+                  class Rename {
+                      J.MethodInvocation rename(J.MethodInvocation mi, JavaType.Method mt) {
+                          JavaType.Method type = mt.withName("getTimeToLive");
+                          return mi.withName(mi.getName().withSimpleName("getTimeToLive").withType(type))
+                                  .withMethodType(type);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void receiverReassignedAfterTheNullSafeType() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.java.tree.J;
+                  import org.openrewrite.java.tree.JavaType;
+
+                  class Rename {
+                      J.MethodInvocation rename(J.MethodInvocation m, J.MethodInvocation other) {
+                          JavaType.Method mt = m.getMethodType() == null ? null : m.getMethodType().withName("error");
+                          m = other;
+                          return m.withName(m.getName().withSimpleName("error").withType(mt)).withMethodType(mt);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void variableAssignedAgainInALoop() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.java.tree.J;
+                  import org.openrewrite.java.tree.JavaType;
+
+                  import java.util.List;
+
+                  class Rename {
+                      void rename(List<J.MethodInvocation> calls) {
+                          JavaType.Method mt = calls.get(0).getMethodType().withName("error");
+                          for (J.MethodInvocation m : calls) {
+                              m.withName(m.getName().withSimpleName("error").withType(mt)).withMethodType(mt);
+                              mt = null;
+                          }
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void nullCheckWithAnElse() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.java.tree.J;
+                  import org.openrewrite.java.tree.JavaType;
+
+                  class Rename {
+                      J.MethodInvocation rename(J.MethodInvocation m, JavaType.Method fallback) {
+                          JavaType.Method mt = m.getMethodType();
+                          if (mt != null) {
+                              mt = mt.withName("error");
+                          } else {
+                              mt = fallback;
+                          }
+                          return m.withName(m.getName().withSimpleName("error").withType(mt)).withMethodType(mt);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void declarationIsLeftAlone() {
+            // J.MethodDeclaration.withName keeps the method type only since rewrite 8.134.0, and older CLIs run older rewrite
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.java.tree.J;
+
+                  class Rename {
+                      J.MethodDeclaration rename(J.MethodDeclaration md) {
+                          return md.withName(md.getName().withSimpleName("myAddSuppressed").withType(md.getMethodType().withName("myAddSuppressed")))
+                                  .withMethodType(md.getMethodType().withName("myAddSuppressed"));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void nullSafeRenameOfAnotherTree() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.java.tree.J;
+                  import org.openrewrite.java.tree.JavaType;
+
+                  class Rename {
+                      J.MethodInvocation rename(J.MethodInvocation m, J.MethodInvocation other) {
+                          JavaType.Method mt = other.getMethodType() == null ? null : other.getMethodType().withName("warn");
+                          return m.withName(m.getName().withSimpleName("warn").withType(mt)).withMethodType(mt);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void typeFromAHelperIsNotProvablyRenamed() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.java.tree.J;
+                  import org.openrewrite.java.tree.JavaType;
+
+                  class Rename {
+                      J.MethodInvocation rename(J.MethodInvocation m, String newName) {
+                          JavaType.Method type = m.getMethodType();
+                          if (type != null) {
+                              type = renamed(type, newName);
+                          }
+                          return m.withName(m.getName().withSimpleName(newName).withType(type)).withMethodType(type);
+                      }
+
+                      JavaType.Method renamed(JavaType.Method type, String newName) {
+                          return type.withName(newName);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void typeRenamedToAnotherName() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.java.tree.J;
+                  import org.openrewrite.java.tree.JavaType;
+
+                  class Rename {
+                      J.MethodInvocation rename(J.MethodInvocation m, JavaType.Method mt) {
+                          JavaType.Method type = mt.withName("other");
+                          return m.withName(m.getName().withSimpleName("getFirst").withType(type)).withMethodType(type);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void typeThatCouldBeNull() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.java.tree.J;
+                  import org.openrewrite.java.tree.JavaType;
+
+                  class Rename {
+                      J.MethodInvocation rename(J.MethodInvocation m, JavaType.Method type) {
+                          return m.withName(m.getName().withSimpleName("getFirst").withType(type)).withMethodType(type);
+                      }
+                  }
+                  """
+              )
+            );
+        }
+    }
+
     private static JavaSourceSet sourceSet(String rewriteVersion) {
-        return new JavaSourceSet(randomId(), "main", emptyList(),
-          singletonMap("org.openrewrite:rewrite-java:" + rewriteVersion, emptyList()));
+        return new JavaSourceSet(randomId(), "main", List.of(),
+          Map.of("org.openrewrite:rewrite-java:" + rewriteVersion, List.of()));
     }
 }

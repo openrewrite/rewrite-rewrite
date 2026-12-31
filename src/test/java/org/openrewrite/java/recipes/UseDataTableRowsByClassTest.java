@@ -26,8 +26,9 @@ import org.openrewrite.test.RecipeQualityValidation.ParserTypes;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
-import static java.util.Collections.emptyMap;
-import static java.util.Collections.singletonList;
+import java.util.List;
+import java.util.Map;
+
 import static org.openrewrite.Tree.randomId;
 import static org.openrewrite.java.Assertions.java;
 
@@ -48,7 +49,7 @@ class UseDataTableRowsByClassTest implements RewriteTest {
       """;
 
     private static JavaSourceSet onClasspath(String fqn) {
-        return new JavaSourceSet(randomId(), "main", singletonList(JavaType.ShallowClass.build(fqn)), emptyMap());
+        return new JavaSourceSet(randomId(), "main", List.of(JavaType.ShallowClass.build(fqn)), Map.of());
     }
 
     @Override

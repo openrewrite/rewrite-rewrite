@@ -22,13 +22,14 @@ import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.test.RewriteTest.toRecipe;
 import static org.openrewrite.yaml.Assertions.yaml;
 
 class RecipeTest implements RewriteTest {
 
     @Override
     public void defaults(RecipeSpec spec) {
-        spec.recipe(RewriteTest.toRecipe(() -> new Recipe.Matcher().asVisitor(recipe ->
+        spec.recipe(toRecipe(() -> new Recipe.Matcher().asVisitor(recipe ->
           SearchResult.found(recipe.getTree(), recipe.getDisplayName() + "=" + recipe.getDescription()))));
     }
 
@@ -154,7 +155,7 @@ class RecipeTest implements RewriteTest {
     }
 
     private static org.openrewrite.Recipe changeRecipeNameAndDescription() {
-        return RewriteTest.toRecipe(() -> new Recipe.Matcher()
+        return toRecipe(() -> new Recipe.Matcher()
           .asVisitor(recipe -> recipe
             .withDisplayName("My new recipe")
             .withDescription("My new recipe description").getTree())
