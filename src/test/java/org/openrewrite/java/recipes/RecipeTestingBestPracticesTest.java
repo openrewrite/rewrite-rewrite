@@ -242,6 +242,24 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
     class NoChange {
 
         @Test
+        void singleLineIfInKotlin() {
+            rewriteRun(
+              spec -> spec.parser(KotlinParser.builder().classpath(JavaParser.runtimeClasspath())),
+              kotlin(
+                """
+                  import org.openrewrite.Recipe
+
+                  fun countSteps(recipe: Recipe): Int {
+                      if (recipe.recipeList.isEmpty()) return 1
+                      return recipe.recipeList.size
+                  }
+
+                  """
+              )
+            );
+        }
+
+        @Test
         void arraysAsListWithNullElement() {
             rewriteRun(
               java(
