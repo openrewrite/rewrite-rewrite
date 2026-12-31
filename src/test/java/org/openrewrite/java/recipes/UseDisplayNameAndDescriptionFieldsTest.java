@@ -18,6 +18,8 @@ package org.openrewrite.java.recipes;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.openrewrite.java.JavaParser;
+import org.openrewrite.java.marker.JavaSourceSet;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -355,6 +357,30 @@ class UseDisplayNameAndDescriptionFieldsTest implements RewriteTest {
 
     @Nested
     class NoChange {
+
+        @Test
+        void lombokNotOnClasspath() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.Recipe;
+
+                  public class MyRecipe extends Recipe {
+                      @Override
+                      public String getDisplayName() {
+                          return "My Recipe";
+                      }
+
+                      @Override
+                      public String getDescription() {
+                          return "My description.";
+                      }
+                  }
+                  """,
+                spec -> spec.markers(JavaSourceSet.build("test", JavaParser.dependenciesFromClasspath("rewrite-core")))
+              )
+            );
+        }
         @Test
         void methodCallsOtherMethods() {
             rewriteRun(
