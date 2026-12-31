@@ -29,6 +29,8 @@ import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.staticanalysis.java.JavaFileChecker;
 
+import java.util.List;
+
 import static java.util.Collections.nCopies;
 
 @EqualsAndHashCode(callSuper = false)
@@ -74,6 +76,10 @@ public class ReplaceArraysAsListWithListOf extends Recipe {
                 if (unwrapped instanceof J.Ternary) {
                     return mayBeNullLiteral(((J.Ternary) unwrapped).getTruePart()) ||
                            mayBeNullLiteral(((J.Ternary) unwrapped).getFalsePart());
+                }
+                if (unwrapped instanceof J.NewArray) {
+                    List<Expression> initializer = ((J.NewArray) unwrapped).getInitializer();
+                    return initializer == null || initializer.stream().anyMatch(this::mayBeNullLiteral);
                 }
                 return J.Literal.isLiteralValue(unwrapped, null);
             }

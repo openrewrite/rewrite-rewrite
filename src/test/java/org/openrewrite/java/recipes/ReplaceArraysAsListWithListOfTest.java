@@ -106,10 +106,29 @@ class ReplaceArraysAsListWithListOfTest implements RewriteTest {
                   class A {
                       List<Object> literal = Arrays.asList("a", null);
                       List<Object> cast = Arrays.asList("a", (String) null);
+                      List<String> array = Arrays.asList(new String[]{"a", null});
+                      List<String> emptyArray = Arrays.asList(new String[2]);
 
                       List<Object> ternary(boolean known) {
                           return Arrays.asList("a", (known ? "b" : null));
                       }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void explicitTypeArguments() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class A {
+                      List<Object> names = Arrays.<Object>asList("a", "b");
                   }
                   """
               )
