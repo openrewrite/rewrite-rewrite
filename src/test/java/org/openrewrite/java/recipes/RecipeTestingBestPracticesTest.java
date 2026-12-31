@@ -242,6 +242,27 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
     class NoChange {
 
         @Test
+        void arraysAsListWithNullElement() {
+            rewriteRun(
+              java(
+                """
+                  import org.openrewrite.test.RewriteTest;
+
+                  import java.util.Arrays;
+                  import java.util.List;
+
+                  class FooTest implements RewriteTest {
+                      List<String> expected() {
+                          return Arrays.asList("a", null);
+                      }
+                  }
+
+                  """
+              )
+            );
+        }
+
+        @Test
         void doNotChangeRefasterTemplates() {
             rewriteRun(
               spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
