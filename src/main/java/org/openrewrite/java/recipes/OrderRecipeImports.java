@@ -24,11 +24,8 @@ import org.openrewrite.java.RemoveUnusedImports;
 import org.openrewrite.java.style.ImportLayoutStyle;
 import org.openrewrite.java.style.IntelliJ;
 import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.JRightPadded;
 import org.openrewrite.style.NamedStyles;
 import org.openrewrite.style.Style;
-
-import java.util.List;
 
 import static java.util.Collections.emptySet;
 import static java.util.Collections.singletonList;
@@ -59,34 +56,21 @@ public class OrderRecipeImports extends Recipe {
                 J.CompilationUnit cu = (J.CompilationUnit) tree;
                 ImportLayoutStyle style = Style.from(ImportLayoutStyle.class, cu, IntelliJ::importLayout);
                 // `RemoveUnusedImports` expands a wildcard that covers fewer names than these counts
-                J.CompilationUnit after = (J.CompilationUnit) removeUnusedImports.visitNonNull(withStyle(cu, style
-                        .withClassCountToUseStarImport(0)
-                        .withNameCountToUseStarImport(0)), ctx);
+                cu = visitWithCounts(removeUnusedImports, cu, 0, 0, ctx);
                 // Last, so that unused imports do not count towards a wildcard
-                after = (J.CompilationUnit) orderImports.visitNonNull(withStyle(after.withMarkers(cu.getMarkers()), style
-                        .withClassCountToUseStarImport(Math.max(FOLD_FROM, style.getClassCountToUseStarImport()))
-                        .withNameCountToUseStarImport(Math.max(FOLD_FROM, style.getNameCountToUseStarImport()))), ctx);
-                return hasSameImports(cu, after) ? cu : after.withMarkers(cu.getMarkers());
+                return visitWithCounts(orderImports, cu,
+                        Math.max(FOLD_FROM, style.getClassCountToUseStarImport()),
+                        Math.max(FOLD_FROM, style.getNameCountToUseStarImport()), ctx);
             }
         };
     }
 
-    private static J.CompilationUnit withStyle(J.CompilationUnit cu, ImportLayoutStyle style) {
-        return cu.withMarkers(cu.getMarkers().add(new NamedStyles(Tree.randomId(), OrderRecipeImports.class.getName(),
-                "Recipe imports", null, emptySet(), singletonList(style))));
-    }
-
-    private static boolean hasSameImports(J.CompilationUnit before, J.CompilationUnit after) {
-        List<JRightPadded<J.Import>> imports = before.getPadding().getImports();
-        List<JRightPadded<J.Import>> newImports = after.getPadding().getImports();
-        if (imports.size() != newImports.size()) {
-            return false;
-        }
-        for (int i = 0; i < imports.size(); i++) {
-            if (imports.get(i) != newImports.get(i)) {
-                return false;
-            }
-        }
-        return true;
+    private static J.CompilationUnit visitWithCounts(TreeVisitor<?, ExecutionContext> visitor, J.CompilationUnit cu,
+                                                     int classCount, int nameCount, ExecutionContext ctx) {
+        J.CompilationUnit styled = cu.withMarkers(cu.getMarkers().add(new NamedStyles(Tree.randomId(),
+                OrderRecipeImports.class.getName(), "Recipe imports", null, emptySet(),
+                singletonList(new ImportLayoutStyle(classCount, nameCount, null, null)))));
+        J.CompilationUnit after = (J.CompilationUnit) visitor.visitNonNull(styled, ctx);
+        return after == styled ? cu : after.withMarkers(cu.getMarkers());
     }
 }

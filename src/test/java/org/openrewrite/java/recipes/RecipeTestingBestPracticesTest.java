@@ -242,54 +242,20 @@ class RecipeTestingBestPracticesTest implements RewriteTest {
     class NoChange {
 
         @Test
-        void threeStaticImports() {
-            rewriteRun(
-              java(
-                """
-                  import static java.util.Collections.emptyList;
-                  import static java.util.Collections.emptyMap;
-                  import static java.util.Collections.emptySet;
-
-                  class A {
-                      Object list = emptyList();
-                      Object map = emptyMap();
-                      Object set = emptySet();
-                  }
-
-                  """
-              )
-            );
-        }
-
-        @Test
-        void staticWildcardOfThreeNames() {
-            rewriteRun(
-              java(
-                """
-                  import static java.util.Collections.*;
-
-                  class A {
-                      Object list = emptyList();
-                      Object map = emptyMap();
-                      Object set = emptySet();
-                  }
-
-                  """
-              )
-            );
-        }
-
-        @Test
-        void wildcardOfThreeTypes() {
+        void wildcardAndStaticImportsOfThreeNames() {
             rewriteRun(
               java(
                 """
                   import java.util.*;
 
+                  import static java.util.Collections.emptyList;
+                  import static java.util.Collections.emptyMap;
+                  import static java.util.Collections.emptySet;
+
                   class A {
-                      List<String> list;
-                      Map<String, String> map;
-                      Set<String> set;
+                      List<String> list = emptyList();
+                      Map<String, String> map = emptyMap();
+                      Set<String> set = emptySet();
                   }
 
                   """

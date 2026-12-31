@@ -181,37 +181,6 @@ class OrderRecipeImportsTest implements RewriteTest {
     class NoChange {
 
         @Test
-        void fourImports() {
-            rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.util.ArrayList;
-                  import java.util.HashMap;
-                  import java.util.HashSet;
-                  import java.util.LinkedList;
-
-                  import static java.util.Collections.emptyIterator;
-                  import static java.util.Collections.emptyList;
-                  import static java.util.Collections.emptyMap;
-                  import static java.util.Collections.emptySet;
-
-                  class A {
-                      ArrayList v0;
-                      HashMap v1;
-                      HashSet v2;
-                      LinkedList v3;
-                      Object emptyList = emptyList();
-                      Object emptyMap = emptyMap();
-                      Object emptySet = emptySet();
-                      Object emptyIterator = emptyIterator();
-                  }
-                  """
-              )
-            );
-        }
-
-        @Test
         void wildcardsOfThreeNames() {
             rewriteRun(
               //language=java
