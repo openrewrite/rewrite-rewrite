@@ -1158,6 +1158,58 @@ class GroupNoChangeTestsTest implements RewriteTest {
         }
 
         @Test
+        void overridesOfSharedTests() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.test.RewriteTest;
+
+                  interface SharedTests extends RewriteTest {
+                      void doesNotChangeInterface();
+
+                      void doesNotChangeEnum();
+
+                      void doesNotChangeAnnotation();
+                  }
+                  """
+              ),
+              //language=java
+              java(
+                """
+                  import org.junit.jupiter.api.Test;
+
+                  import static org.openrewrite.java.Assertions.java;
+
+                  class MyRecipeTest implements SharedTests {
+                      @Test
+                      void changes() {
+                          rewriteRun(java("class A {}", "class B {}"));
+                      }
+
+                      @Override
+                      @Test
+                      public void doesNotChangeInterface() {
+                          rewriteRun(java("interface A {}"));
+                      }
+
+                      @Override
+                      @Test
+                      public void doesNotChangeEnum() {
+                          rewriteRun(java("enum A {}"));
+                      }
+
+                      @Test
+                      public void doesNotChangeAnnotation() {
+                          rewriteRun(java("@interface A {}"));
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
         void topicGroupedNestedClasses() {
             rewriteRun(
               //language=java

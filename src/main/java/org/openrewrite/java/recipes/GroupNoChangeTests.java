@@ -181,7 +181,9 @@ public class GroupNoChangeTests extends Recipe {
             }
 
             private boolean isMovable(J.MethodDeclaration test) {
-                return !isAnnotatedWith(test, DOCUMENT_EXAMPLE, PARAMETERIZED_TEST, ENABLED_IF, DISABLED_IF) && hasMovableName(test);
+                return !isAnnotatedWith(test, DOCUMENT_EXAMPLE, PARAMETERIZED_TEST, ENABLED_IF, DISABLED_IF) &&
+                       !TypeUtils.isOverride(test.getMethodType()) &&
+                       hasMovableName(test);
             }
 
             private boolean isAnnotatedWith(J member, AnnotationMatcher... matchers) {
