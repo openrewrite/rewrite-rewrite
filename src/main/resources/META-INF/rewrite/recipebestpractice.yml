@@ -300,6 +300,10 @@ preconditions:
   # Build files under test resources are fixtures for the recipes under test, not the build of the repository
   - org.openrewrite.FindSourceFiles:
       filePattern: '**/*.java'
+  # Not every module compiles its tests for Java 25
+  - org.openrewrite.java.search.HasJavaVersion:
+      version: '[25,)'
+      checkTargetCompatibility: true
 recipeList:
   - org.openrewrite.java.migrate.UpgradeToJava25
 ---

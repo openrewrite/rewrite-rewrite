@@ -51,7 +51,26 @@ class UpgradeTestsToJava25Test implements RewriteTest {
                     Integer answer = Integer.valueOf(42);
                 }
                 """
-            ), 17)
+            ), 25)
+          )
+        );
+    }
+
+    @Test
+    void keepTestsThatTargetOlderJava() {
+        rewriteRun(
+          srcTestJava(
+            //language=java
+            version(java(
+              """
+                import java.nio.file.Path;
+                import java.nio.file.Paths;
+
+                class Answer {
+                    Path path = Paths.get("answer.txt");
+                }
+                """
+            ), 8)
           )
         );
     }
