@@ -155,6 +155,176 @@ class InlineMethodsTest implements RewriteTest {
     }
 
     @Test
+    void addsStaticImportOfGitProvenanceMethod() {
+        rewriteRun(
+          // Releases after 8.128.0 no longer have the one-argument method
+          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
+            """
+              package org.openrewrite.marker.ci;
+
+              public interface BuildEnvironment {
+              }
+              """,
+            """
+              package org.openrewrite.marker;
+
+              import org.openrewrite.marker.ci.BuildEnvironment;
+
+              import java.nio.file.Path;
+
+              public class GitProvenance {
+                  @Deprecated
+                  public static GitProvenance fromProjectDirectory(Path projectDir) {
+                      return fromProjectDirectory(projectDir, null);
+                  }
+
+                  public static GitProvenance fromProjectDirectory(Path projectDir, BuildEnvironment environment) {
+                      return null;
+                  }
+              }
+              """
+          )),
+          java(
+            """
+              import org.openrewrite.marker.GitProvenance;
+
+              import java.nio.file.Path;
+
+              class Test {
+                  GitProvenance test(Path dir) {
+                      return GitProvenance.fromProjectDirectory(dir);
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.marker.GitProvenance;
+
+              import java.nio.file.Path;
+
+              import static org.openrewrite.marker.GitProvenance.fromProjectDirectory;
+
+              class Test {
+                  GitProvenance test(Path dir) {
+                      return fromProjectDirectory(dir, null);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void addsStaticImportOfScopeMethod() {
+        rewriteRun(
+          // Releases after 8.128.0 no longer have `asGradleConfigurationName`
+          spec -> spec.parser(JavaParser.fromJavaVersion().dependsOn(
+            """
+              package org.openrewrite.maven.tree;
+
+              public enum Scope {
+                  Compile;
+
+                  @Deprecated
+                  public static String asGradleConfigurationName(Scope scope) {
+                      return asConsumableGradleConfigurationName(scope);
+                  }
+
+                  public static String asConsumableGradleConfigurationName(Scope scope) {
+                      return "";
+                  }
+              }
+              """
+          )),
+          java(
+            """
+              import org.openrewrite.maven.tree.Scope;
+
+              class Test {
+                  String test(Scope scope) {
+                      return Scope.asGradleConfigurationName(scope);
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.maven.tree.Scope;
+
+              import static org.openrewrite.maven.tree.Scope.asConsumableGradleConfigurationName;
+
+              class Test {
+                  String test(Scope scope) {
+                      return asConsumableGradleConfigurationName(scope);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void addsImportsOfTaintTypes() {
+        rewriteRun(
+          spec -> spec.parser(JavaParser.fromJavaVersion()
+            .classpath("rewrite-core")
+            .dependsOn(
+              """
+                package org.openrewrite.analysis.java.taint;
+
+                public interface TaintType {
+                }
+                """,
+              """
+                package org.openrewrite.analysis.java.taint;
+
+                public enum StandardTaintType implements TaintType {
+                    UNTRUSTED
+                }
+                """,
+              """
+                package org.openrewrite.analysis.java.taint;
+
+                import org.openrewrite.Tree;
+
+                import java.util.Set;
+
+                public class TaintedValue {
+                    public TaintedValue(String variableName, Tree variableTree, Tree taintSource, Set<TaintType> taintTypes) {
+                    }
+
+                    @Deprecated
+                    public TaintedValue(String variableName, Tree variableTree, Tree taintSource) {
+                    }
+                }
+                """
+            )),
+          java(
+            """
+              import org.openrewrite.Tree;
+              import org.openrewrite.analysis.java.taint.TaintedValue;
+
+              class Test {
+                  TaintedValue test(Tree variable, Tree source) {
+                      return new TaintedValue("name", variable, source);
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.Tree;
+              import org.openrewrite.analysis.java.taint.StandardTaintType;
+              import org.openrewrite.analysis.java.taint.TaintedValue;
+
+              import static java.util.Collections.singleton;
+
+              class Test {
+                  TaintedValue test(Tree variable, Tree source) {
+                      return new TaintedValue("name", variable, source, singleton(StandardTaintType.UNTRUSTED));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void everyMethodPatternIsValid() {
         Recipe inlineMethods = Environment.builder().scanRuntimeClasspath().build()
           .activateRecipes("org.openrewrite.recipes.rewrite.InlineMethods");
