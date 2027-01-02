@@ -597,6 +597,65 @@ class UseVisitorReduceTest implements RewriteTest {
         );
     }
 
+    @Test
+    void initializerReadsLocalThatCallsCannotChange() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import org.openrewrite.Tree;
+              import org.openrewrite.java.JavaIsoVisitor;
+
+              import java.util.concurrent.atomic.AtomicInteger;
+
+              class A {
+                  static class Count extends JavaIsoVisitor<AtomicInteger> {
+                      final int depth;
+
+                      Count(int depth) {
+                          this.depth = depth;
+                      }
+                  }
+
+                  Tree next(Tree tree) {
+                      return tree;
+                  }
+
+                  int count(Tree tree, int depth) {
+                      AtomicInteger n = new AtomicInteger(depth);
+                      new Count(1).visit(next(tree), n);
+                      return n.get();
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.Tree;
+              import org.openrewrite.java.JavaIsoVisitor;
+
+              import java.util.concurrent.atomic.AtomicInteger;
+
+              class A {
+                  static class Count extends JavaIsoVisitor<AtomicInteger> {
+                      final int depth;
+
+                      Count(int depth) {
+                          this.depth = depth;
+                      }
+                  }
+
+                  Tree next(Tree tree) {
+                      return tree;
+                  }
+
+                  int count(Tree tree, int depth) {
+                      return new Count(1).reduce(next(tree), new AtomicInteger(depth)).get();
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
@@ -723,6 +782,68 @@ class UseVisitorReduceTest implements RewriteTest {
                           AtomicBoolean found = create();
                           new JavaIsoVisitor<AtomicBoolean>().visit(tree, found);
                           return found.get();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void visitorChangesVariableOfInitializer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.Tree;
+                  import org.openrewrite.java.JavaIsoVisitor;
+
+                  import java.util.concurrent.atomic.AtomicInteger;
+
+                  class A {
+                      static class Count extends JavaIsoVisitor<AtomicInteger> {
+                          final int depth;
+
+                          Count(int depth) {
+                              this.depth = depth;
+                          }
+                      }
+
+                      int count(Tree tree, int depth) {
+                          AtomicInteger n = new AtomicInteger(depth);
+                          new Count(++depth).visit(tree, n);
+                          return n.get();
+                      }
+                  }
+                  """
+              )
+            );
+        }
+
+        @Test
+        void treeMayChangeFieldOfInitializer() {
+            rewriteRun(
+              //language=java
+              java(
+                """
+                  import org.openrewrite.Tree;
+                  import org.openrewrite.java.JavaIsoVisitor;
+
+                  import java.util.ArrayList;
+                  import java.util.List;
+
+                  class A {
+                      private final List<String> path = new ArrayList<>();
+
+                      Tree next(Tree tree) {
+                          path.add("next");
+                          return tree;
+                      }
+
+                      List<String> names(Tree tree) {
+                          List<String> names = new ArrayList<>(path);
+                          new JavaIsoVisitor<List<String>>().visit(next(tree), names);
+                          return names;
                       }
                   }
                   """
