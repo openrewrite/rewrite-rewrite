@@ -83,6 +83,7 @@ public class UseVisitorReduce extends Recipe {
                                             ((J.NewClass) initializer).getBody() == null &&
                                             ((J.NewClass) initializer).getArguments().stream().allMatch(arg ->
                                                     arg instanceof J.Empty || arg instanceof J.Literal || arg instanceof J.Identifier)) ||
+                                    initializer instanceof J.NewClass && readsWhatVisitMayChange((J.NewClass) initializer, visit) ||
                                     !(visit.getArguments().get(1) instanceof J.Identifier) ||
                                     !TypeUtils.isOfType(accumulatorType, ((J.Identifier) visit.getArguments().get(1)).getFieldType()) ||
                                     !TypeUtils.isOfType(visitType.getParameterTypes().get(1), accumulatorType.getType()) ||
@@ -145,6 +146,70 @@ public class UseVisitorReduce extends Recipe {
                 return identifier;
             }
         }.reduce(trees, new ArrayList<>());
+    }
+
+    /**
+     * {@code reduce} evaluates the initializer after the visitor and the tree, so evaluating those must not change a variable
+     * that the initializer reads.
+     */
+    private static boolean readsWhatVisitMayChange(J.NewClass initializer, J.MethodInvocation visit) {
+        List<J.Identifier> read = new ArrayList<>();
+        for (Expression argument : initializer.getArguments()) {
+            if (argument instanceof J.Identifier) {
+                read.add((J.Identifier) argument);
+            }
+        }
+        if (read.isEmpty()) {
+            return false;
+        }
+        // No method can change a local variable of a primitive type or a `String` of its caller
+        boolean callsMatter = !read.stream().allMatch(identifier -> identifier.getFieldType() != null &&
+                identifier.getFieldType().getOwner() instanceof JavaType.Method &&
+                (identifier.getType() instanceof JavaType.Primitive || TypeUtils.isString(identifier.getType())));
+        JavaIsoVisitor<AtomicBoolean> changes = new JavaIsoVisitor<AtomicBoolean>() {
+            @Override
+            public J.Block visitBlock(J.Block block, AtomicBoolean found) {
+                return block; // the body of an anonymous class does not run yet
+            }
+
+            @Override
+            public J.Lambda visitLambda(J.Lambda lambda, AtomicBoolean found) {
+                return lambda;
+            }
+
+            @Override
+            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, AtomicBoolean found) {
+                if (callsMatter) {
+                    found.set(true);
+                }
+                return super.visitMethodInvocation(method, found);
+            }
+
+            @Override
+            public J.Assignment visitAssignment(J.Assignment assignment, AtomicBoolean found) {
+                found.set(true);
+                return assignment;
+            }
+
+            @Override
+            public J.AssignmentOperation visitAssignmentOperation(J.AssignmentOperation assignment, AtomicBoolean found) {
+                found.set(true);
+                return assignment;
+            }
+
+            @Override
+            public J.Unary visitUnary(J.Unary unary, AtomicBoolean found) {
+                if (unary.getOperator().isModifying()) {
+                    found.set(true);
+                }
+                return super.visitUnary(unary, found);
+            }
+        };
+        AtomicBoolean found = new AtomicBoolean();
+        if (visit.getSelect() != null) {
+            changes.visit(visit.getSelect(), found);
+        }
+        return changes.reduce(visit.getArguments().get(0), found).get();
     }
 
     private static boolean hasAnnotation(@Nullable TypeTree typeExpression) {
