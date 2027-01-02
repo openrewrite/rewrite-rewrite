@@ -87,12 +87,18 @@ public class UseJavaTemplateStaticApply extends Recipe {
                         // Build template: JavaTemplate.apply(#{any()}, #{any()}, ...)
                         String args = String.join(", ", nCopies(allArgs.size(), "#{any()}"));
 
-                        return JavaTemplate.builder("JavaTemplate.apply(" + args + ")")
+                        J.MethodInvocation applied = JavaTemplate.builder("JavaTemplate.apply(" + args + ")")
                                 .contextSensitive()
                                 .javaParser(JavaParser.fromJavaVersion().classpath(JavaParser.runtimeClasspath()))
                                 .imports("org.openrewrite.java.JavaTemplate")
                                 .build()
                                 .apply(getCursor(), mi.getCoordinates().replace(), allArgs.toArray());
+                        if (mi.getPadding().getTypeParameters() == null || applied.getMethodType() == null || mi.getMethodType() == null) {
+                            return applied;
+                        }
+                        // Without the type argument of `.<J.Block>apply(..)`, the result may be a plain `J`
+                        return applied.withMethodType(applied.getMethodType().withReturnType(mi.getMethodType().getReturnType()))
+                                .getPadding().withTypeParameters(mi.getPadding().getTypeParameters());
                     }
                 });
     }

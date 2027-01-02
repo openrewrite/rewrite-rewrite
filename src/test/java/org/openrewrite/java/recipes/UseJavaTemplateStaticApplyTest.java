@@ -104,6 +104,38 @@ class UseJavaTemplateStaticApplyTest implements RewriteTest {
         );
     }
 
+    @Test
+    void keepsTypeArgument() {
+        rewriteRun(
+          java(
+            """
+              import org.openrewrite.Cursor;
+              import org.openrewrite.java.JavaTemplate;
+              import org.openrewrite.java.tree.J;
+              import org.openrewrite.java.tree.JavaCoordinates;
+
+              class A {
+                  int statements(Cursor cursor, JavaCoordinates coordinates) {
+                      return JavaTemplate.builder("{}").build().<J.Block>apply(cursor, coordinates).getStatements().size();
+                  }
+              }
+              """,
+            """
+              import org.openrewrite.Cursor;
+              import org.openrewrite.java.JavaTemplate;
+              import org.openrewrite.java.tree.J;
+              import org.openrewrite.java.tree.JavaCoordinates;
+
+              class A {
+                  int statements(Cursor cursor, JavaCoordinates coordinates) {
+                      return JavaTemplate.<J.Block>apply("{}", cursor, coordinates).getStatements().size();
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Nested
     class NoChange {
 
