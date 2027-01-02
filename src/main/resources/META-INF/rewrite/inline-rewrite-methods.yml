@@ -95,6 +95,8 @@ recipeList:
       staticImports:
         - 'java.util.Collections.singleton'
       classpathFromResources:
+        - 'rewrite-core-8'
+        - 'rewrite-java-8'
         - 'rewrite-program-analysis-0'
 
   # openrewrite/rewrite
@@ -181,6 +183,8 @@ recipeList:
       replacement: 'fromProjectDirectory(projectDir, null)'
       staticImports:
         - 'org.openrewrite.marker.GitProvenance.fromProjectDirectory'
+      classpathFromResources:
+        - 'rewrite-core-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.maven.AddManagedDependency <constructor>(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, java.lang.String, java.lang.Boolean)'
       replacement: 'this(groupId, artifactId, version, scope, type, classifier, versionPattern, releasesOnly, onlyIfUsing, addToRootPom, null)'
@@ -201,6 +205,9 @@ recipeList:
       replacement: 'asConsumableGradleConfigurationName(scope)'
       staticImports:
         - 'org.openrewrite.maven.tree.Scope.asConsumableGradleConfigurationName'
+      classpathFromResources:
+        - 'rewrite-core-8'
+        - 'rewrite-maven-8'
   - org.openrewrite.java.InlineMethodCalls:
       methodPattern: 'org.openrewrite.maven.utilities.MavenArtifactDownloader <constructor>(org.openrewrite.maven.cache.MavenArtifactCache, org.openrewrite.maven.MavenSettings, java.util.function.Consumer)'
       replacement: 'this(mavenArtifactCache, settings, new HttpUrlConnectionSender(), onError, new InMemoryExecutionContext())'
